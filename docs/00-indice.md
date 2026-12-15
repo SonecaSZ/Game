@@ -14,10 +14,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 06 | [Inventário, Equipamentos e Drops](06-inventario-equipamentos-e-drops.md) | [`inventario.json`](../data/inventario.json) | Capacidade, seis espaços de equipamento, bônus, raridades, materiais e tabelas de drops. |
 | 07 | [Profissões e Coleta](07-profissoes-e-coleta.md) | [`profissoes.json`](../data/profissoes.json) | Três profissões, 14 pontos de coleta, ferramentas, recursos raros e progressão offline. |
 | 08 | [Viagem e Chefes](08-viagem-e-chefes.md) | [`viagem.json`](../data/viagem.json) | Sintonia de mapas, viagem rápida, portões de progressão e primeira derrota de chefes. |
+| 09 | [Grupo, Mercado e Correio](09-grupo-mercado-e-correio.md) | [`social.json`](../data/social.json) | Grupos de cinco, loot pessoal, Eteritas, mercado com custódia e correio. |
 
 ## Próximo documento
 
-**09 — Grupo, Mercado e Correio**: formação de grupos, distribuição de recompensas, negociação entre jogadores, taxas e mensagens com anexos.
+**10 — Refino, Gemas e Recompensas Diárias**: aprimoramento de equipamentos, encaixes de gemas, custos, probabilidades e recompensas recorrentes.
 
 ## Ordem de trabalho
 

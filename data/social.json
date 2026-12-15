@@ -1,0 +1,135 @@
+{
+  "id": "grupo_mercado_e_correio",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/09-grupo-mercado-e-correio.md",
+  "versao_dados": "1.0.0",
+  "regras_gerais": {
+    "autoridade": "servidor",
+    "transacoes_atomicas": true,
+    "id_unico_por_transacao": true,
+    "disponivel_offline": false
+  },
+  "moeda": {
+    "id": "eterita",
+    "nome": "Eterita",
+    "saldo_por": "personagem",
+    "ocupa_inventario": false,
+    "saldo_minimo": 0,
+    "saldo_maximo": 999999999,
+    "drop_no_chao": false,
+    "perda_na_derrota": false
+  },
+  "grupo": {
+    "nivel_desbloqueio": 5,
+    "maximo_membros": 5,
+    "maximo_grupos_por_personagem": 1,
+    "validade_convite_segundos": 60,
+    "distancia_recompensas_tiles": 12,
+    "convite_exige_personagem_sem_grupo": true,
+    "desconexao_remove_membro": false,
+    "desconexao_permite_recompensa_compartilhada": false,
+    "dissolve_com_um_membro": true,
+    "permite_mapas_diferentes": true,
+    "compartilha_entre_mapas": false,
+    "lider_pode": [
+      "convidar",
+      "remover_membro",
+      "transferir_lideranca"
+    ],
+    "sair_sempre_permitido": true
+  },
+  "recompensas_grupo": {
+    "elegibilidade": {
+      "online": true,
+      "vivo": true,
+      "mesmo_mapa": true,
+      "distancia_maxima_tiles": 12,
+      "dano_efetivo_minimo": 1
+    },
+    "percentual_experiencia_base_por_elegivel": 100,
+    "bonus_adicional_grupo": false,
+    "respeita_nivel_maximo": true,
+    "drops_por_elegivel": 1,
+    "tabela_drops": "mesma_do_monstro",
+    "propriedade": "individual",
+    "sem_elegiveis_origem": "monstros.experiencia_e_propriedade",
+    "altera_atributos_vida_ou_respawn_monstro": false,
+    "primeira_derrota_origem": "viagem.primeira_derrota",
+    "offline_compartilhado": false
+  },
+  "mercado": {
+    "nivel_desbloqueio": 10,
+    "somente_mapa_seguro": true,
+    "ofertas_ativas_por_personagem": 5,
+    "duracao_oferta_horas": 72,
+    "formula_tarifa_publicacao": "maximo(1, piso(0.01 * preco_total))",
+    "tarifa_publicacao_reembolsavel": false,
+    "formula_taxa_venda": "piso(0.05 * preco_total)",
+    "preco_minimo_por_unidade": 1,
+    "preco_maximo_por_unidade": 1000000,
+    "oferta_indivisivel": true,
+    "quantidade_maxima_pilha_materiais": 99,
+    "equipamentos_por_oferta": 1,
+    "itens_permitidos": [
+      "materiais_nao_equipados",
+      "equipamentos_nao_equipados"
+    ],
+    "itens_bloqueados": [
+      "ferramentas_permanentes",
+      "itens_de_outro_personagem",
+      "itens_vinculados"
+    ],
+    "custodia_pelo_servidor": true,
+    "cancelamento_retorna_por_correio": true,
+    "compra_exige_saldo": true,
+    "compra_mesma_conta": false,
+    "compra_exige_espaco_correio": true,
+    "compra_exige_espaco_inventario": false,
+    "vendedor_recebe": "preco_total_menos_taxa_venda",
+    "comprador_recebe_por": "correio_do_sistema",
+    "rejeita_excesso_de_saldo": true,
+    "expiracao_retorna_por_correio": true,
+    "retorno_aguarda_espaco_sem_apagar_itens": true,
+    "requer_personagem_online": true
+  },
+  "correio": {
+    "nivel_desbloqueio": 5,
+    "capacidade_mensagens": 50,
+    "texto_maximo_caracteres": 300,
+    "maximo_anexos_por_mensagem": 5,
+    "moeda_maxima_por_mensagem": 100000,
+    "retencao_sem_pendencias_dias": 30,
+    "destinatario_online_ou_offline": true,
+    "anexos_em_custodia": true,
+    "retirada_parcial_por_capacidade": true,
+    "saldo_cheio_mantem_moeda_pendente": true,
+    "mensagem_com_pendencia_expira": false,
+    "mensagem_com_pendencia_pode_ser_apagada": false,
+    "caixa_cheia_rejeita_antes_da_cobranca": true,
+    "retorno_aguarda_espaco_sem_apagar_itens": true,
+    "mensagem_sistema_aceita_resposta": false,
+    "cobranca_na_entrega": false,
+    "alteracao_anexos_apos_envio": false
+  },
+  "seguranca": {
+    "validacoes": [
+      "identidade",
+      "propriedade",
+      "saldo",
+      "quantidade",
+      "capacidade",
+      "prazos",
+      "estado_das_ofertas"
+    ],
+    "limite_correio_por_minuto_conta": 10,
+    "limite_operacoes_mercado_por_minuto_conta": 20,
+    "permite_html": false,
+    "registro_auditoria": [
+      "ids_das_partes",
+      "itens",
+      "valores",
+      "timestamps"
+    ],
+    "simulacao_offline": false
+  }
+}

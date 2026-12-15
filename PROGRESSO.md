@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 08 — Viagem e Chefes concluído; documentação 09 — Grupo, Mercado e Correio ainda não iniciada.
+**Etapa atual:** design 09 — Grupo, Mercado e Correio concluído; documentação 10 — Refino, Gemas e Recompensas Diárias ainda não iniciada.
 
 ## Concluído
 
@@ -76,6 +76,14 @@
 - Documento: `docs/08-viagem-e-chefes.md`.
 - Dados equivalentes: `data/viagem.json`.
 
+### 09 — Grupo, Mercado e Correio
+
+- Grupos de até cinco membros com experiência integral e rolagens pessoais para participantes elegíveis, sem compartilhamento offline.
+- Moeda Eterita e mercado com custódia, tarifas, ofertas limitadas e transações atômicas pelo servidor.
+- Correio com mensagens, anexos, retirada parcial e preservação de itens pendentes ou devoluções sem espaço.
+- Documento: `docs/09-grupo-mercado-e-correio.md`.
+- Dados equivalentes: `data/social.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -95,7 +103,8 @@
 - `data/inventario.json` validado; espaços, bônus, raridades, materiais, probabilidades e todas as tabelas de drops conferidos com os documentos 02, 04, 05 e 06.
 - `data/profissoes.json` validado; profissões, pontos, recursos, ferramentas, mapas e materiais conferidos com os documentos 01, 02, 05, 06 e 07.
 - `data/viagem.json` validado; mapas, conexões, portões, chefes e requisitos conferidos com os documentos 01, 02, 05 e 08.
+- `data/social.json` validado; elegibilidade de grupos, propriedade, tarifas, custódia, correio e limites conferidos com os documentos 02, 05, 06, 08 e 09.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/09-grupo-mercado-e-correio.md` e seu equivalente `data/social.json`, definindo grupos, recompensas compartilhadas, mercado e correio com validação econômica pelo servidor. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Criar **apenas** `docs/10-refino-gemas-e-recompensas.md` e seu equivalente `data/refino.json`, definindo aprimoramento de equipamentos, gemas, custos e recompensas diárias compatíveis com inventário e economia. Depois, atualizar `docs/00-indice.md` e este arquivo.
