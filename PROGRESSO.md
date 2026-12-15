@@ -1,9 +1,15 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** documentação de design 01–12 concluída; próxima implementação na etapa 2 do `PLANO.md`.
+**Etapa atual:** documentação de design 01–12 e dados dos seis mapas iniciais concluídos; próxima implementação na etapa 2 do `PLANO.md`.
 
 ## Concluído
+
+### Mapas — Etapa 2 do PLANO.md
+
+- Criados `docs/04-mapas.md` e `data/mapas.json` com os seis primeiros mapas planejados, conteúdo e conexões recíprocas.
+- JSON validado; destinos, bordas opostas e pontos de chegada conferidos.
+- Suposição: tamanhos, cores, bordas, chegadas e funções de NPCs são placeholders da etapa 2; conexões externas aguardam os demais mapas.
 
 ### 01 — Mundo e História
 

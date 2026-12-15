@@ -1,0 +1,138 @@
+{
+  "mapas": [
+    {
+      "id": "vilarejo_raiz_serena",
+      "nome": "Vilarejo Raiz Serena",
+      "nivel_recomendado": 1,
+      "descricao": "Assentamento rural pacífico entre moinhos movidos pelo éter.",
+      "tamanho": { "largura": 40, "altura": 30 },
+      "chao": { "cor": "#78965A", "tema": "Grama verde com caminhos de terra" },
+      "tipo": "cidade",
+      "conexoes": [
+        {
+          "borda": "leste",
+          "destino": "bosque_dos_sussurros",
+          "ponto_chegada": { "x": 2, "y": 21 }
+        }
+      ],
+      "monstros": [],
+      "npcs": ["Comércio de suprimentos", "Cura", "Orientação inicial"],
+      "pontos_coleta": []
+    },
+    {
+      "id": "bosque_dos_sussurros",
+      "nome": "Bosque dos Sussurros",
+      "nivel_recomendado": 5,
+      "descricao": "Floresta de troncos prateados e folhas luminescentes.",
+      "tamanho": { "largura": 56, "altura": 42 },
+      "chao": { "cor": "#365C46", "tema": "Folhagem escura e musgo prateado" },
+      "tipo": "zona_combate",
+      "conexoes": [
+        {
+          "borda": "oeste",
+          "destino": "vilarejo_raiz_serena",
+          "ponto_chegada": { "x": 37, "y": 15 }
+        },
+        {
+          "borda": "norte",
+          "destino": "clareira_ancestral",
+          "ponto_chegada": { "x": 24, "y": 33 }
+        },
+        {
+          "borda": "leste",
+          "destino": "minas_de_lapis",
+          "ponto_chegada": { "x": 2, "y": 20 }
+        }
+      ],
+      "monstros": ["Raposa de Bruma", "Lumo Sussurrante", "Guardião dos Sussurros"],
+      "npcs": ["Orientação de caça"],
+      "pontos_coleta": ["Folha Luminescente", "Pedra Ressonante", "Cristal de Bruma"]
+    },
+    {
+      "id": "clareira_ancestral",
+      "nome": "Clareira Ancestral",
+      "nivel_recomendado": 8,
+      "descricao": "Círculo de monólitos antigos cobertos por musgo brilhante.",
+      "tamanho": { "largura": 48, "altura": 36 },
+      "chao": { "cor": "#597052", "tema": "Musgo claro e pedra antiga" },
+      "tipo": "zona_combate",
+      "conexoes": [
+        {
+          "borda": "sul",
+          "destino": "bosque_dos_sussurros",
+          "ponto_chegada": { "x": 28, "y": 2 }
+        },
+        {
+          "borda": "leste",
+          "destino": "pantano_das_sombras",
+          "ponto_chegada": { "x": 2, "y": 21 }
+        }
+      ],
+      "monstros": ["Espírito de Seiva"],
+      "npcs": ["Orientação de coleta", "Cura"],
+      "pontos_coleta": ["Seiva Ressonante"]
+    },
+    {
+      "id": "minas_de_lapis",
+      "nome": "Minas de Lápis",
+      "nivel_recomendado": 10,
+      "descricao": "Túneis de mineração azulada tomados por criaturas e autômatos.",
+      "tamanho": { "largura": 52, "altura": 40 },
+      "chao": { "cor": "#414854", "tema": "Rocha azul-acinzentada e veios de lápis" },
+      "tipo": "zona_combate",
+      "conexoes": [
+        {
+          "borda": "oeste",
+          "destino": "bosque_dos_sussurros",
+          "ponto_chegada": { "x": 53, "y": 21 }
+        },
+        {
+          "borda": "sul",
+          "destino": "cruzamento_ventania",
+          "ponto_chegada": { "x": 22, "y": 2 }
+        }
+      ],
+      "monstros": ["Toupeira Couraçada", "Autômato de Escavação", "Colosso de Lápis"],
+      "npcs": ["Treinamento de mineração", "Reparo de equipamentos"],
+      "pontos_coleta": ["Lápis Bruto"]
+    },
+    {
+      "id": "cruzamento_ventania",
+      "nome": "Cruzamento Ventania",
+      "nivel_recomendado": 16,
+      "descricao": "Entreposto de caravanas em um cânion de ventos cortantes.",
+      "tamanho": { "largura": 44, "altura": 32 },
+      "chao": { "cor": "#8B7357", "tema": "Terra rochosa e cascalho claro" },
+      "tipo": "cidade",
+      "conexoes": [
+        {
+          "borda": "norte",
+          "destino": "minas_de_lapis",
+          "ponto_chegada": { "x": 26, "y": 37 }
+        }
+      ],
+      "monstros": [],
+      "npcs": ["Comércio de caravanas", "Reparo de equipamentos", "Cura"],
+      "pontos_coleta": []
+    },
+    {
+      "id": "pantano_das_sombras",
+      "nome": "Pântano das Sombras",
+      "nivel_recomendado": 20,
+      "descricao": "Charco de águas escuras, nevoeiro e fungos tóxicos.",
+      "tamanho": { "largura": 56, "altura": 42 },
+      "chao": { "cor": "#344B45", "tema": "Lodo escuro e água esverdeada" },
+      "tipo": "zona_combate",
+      "conexoes": [
+        {
+          "borda": "oeste",
+          "destino": "clareira_ancestral",
+          "ponto_chegada": { "x": 45, "y": 18 }
+        }
+      ],
+      "monstros": ["Salamandra Venenosa", "Fungo de Névoa"],
+      "npcs": ["Orientação de herborismo"],
+      "pontos_coleta": ["Esporo de Névoa"]
+    }
+  ]
+}
