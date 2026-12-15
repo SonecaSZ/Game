@@ -17,10 +17,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 09 | [Grupo, Mercado e Correio](09-grupo-mercado-e-correio.md) | [`social.json`](../data/social.json) | Grupos de cinco, loot pessoal, Eteritas, mercado com custódia e correio. |
 | 10 | [Refino, Gemas e Recompensas Diárias](10-refino-gemas-e-recompensas.md) | [`refino.json`](../data/refino.json) | Refino até +10, cinco tipos de gemas, encaixes e ciclo diário de sete dias. |
 | 11 | [Clãs e Classes](11-clans-e-classes.md) | [`clans.json`](../data/clans.json) | Clãs de 50 membros, três classes e nove skills adicionais após o nível 30. |
+| 12 | [Polimento e Publicação](12-polimento-e-publicacao.md) | [`publicacao.json`](../data/publicacao.json) | Desempenho, acessibilidade, segurança, testes, backups e implantação. |
 
-## Próximo documento
+## Próxima etapa
 
-**12 — Polimento e Publicação**: requisitos de desempenho, acessibilidade, segurança, testes, backups, observabilidade e publicação do jogo.
+A documentação de design inicial está concluída. Retomar a **etapa 2 do [`PLANO.md`](../PLANO.md) — Mapa 2D e personagem andando**, sem tratar os requisitos de publicação como já implementados.
 
 ## Ordem de trabalho
 

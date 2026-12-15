@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 11 — Clãs e Classes concluído; documentação 12 — Polimento e Publicação ainda não iniciada.
+**Etapa atual:** documentação de design 01–12 concluída; próxima implementação na etapa 2 do `PLANO.md`.
 
 ## Concluído
 
@@ -100,6 +100,14 @@
 - Documento: `docs/11-clans-e-classes.md`.
 - Dados equivalentes: `data/clans.json`.
 
+### 12 — Polimento e Publicação
+
+- Metas de desempenho, compatibilidade, acessibilidade, segurança, persistência e observabilidade para o lançamento.
+- Cobertura obrigatória de testes, backups com restauração, builds reais de cliente e servidor e procedimento de homologação e rollback.
+- Requisitos planejados, sem declarar implementação, push ou publicação concluídos.
+- Documento: `docs/12-polimento-e-publicacao.md`.
+- Dados equivalentes: `data/publicacao.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -122,7 +130,8 @@
 - `data/social.json` validado; elegibilidade de grupos, propriedade, tarifas, custódia, correio e limites conferidos com os documentos 02, 05, 06, 08 e 09.
 - `data/refino.json` validado; níveis, custos, chances, gemas, encaixes, fusões e ciclo diário conferidos com os documentos 02, 06, 07, 09 e 10.
 - `data/clans.json` validado; permissões, classes, skills, IDs, atributos e fórmulas conferidos com os documentos 02, 03, 04, 09 e 11.
+- `data/publicacao.json` validado; metas, testes, comandos de build, segurança e implantação conferidos com os arquivos atuais de cliente e servidor.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/12-polimento-e-publicacao.md` e seu equivalente `data/publicacao.json`, definindo desempenho, acessibilidade, segurança, testes, backups e publicação. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Implementar a **etapa 2 do `PLANO.md` — Mapa 2D e personagem andando**, validar cliente e servidor e somente então commitar a etapa funcional.

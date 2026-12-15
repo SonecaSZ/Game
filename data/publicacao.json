@@ -1,0 +1,132 @@
+{
+  "id": "polimento_e_publicacao",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/12-polimento-e-publicacao.md",
+  "versao_dados": "1.0.0",
+  "status": "planejado",
+  "criterio_prontidao": {
+    "testes_obrigatorios_aprovados": true,
+    "backup_e_restauracao_verificados": true,
+    "monitoramento_ativo": true,
+    "vulnerabilidades_altas_ou_criticas_permitidas": 0
+  },
+  "desempenho": {
+    "navegadores": ["Chrome", "Edge", "Firefox", "Safari"],
+    "versoes_estaveis_recentes": 2,
+    "fps_meta": 60,
+    "fps_minimo_referencia_modesta": 30,
+    "latencia_acoes_p95_ms": 250,
+    "tick_servidor_p95_ms": 100,
+    "personagens_conectados_por_instancia": 100,
+    "teste_resistencia_horas": 2,
+    "crescimento_memoria_maximo_percentual": 10,
+    "pacote_inicial_comprimido_maximo_mib": 2,
+    "carregamento_progressivo": true
+  },
+  "layout": {
+    "menus_largura_minima": 360,
+    "menus_altura_minima": 640,
+    "combate_largura_minima": 1024,
+    "combate_altura_minima": 576,
+    "exibir_stack_traces": false
+  },
+  "acessibilidade": {
+    "idioma": "pt-BR",
+    "navegacao_teclado_menus": true,
+    "alvo_interativo_minimo_px": 44,
+    "contraste_texto_minimo": 4.5,
+    "estados_dependem_somente_de_cor": false,
+    "controles_volume_independentes": true,
+    "reduzir_movimento": true,
+    "escalonamento_ui_minimo_percentual": 100,
+    "escalonamento_ui_maximo_percentual": 200,
+    "canvas_com_descricao_acessivel": true,
+    "ativos_originais_ou_licenciados": true
+  },
+  "seguranca": {
+    "https_e_wss_obrigatorios": true,
+    "origem_por_allowlist": true,
+    "segredos_em_variaveis_ambiente": true,
+    "tokens_ou_senhas_em_logs_ou_cliente": false,
+    "sessao_unica_por_conta": true,
+    "autoridade_servidor": true,
+    "sqlite": {
+      "foreign_keys": "ON",
+      "journal_mode": "WAL",
+      "busy_timeout_ms": 5000,
+      "transacoes_multiplas_escritas": true,
+      "consultas_parametrizadas": true
+    },
+    "migracoes_versionadas_e_testadas": true,
+    "vulnerabilidades_altas_ou_criticas_bloqueiam_publicacao": true
+  },
+  "testes": {
+    "quantidade_json_esperada": 12,
+    "coberturas": [
+      "formulas_e_limites",
+      "login_criacao_e_reconexao",
+      "persistencia_e_descanso",
+      "economia_e_idempotencia",
+      "multiplayer_chat_grupos_e_chefes",
+      "interface_e_acessibilidade",
+      "carga_falhas_e_restauracao"
+    ],
+    "duas_sessoes_obrigatorias": true,
+    "probabilidades_somam_100": true,
+    "recompensas_proibidas_offline": false
+  },
+  "backup": {
+    "intervalo_horas": 6,
+    "retencao_diaria_dias": 7,
+    "retencao_semanal_semanas": 4,
+    "copia_fora_do_servidor": true,
+    "teste_restauracao": "mensal"
+  },
+  "observabilidade": {
+    "logs_estruturados": true,
+    "campos_logs": ["timestamp", "ambiente", "versao", "correlation_id"],
+    "conteudo_privado_ou_segredos_em_logs": false,
+    "metricas": ["conexoes", "ticks", "latencia", "erros", "memoria", "disco", "sqlite", "transacoes", "descansos"],
+    "alerta_tick_p95_ms": 150,
+    "alerta_erros_percentual": 2,
+    "alerta_janela_minutos": 5,
+    "alerta_disco_percentual": 80,
+    "alerta_falha_backup": true,
+    "health_endpoint": "/health",
+    "health_exibe_dados_sensiveis": false
+  },
+  "build": {
+    "node": "22 LTS",
+    "cliente": {
+      "diretorio": "client",
+      "instalar": "npm ci",
+      "build": "npm run build",
+      "artefato": "client/dist"
+    },
+    "servidor": {
+      "diretorio": "server",
+      "instalar": "npm ci",
+      "inicializacao": "npm start"
+    },
+    "variaveis_ambiente": ["DATABASE_PATH", "PUBLIC_ORIGIN", "SESSION_SECRET"],
+    "segredos_no_repositorio": false,
+    "ambientes_separados": ["desenvolvimento", "homologacao", "producao"]
+  },
+  "implantacao": {
+    "homologacao_obrigatoria": true,
+    "backup_antes_de_producao": true,
+    "health_e_smoke_tests_apos_deploy": true,
+    "rollback_com_artefato_e_backup_compativeis": true,
+    "migracoes_destrutivas_automaticas": false,
+    "push_ou_publicacao_automatica_sem_solicitacao": false
+  },
+  "registro_lancamento": [
+    "commit",
+    "data_utc",
+    "versao_dados",
+    "migracoes",
+    "resultado_testes",
+    "backup",
+    "responsavel_rollback"
+  ]
+}
