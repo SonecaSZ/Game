@@ -9,10 +9,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 01 | [Mundo e História](01-mundo-e-historia.md) | [`mundo.json`](../data/mundo.json) | Aethelgard, Grande Fratura, facções, atmosfera e 15 mapas planejados. |
 | 02 | [Personagem e Progressão](02-personagem-e-progressao.md) | [`personagem.json`](../data/personagem.json) | Criação, atributos, níveis 1–100, treino inicial, automação, progressão offline e derrota. |
 | 03 | [Skills](03-skills.md) | [`skills.json`](../data/skills.json) | Função inicial Aventureiro, seis skills, custos, recargas, fórmulas de dano bruto, escudo e cura. |
+| 04 | [Combate](04-combate.md) | [`combate.json`](../data/combate.json) | Tempo real, ataque básico, acerto, crítico, mitigação, escudos, recuperação e morte. |
 
 ## Próximo documento
 
-**04 — Combate**: definição de turnos e tempo, alcance, acerto, dano, mitigação, crítico, esquiva, morte de monstros e recompensas de combate. O documento deverá respeitar os atributos, as fórmulas básicas e as fórmulas de dano bruto das skills já estabelecidos, sem recriar essas regras.
+**05 — Monstros**: catálogo de criaturas comuns e chefes, atributos, comportamento, surgimento, experiência e recompensas, respeitando os mapas e as regras de combate já definidos.
 
 ## Ordem de trabalho
 

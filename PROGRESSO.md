@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 03 — Skills concluído; documentação 04 — Combate ainda não iniciada.
+**Etapa atual:** design 04 — Combate concluído; documentação 05 — Monstros ainda não iniciada.
 
 ## Concluído
 
@@ -33,9 +33,18 @@
 - Documento: `docs/03-skills.md`.
 - Dados equivalentes: `data/skills.json`.
 
+### 04 — Combate
+
+- Combate em tempo real com ticks de 100 ms, ataque básico a cada 2 segundos e saída de combate após 5 segundos sem atividade.
+- Acerto e esquiva em uma única rolagem, crítico de 1,5 vez, mitigação pela defesa e dano mínimo de 1 em acertos.
+- Regras de área, escudos, dano efetivo, cura, recuperação natural e morte de monstros processada uma única vez pelo servidor.
+- Integração com ataque automático e Descanso Ressonante sem rolagens individuais offline.
+- Documento: `docs/04-combate.md`.
+- Dados equivalentes: `data/combate.json`.
+
 ### Organização
 
-- Índice geral atualizado em `docs/00-indice.md` com os três documentos concluídos.
+- Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
 - Documentos e arquivos de dados associados entre si; a numeração do design foi diferenciada das etapas de implementação do `PLANO.md`.
 - Nenhuma alteração realizada no cliente ou no servidor nesta etapa.
 
@@ -47,9 +56,10 @@
 - Conferidas fórmulas e exemplos de atributos e experiência, incluindo todos os valores da tabela de níveis.
 - Conferidas as seis skills entre Markdown e JSON: IDs, níveis, custos, recargas, fórmulas de dano e atributos utilizados.
 - `docs/03-skills.md` e `data/skills.json` estão completos; a interrupção havia deixado apenas este progresso e o índice desatualizados, além da chave duplicada corrigida acima.
+- `data/combate.json` validado e conferido com o documento 04, os atributos de personagem, as skills, o ataque automático e o Descanso Ressonante.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/04-combate.md` e seu equivalente `data/combate.json`, detalhando as regras de combate a partir dos atributos e das fórmulas de dano bruto já definidos. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Criar **apenas** `docs/05-monstros.md` e seu equivalente `data/monstros.json`, definindo criaturas, atributos, comportamento, surgimento, experiência e recompensas a partir dos mapas e do combate já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.
 
 Sequência assumida para as três tarefas solicitadas: 04 — Combate, 05 — Monstros e 06 — Inventário, Equipamentos e Drops, cada uma com seu próprio commit.

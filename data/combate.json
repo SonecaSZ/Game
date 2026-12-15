@@ -1,0 +1,160 @@
+{
+  "id": "combate",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/04-combate.md",
+  "versao_dados": "1.0.0",
+  "escopo": {
+    "modo": "tempo_real_sem_turnos",
+    "autoridade": "servidor",
+    "permite_pvp": false,
+    "documentos_base": [
+      "docs/02-personagem-e-progressao.md",
+      "docs/03-skills.md"
+    ]
+  },
+  "tempo": {
+    "tick_servidor_ms": 100,
+    "intervalo_ataque_basico_segundos": 2,
+    "maximo_acoes_ataque_por_tick": 1,
+    "saida_combate_sem_atividade_segundos": 5,
+    "recargas_pelo_servidor": true
+  },
+  "estado_combate": {
+    "entra_ao_executar_ataque_valido": true,
+    "entra_ao_receber_ataque_valido": true,
+    "entra_mesmo_se_ataque_errar": true,
+    "encerra_por_inatividade_segundos": 5,
+    "encerra_na_derrota": true,
+    "encerra_na_troca_de_mapa": true,
+    "permite_distribuir_atributos": false
+  },
+  "distancia": {
+    "unidade": "tile",
+    "formula": "maximo(absoluto(x1 - x2), absoluto(y1 - y2))",
+    "vizinhos_diagonais_distancia": 1,
+    "mesmo_mapa_obrigatorio": true,
+    "linha_de_visao_quando_exigida": true,
+    "atravessar_obstaculos_com_deslocamento": false
+  },
+  "ataque_basico": {
+    "id": "ataque_basico",
+    "tipo_dano": "fisico",
+    "alcance_tiles": 1,
+    "custo_energia": 0,
+    "intervalo_segundos": 2,
+    "formula_dano_bruto": "piso(ataque_fisico)",
+    "possui_recarga_de_skill": false,
+    "skill_reinicia_intervalo": false
+  },
+  "automacao": {
+    "origem_selecao_alvo": "personagem.ataque_automatico",
+    "raio_busca_tiles": 6,
+    "prioridade_skill": "maior_nivel_minimo_utilizavel",
+    "validacoes_skill": [
+      "custo",
+      "recarga",
+      "alcance",
+      "alvo"
+    ],
+    "acao_sem_skill_utilizavel": "ataque_basico_quando_intervalo_concluido",
+    "acao_sem_acao_utilizavel": "permanecer_em_espera",
+    "muda_de_mapa_automaticamente": false
+  },
+  "execucao": {
+    "execucao_valida_consome_custo": true,
+    "execucao_valida_inicia_recarga": true,
+    "erro_cancela_custo_ou_recarga": false,
+    "execucao_invalida_consome_custo": false,
+    "execucao_invalida_inicia_recarga": false
+  },
+  "resolucao": {
+    "ordem": [
+      "validacao_e_dano_bruto",
+      "acerto_e_esquiva",
+      "critico",
+      "mitigacao",
+      "escudo",
+      "vida",
+      "efeitos_posteriores"
+    ],
+    "rolagem_minima_inclusiva": 0,
+    "rolagem_maxima_exclusiva": 100,
+    "gerador": "servidor",
+    "formula_chance_acerto_percentual": "maximo(5, minimo(100, 95 - esquiva_percentual_do_alvo))",
+    "acerto_quando": "rolagem < chance_acerto_percentual",
+    "rolagem_esquiva_separada": false,
+    "erro_causa_dano": false,
+    "erro_ativa_cura_por_dano": false,
+    "formula_chance_critico_percentual": "maximo(0, minimo(100, critico_percentual))",
+    "critico_quando": "rolagem < chance_critico_percentual",
+    "multiplicador_critico": 1.5,
+    "formula_dano_apos_critico": "piso(dano_bruto * 1.5)",
+    "dano_sem_critico": "dano_bruto"
+  },
+  "mitigacao": {
+    "tipos_dano": [
+      "fisico",
+      "arcano"
+    ],
+    "atributo_defensor": "defesa",
+    "resistencias_separadas": false,
+    "defesa_minima_considerada": 0,
+    "formula": "maximo(1, piso(dano_apos_critico * 100 / (100 + maximo(0, defesa_do_alvo))))",
+    "formula_reducao_equivalente": "defesa / (100 + defesa)",
+    "dano_minimo_no_acerto": 1
+  },
+  "area": {
+    "dano_bruto_por_alvo": true,
+    "custo_e_recarga_por_execucao": true,
+    "rolagens_independentes": [
+      "acerto",
+      "critico"
+    ],
+    "ordem_alvos": [
+      "menor_distancia",
+      "menor_id_interno_do_servidor"
+    ]
+  },
+  "escudos_e_dano_efetivo": {
+    "ordem_absorcao": "escudo_mais_antigo_primeiro",
+    "absorcao_depois_da_mitigacao": true,
+    "absorcao_antes_da_vida": true,
+    "respeita_substituicao_da_mesma_skill": true,
+    "dano_vida_limitado_a_vida_restante": true,
+    "formula_dano_efetivo": "dano_absorvido_por_escudos + dano_retirado_da_vida",
+    "conta_dano_excedente": false,
+    "cura_golpe_de_vigor_usa_dano_efetivo": true,
+    "cura_sem_dano_efetivo": false
+  },
+  "recuperacao_natural": {
+    "aplicacao": "uma_vez_por_segundo_pelo_servidor",
+    "em_combate": {
+      "vida_por_segundo": 0,
+      "energia_por_segundo": 5
+    },
+    "fora_de_combate": {
+      "formula_vida_por_segundo": "maximo(1, piso(0.05 * vida_maxima))",
+      "energia_por_segundo": 5
+    },
+    "ultrapassa_maximos": false,
+    "aumento_de_maximo_restaura_valor_atual": false
+  },
+  "morte_e_recompensas": {
+    "vida_para_morte_monstro": 0,
+    "processar_morte_uma_unica_vez": true,
+    "remover_como_alvo_valido": true,
+    "recompensas_pelo_servidor": true,
+    "recompensas_duplicadas_por_ataques_simultaneos": false,
+    "experiencia_e_tabelas_monstros_documento": "docs/05-monstros.md",
+    "derrota_personagem_origem": "personagem.derrota"
+  },
+  "offline": {
+    "origem": "personagem.progressao_offline",
+    "executa_ticks_individuais": false,
+    "executa_rolagens_individuais": false,
+    "eficiencia_rendimento": 0.6,
+    "simula_chefes": false,
+    "permite_derrota": false,
+    "aplica_ganho_adicional_de_combate": false
+  }
+}
