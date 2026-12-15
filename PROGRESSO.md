@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 07 — Profissões e Coleta concluído; documentação 08 — Viagem e Chefes ainda não iniciada.
+**Etapa atual:** design 08 — Viagem e Chefes concluído; documentação 09 — Grupo, Mercado e Correio ainda não iniciada.
 
 ## Concluído
 
@@ -68,6 +68,14 @@
 - Documento: `docs/07-profissoes-e-coleta.md`.
 - Dados equivalentes: `data/profissoes.json`.
 
+### 08 — Viagem e Chefes
+
+- Rede de 15 mapas com sintonia persistente, viagens a pé por conexões recíprocas e viagem rápida canalizada após o nível 5.
+- Portões de progressão por primeira derrota e acesso individual aos cinco chefes compartilhados, sem instâncias ou recompensas extras.
+- Proteção de chegada, registros de chefes e validações de viagem exclusivamente pelo servidor, sem progressão de chefes offline.
+- Documento: `docs/08-viagem-e-chefes.md`.
+- Dados equivalentes: `data/viagem.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -86,7 +94,8 @@
 - `data/monstros.json` validado; IDs, mapas, níveis, ranks, catálogo e recompensas conferidos com os documentos 01, 02, 04 e 05.
 - `data/inventario.json` validado; espaços, bônus, raridades, materiais, probabilidades e todas as tabelas de drops conferidos com os documentos 02, 04, 05 e 06.
 - `data/profissoes.json` validado; profissões, pontos, recursos, ferramentas, mapas e materiais conferidos com os documentos 01, 02, 05, 06 e 07.
+- `data/viagem.json` validado; mapas, conexões, portões, chefes e requisitos conferidos com os documentos 01, 02, 05 e 08.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/08-viagem-e-chefes.md` e seu equivalente `data/viagem.json`, definindo desbloqueios, conexões, viagens e acesso aos chefes a partir dos mapas e monstros já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Criar **apenas** `docs/09-grupo-mercado-e-correio.md` e seu equivalente `data/social.json`, definindo grupos, recompensas compartilhadas, mercado e correio com validação econômica pelo servidor. Depois, atualizar `docs/00-indice.md` e este arquivo.

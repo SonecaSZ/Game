@@ -1,0 +1,104 @@
+{
+  "id": "viagem_e_chefes",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/08-viagem-e-chefes.md",
+  "versao_dados": "1.0.0",
+  "rede_mapas": {
+    "origem": "mundo.mapas",
+    "quantidade_mapas": 15,
+    "cria_mapas_ou_conexoes": false,
+    "nivel_minimo_destino_origem": "mundo.mapas.nivel_min",
+    "a_pe_exige_conexao_reciproca": true,
+    "automacoes_mudam_de_mapa": false
+  },
+  "ressonadores": {
+    "quantidade_por_mapa": 1,
+    "local": "entrada",
+    "sintoniza_na_primeira_chegada_valida": true,
+    "mapa_inicial_sintonizado": "vilarejo_raiz_serena",
+    "persistidos_por_personagem": true,
+    "concede_experiencia_itens_ou_cura": false,
+    "altera_ultimo_mapa_seguro": false
+  },
+  "protecao_chegada": {
+    "duracao_segundos": 3,
+    "bloqueia_dano": true,
+    "bloqueia_selecao_por_monstros": true,
+    "encerra_ao_atacar_coletar_ou_usar_skill": true,
+    "ignora_requisitos_de_acesso": false,
+    "permite_participar_de_chefes": false
+  },
+  "viagem_rapida": {
+    "nivel_desbloqueio": 5,
+    "canalizacao_segundos": 5,
+    "recarga_segundos": 10,
+    "custo": 0,
+    "origem_e_destino_sintonizados": true,
+    "exige_mapas_adjacentes": false,
+    "origem_fora_de_combate": true,
+    "destino_fora_de_encontro_chefe": true,
+    "requisitos_destino_revalidados": true,
+    "cancela_por": [
+      "movimento",
+      "dano",
+      "derrota",
+      "desconexao",
+      "nova_acao"
+    ],
+    "cancelamento_inicia_recarga": false,
+    "revalida_ao_concluir": true,
+    "concede_recompensas": false,
+    "disponivel_offline": false
+  },
+  "portoes_progressao": [
+    {"destino_mapa_id": "deserto_do_solsticio", "chefe_id": "colosso_de_lapis"},
+    {"destino_mapa_id": "bastiao_celeste", "chefe_id": "arconte_do_trovao"},
+    {"destino_mapa_id": "abismo_do_silencio", "chefe_id": "arconte_do_trovao"}
+  ],
+  "regras_portoes": {
+    "vale_para_a_pe_e_viagem_rapida": true,
+    "registro_por_personagem": true,
+    "transferivel": false,
+    "disponivel_offline": false
+  },
+  "acesso_chefes": [
+    {"chefe_id": "guardiao_dos_sussurros", "mapa_id": "bosque_dos_sussurros", "nivel_minimo": 8, "chefe_exigido": null},
+    {"chefe_id": "colosso_de_lapis", "mapa_id": "minas_de_lapis", "nivel_minimo": 15, "chefe_exigido": null},
+    {"chefe_id": "rainha_do_solsticio", "mapa_id": "deserto_do_solsticio", "nivel_minimo": 30, "chefe_exigido": "colosso_de_lapis"},
+    {"chefe_id": "arconte_do_trovao", "mapa_id": "fortaleza_do_trovao", "nivel_minimo": 56, "chefe_exigido": null},
+    {"chefe_id": "coracao_do_vazio", "mapa_id": "abismo_do_silencio", "nivel_minimo": 70, "chefe_exigido": "arconte_do_trovao"}
+  ],
+  "encontros": {
+    "mapa_sintonizado_obrigatorio": true,
+    "compartilhado_no_mapa": true,
+    "instanciado": false,
+    "quantidade_origem": "monstros.surgimento.chefe.quantidade_maxima",
+    "respawn_origem": "monstros.surgimento.chefe.respawn_segundos",
+    "atributos_e_habilidade_origem": "monstros",
+    "distancia_retorno_tiles": 8,
+    "sair_do_mapa_encerra_participacao": true,
+    "entrada_consumivel": false,
+    "limite_adicional_tentativas": false
+  },
+  "primeira_derrota": {
+    "online_no_mapa": true,
+    "dano_efetivo_minimo": 1,
+    "vivo_na_morte": true,
+    "registro_unico_por_personagem_e_chefe": true,
+    "depende_de_receber_experiencia_ou_drops": false,
+    "concede_recompensa_extra": false,
+    "recompensas_origem": "monstros.experiencia_e_propriedade",
+    "disponivel_offline": false
+  },
+  "persistencia": {
+    "autoridade": "servidor",
+    "campos": [
+      "mapa_atual",
+      "mapas_sintonizados",
+      "ultimo_mapa_seguro",
+      "recarga_viagem",
+      "chefes_derrotados"
+    ],
+    "cliente_define_desbloqueio_ou_conclusao": false
+  }
+}
