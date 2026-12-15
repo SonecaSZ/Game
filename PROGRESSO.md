@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 09 — Grupo, Mercado e Correio concluído; documentação 10 — Refino, Gemas e Recompensas Diárias ainda não iniciada.
+**Etapa atual:** design 10 — Refino, Gemas e Recompensas Diárias concluído; documentação 11 — Clãs e Classes ainda não iniciada.
 
 ## Concluído
 
@@ -84,6 +84,14 @@
 - Documento: `docs/09-grupo-mercado-e-correio.md`.
 - Dados equivalentes: `data/social.json`.
 
+### 10 — Refino, Gemas e Recompensas Diárias
+
+- Refino de equipamentos até +10 com custos por nível, chances decrescentes e nenhuma destruição ou perda de refino.
+- Cinco tipos de gemas em três tiers, encaixes por raridade, fusão garantida e bônus aplicados depois do refino.
+- Ciclo diário de sete dias com Eteritas e gemas, sem acúmulo de dias ausentes ou retirada automática offline.
+- Documento: `docs/10-refino-gemas-e-recompensas.md`.
+- Dados equivalentes: `data/refino.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -104,7 +112,8 @@
 - `data/profissoes.json` validado; profissões, pontos, recursos, ferramentas, mapas e materiais conferidos com os documentos 01, 02, 05, 06 e 07.
 - `data/viagem.json` validado; mapas, conexões, portões, chefes e requisitos conferidos com os documentos 01, 02, 05 e 08.
 - `data/social.json` validado; elegibilidade de grupos, propriedade, tarifas, custódia, correio e limites conferidos com os documentos 02, 05, 06, 08 e 09.
+- `data/refino.json` validado; níveis, custos, chances, gemas, encaixes, fusões e ciclo diário conferidos com os documentos 02, 06, 07, 09 e 10.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/10-refino-gemas-e-recompensas.md` e seu equivalente `data/refino.json`, definindo aprimoramento de equipamentos, gemas, custos e recompensas diárias compatíveis com inventário e economia. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Criar **apenas** `docs/11-clans-e-classes.md` e seu equivalente `data/clans.json`, definindo clãs, permissões, classes e skills sem alterar a criação inicial. Depois, atualizar `docs/00-indice.md` e este arquivo.

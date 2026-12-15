@@ -1,0 +1,115 @@
+{
+  "id": "refino_gemas_e_recompensas",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/10-refino-gemas-e-recompensas.md",
+  "versao_dados": "1.0.0",
+  "regras_gerais": {
+    "autoridade": "servidor",
+    "somente_online": true,
+    "somente_fora_de_combate": true,
+    "somente_mapa_seguro": true,
+    "estado_por_instancia_id": true,
+    "estado_acompanha_transferencias": true,
+    "aumento_de_maximo_restaura_valor_atual": false,
+    "limites_critico_esquiva_origem": "inventario.equipamento.limites_totais"
+  },
+  "refino": {
+    "nivel_min": 0,
+    "nivel_max": 10,
+    "formula_custo_eteritas": "100 * nivel_item * (r + 1)",
+    "formula_custo_materiais_comuns": "2 * (r + 1)",
+    "materiais_comuns_podem_ser_combinados": true,
+    "permite_materiais_raros_ou_chefes": false,
+    "chances_por_refino_destino": [
+      {"destino": 1, "chance_percentual": 100},
+      {"destino": 2, "chance_percentual": 100},
+      {"destino": 3, "chance_percentual": 100},
+      {"destino": 4, "chance_percentual": 90},
+      {"destino": 5, "chance_percentual": 90},
+      {"destino": 6, "chance_percentual": 80},
+      {"destino": 7, "chance_percentual": 80},
+      {"destino": 8, "chance_percentual": 70},
+      {"destino": 9, "chance_percentual": 60},
+      {"destino": 10, "chance_percentual": 50}
+    ],
+    "sucesso_incremento": 1,
+    "falha_mantem_item_e_refino": true,
+    "tentativa_valida_consome_custos": true,
+    "destroi_item_ou_gemas": false,
+    "formula_multiplicador_bonus": "1 + 0.05 * r",
+    "arredondamento_bonus_inteiro": "piso",
+    "arredondamento_bonus_percentual": "duas_casas_decimais"
+  },
+  "gemas": {
+    "tipo_inventario": "material",
+    "quantidade_maxima_por_slot": 99,
+    "tier_min": 1,
+    "tier_max": 3,
+    "empilhamento_por": "item_id",
+    "formato_item_id": "gema_de_<tipo>_t<tier>",
+    "encaixes_por_raridade": {
+      "comum": 0,
+      "incomum": 1,
+      "raro": 2,
+      "epico": 3
+    },
+    "maximo_mesmo_tipo_por_equipamento": 1,
+    "inserir_consome_gema": true,
+    "substituir_ou_remover_devolve_gema": true,
+    "remocao_exige_espaco_inventario": true,
+    "bonus_depois_do_refino": true,
+    "bonus_recebe_multiplicador_refino": false,
+    "altera_dano_bruto_intervalos_ou_recargas": false,
+    "tipos": [
+      {"tipo": "lamina", "item_id_base": "gema_de_lamina", "atributo": "ataque_fisico", "formula": "maximo(1, piso(0.2 * n * t))"},
+      {"tipo": "arcano", "item_id_base": "gema_de_arcano", "atributo": "ataque_arcano", "formula": "maximo(1, piso(0.2 * n * t))"},
+      {"tipo": "guarda", "item_id_base": "gema_de_guarda", "atributo": "defesa", "formula": "maximo(1, piso(0.1 * n * t))"},
+      {"tipo": "vida", "item_id_base": "gema_de_vida", "atributo": "vida_maxima", "formula": "maximo(1, piso(n * t))"},
+      {"tipo": "energia", "item_id_base": "gema_de_energia", "atributo": "energia_maxima", "formula": "maximo(1, piso(0.5 * n * t))"}
+    ]
+  },
+  "fusao_gemas": {
+    "quantidade_mesmo_tipo_e_tier": 3,
+    "tier_resultante": "tier_atual + 1",
+    "tier_maximo": 3,
+    "formula_custo_eteritas": "500 * tier_atual",
+    "chance_sucesso_percentual": 100,
+    "valida_capacidade_antes_de_consumir": true
+  },
+  "recompensas_diarias": {
+    "nivel_desbloqueio": 5,
+    "reset": "00:00 UTC",
+    "retiradas_por_personagem_por_dia": 1,
+    "dias_ciclo": 7,
+    "dias_ausentes_acumulam": false,
+    "dias_ausentes_avancam_ciclo": false,
+    "retirada_manual_online": true,
+    "retirada_offline_automatica": false,
+    "reinicia_apos_dia_7": true,
+    "tabela": [
+      {"dia": 1, "eteritas": 100, "gemas_tier_1": 0},
+      {"dia": 2, "eteritas": 150, "gemas_tier_1": 0},
+      {"dia": 3, "eteritas": 200, "gemas_tier_1": 1},
+      {"dia": 4, "eteritas": 250, "gemas_tier_1": 0},
+      {"dia": 5, "eteritas": 300, "gemas_tier_1": 1},
+      {"dia": 6, "eteritas": 400, "gemas_tier_1": 0},
+      {"dia": 7, "eteritas": 500, "gemas_tier_1": 2}
+    ],
+    "tipos_gemas_equiprovaveis": true,
+    "recompensa_pendente_ate_entrega_completa": true,
+    "itens_sem_espaco_destino": "inventario_ou_correio_sistema",
+    "saldo_ou_correio_cheio_apaga_recompensa": false,
+    "saldo_ou_correio_cheio_duplica_recompensa": false
+  },
+  "persistencia": {
+    "campos": [
+      "refino_por_instancia",
+      "encaixes_por_instancia",
+      "estoque_de_gemas",
+      "dia_do_ciclo",
+      "ultima_data_de_retirada",
+      "recompensas_pendentes"
+    ],
+    "cliente_define_resultados": false
+  }
+}
