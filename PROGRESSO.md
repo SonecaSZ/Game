@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 06 — Inventário, Equipamentos e Drops concluído; documentação 07 — Profissões e Coleta ainda não iniciada.
+**Etapa atual:** design 07 — Profissões e Coleta concluído; documentação 08 — Viagem e Chefes ainda não iniciada.
 
 ## Concluído
 
@@ -60,6 +60,14 @@
 - Documento: `docs/06-inventario-equipamentos-e-drops.md`.
 - Dados equivalentes: `data/inventario.json`.
 
+### 07 — Profissões e Coleta
+
+- Mineração, Herborismo e Cristalografia desbloqueadas no nível 5, com níveis próprios de 1 a 50 e ferramentas permanentes.
+- Catálogo de 14 pontos de coleta, recursos comuns e raros, coleta automática e aprimoramentos com materiais de monstros e chefes.
+- Regras de cancelamento, reaparecimento, inventário cheio e Descanso Ressonante sem recursos raros ou aprimoramentos offline.
+- Documento: `docs/07-profissoes-e-coleta.md`.
+- Dados equivalentes: `data/profissoes.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -77,7 +85,8 @@
 - `data/combate.json` validado e conferido com o documento 04, os atributos de personagem, as skills, o ataque automático e o Descanso Ressonante.
 - `data/monstros.json` validado; IDs, mapas, níveis, ranks, catálogo e recompensas conferidos com os documentos 01, 02, 04 e 05.
 - `data/inventario.json` validado; espaços, bônus, raridades, materiais, probabilidades e todas as tabelas de drops conferidos com os documentos 02, 04, 05 e 06.
+- `data/profissoes.json` validado; profissões, pontos, recursos, ferramentas, mapas e materiais conferidos com os documentos 01, 02, 05, 06 e 07.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/07-profissoes-e-coleta.md` e seu equivalente `data/profissoes.json`, definindo profissões, recursos, ferramentas, experiência e coleta a partir dos mapas e materiais já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Criar **apenas** `docs/08-viagem-e-chefes.md` e seu equivalente `data/viagem.json`, definindo desbloqueios, conexões, viagens e acesso aos chefes a partir dos mapas e monstros já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.

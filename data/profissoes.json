@@ -1,0 +1,144 @@
+{
+  "id": "profissoes_e_coleta",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/07-profissoes-e-coleta.md",
+  "versao_dados": "1.0.0",
+  "regras_gerais": {
+    "nivel_personagem_desbloqueio": 5,
+    "profissao_limita_classe": false,
+    "limite_de_escolhas": null,
+    "atividades_simultaneas_por_personagem": 1,
+    "troca_somente_fora_de_combate": true,
+    "persistencia": "servidor"
+  },
+  "profissoes": [
+    {"id": "mineracao", "nome": "Mineração", "recurso_raro_id": "nucleo_mineral_puro"},
+    {"id": "herborismo", "nome": "Herborismo", "recurso_raro_id": "flor_do_veu"},
+    {"id": "cristalografia", "nome": "Cristalografia", "recurso_raro_id": "prisma_de_eco"}
+  ],
+  "experiencia": {
+    "nivel_min": 1,
+    "nivel_max": 50,
+    "formula_proximo_nivel": "40 + 20 * n",
+    "formula_total_minima": "40 * (L - 1) + 10 * (L - 1) * L",
+    "formula_por_coleta": "20 + 5 * nivel_minimo_profissao",
+    "aplicar_multiplos_niveis": true,
+    "pontos_de_atributo_ou_habilidade": false,
+    "acumula_no_nivel_maximo": false,
+    "recursos_comuns_continuam_no_nivel_maximo": true
+  },
+  "ferramentas": {
+    "ocupa_inventario": false,
+    "possui_durabilidade": false,
+    "pode_ser_dropada_vendida_ou_perdida": false,
+    "tempo_base_coleta_segundos": 6,
+    "formula_tempo_final": "maximo(2, 6 * multiplicador_da_ferramenta)",
+    "aprimoramento": {
+      "manual": true,
+      "somente_online": true,
+      "somente_fora_de_combate": true,
+      "somente_mapa_seguro": true,
+      "recursos_comuns_podem_ser_combinados": true,
+      "recursos_devem_pertencer_a_profissao": true,
+      "material_chefe_generico_por_nivel": true,
+      "tentativa_invalida_consome_materiais": false,
+      "disponivel_offline": false
+    },
+    "tiers": [
+      {"tier": 1, "nivel_profissao_minimo": 1, "multiplicador_tempo": 1, "chance_rara_adicional_percentual": 0, "custo": "concedida_no_desbloqueio"},
+      {"tier": 2, "nivel_profissao_minimo": 10, "multiplicador_tempo": 0.9, "chance_rara_adicional_percentual": 1, "recursos_comuns": 20, "recursos_raros": 0, "materiais_chefe": 1, "nivel_minimo_monstro_chefe": 10},
+      {"tier": 3, "nivel_profissao_minimo": 25, "multiplicador_tempo": 0.8, "chance_rara_adicional_percentual": 2, "recursos_comuns": 40, "recursos_raros": 1, "materiais_chefe": 1, "nivel_minimo_monstro_chefe": 18},
+      {"tier": 4, "nivel_profissao_minimo": 40, "multiplicador_tempo": 0.7, "chance_rara_adicional_percentual": 3, "recursos_comuns": 80, "recursos_raros": 3, "materiais_chefe": 1, "nivel_minimo_monstro_chefe": 36}
+    ]
+  },
+  "pontos_coleta": {
+    "distancia_tiles": 1,
+    "respawn_segundos": 45,
+    "compartilhado_entre_personagens": true,
+    "regras": {
+      "exige_profissao_correspondente": true,
+      "exige_nivel_profissao": true,
+      "cancela_por_movimento": true,
+      "cancela_por_troca_de_alvo": true,
+      "cancela_por_dano_recebido": true,
+      "cancela_por_derrota_ou_desconexao": true,
+      "cancelamento_consome_ponto": false,
+      "cancelamento_concede_recursos": false,
+      "conclusao_concede_recurso_comum": 1,
+      "conclusao_concede_experiencia": true,
+      "inventario_cheio_impede_conclusao": true,
+      "inventario_cheio_consome_ponto": false
+    },
+    "catalogo": [
+      {"ponto_id": "no_folha_bosque", "profissao_id": "herborismo", "mapa_id": "bosque_dos_sussurros", "nivel_minimo_profissao": 1, "item_id": "folha_luminescente"},
+      {"ponto_id": "no_seiva_clareira", "profissao_id": "herborismo", "mapa_id": "clareira_ancestral", "nivel_minimo_profissao": 5, "item_id": "seiva_ressonante"},
+      {"ponto_id": "no_esporo_pantano", "profissao_id": "herborismo", "mapa_id": "pantano_das_sombras", "nivel_minimo_profissao": 15, "item_id": "esporo_de_nevoa"},
+      {"ponto_id": "no_orvalho_oasis", "profissao_id": "herborismo", "mapa_id": "oasis_esmeralda", "nivel_minimo_profissao": 20, "item_id": "orvalho_esmeralda"},
+      {"ponto_id": "no_pedra_bosque", "profissao_id": "mineracao", "mapa_id": "bosque_dos_sussurros", "nivel_minimo_profissao": 1, "item_id": "pedra_ressonante"},
+      {"ponto_id": "no_lapis_minas", "profissao_id": "mineracao", "mapa_id": "minas_de_lapis", "nivel_minimo_profissao": 5, "item_id": "lapis_bruto"},
+      {"ponto_id": "no_magnetita_pico", "profissao_id": "mineracao", "mapa_id": "pico_das_tempestades", "nivel_minimo_profissao": 25, "item_id": "magnetita_carregada"},
+      {"ponto_id": "no_osso_vale", "profissao_id": "mineracao", "mapa_id": "vale_dos_ossos_petrificados", "nivel_minimo_profissao": 30, "item_id": "osso_petrificado"},
+      {"ponto_id": "no_bronze_fortaleza", "profissao_id": "mineracao", "mapa_id": "fortaleza_do_trovao", "nivel_minimo_profissao": 40, "item_id": "bronze_tempestuoso"},
+      {"ponto_id": "no_cristal_bosque", "profissao_id": "cristalografia", "mapa_id": "bosque_dos_sussurros", "nivel_minimo_profissao": 1, "item_id": "cristal_de_bruma"},
+      {"ponto_id": "no_cinza_catacumbas", "profissao_id": "cristalografia", "mapa_id": "catacumbas_esquecidas", "nivel_minimo_profissao": 15, "item_id": "cinza_ancestral"},
+      {"ponto_id": "no_vidro_deserto", "profissao_id": "cristalografia", "mapa_id": "deserto_do_solsticio", "nivel_minimo_profissao": 20, "item_id": "vidro_solar"},
+      {"ponto_id": "no_vitreo_cidade", "profissao_id": "cristalografia", "mapa_id": "cidade_baixa_de_luminor", "nivel_minimo_profissao": 35, "item_id": "fragmento_vitreo"},
+      {"ponto_id": "no_vazio_abismo", "profissao_id": "cristalografia", "mapa_id": "abismo_do_silencio", "nivel_minimo_profissao": 45, "item_id": "fragmento_do_vazio"}
+    ]
+  },
+  "recursos": {
+    "comuns_adicionais": [
+      {"item_id": "pedra_ressonante", "nome": "Pedra Ressonante", "profissao_id": "mineracao", "quantidade_maxima_por_slot": 99},
+      {"item_id": "cristal_de_bruma", "nome": "Cristal de Bruma", "profissao_id": "cristalografia", "quantidade_maxima_por_slot": 99},
+      {"item_id": "orvalho_esmeralda", "nome": "Orvalho Esmeralda", "profissao_id": "herborismo", "quantidade_maxima_por_slot": 99}
+    ],
+    "raros": [
+      {"item_id": "nucleo_mineral_puro", "nome": "Núcleo Mineral Puro", "profissao_id": "mineracao", "quantidade_maxima_por_slot": 99},
+      {"item_id": "flor_do_veu", "nome": "Flor do Véu", "profissao_id": "herborismo", "quantidade_maxima_por_slot": 99},
+      {"item_id": "prisma_de_eco", "nome": "Prisma de Eco", "profissao_id": "cristalografia", "quantidade_maxima_por_slot": 99}
+    ],
+    "chance_rara_base_percentual": 5,
+    "chance_rara_maxima_percentual": 8,
+    "quantidade_rara_por_acerto": 1,
+    "raros_disponiveis_offline": false
+  },
+  "coleta_automatica_recursos": {
+    "distinta_da_coleta_de_drops": true,
+    "disponivel_online": true,
+    "nivel_personagem_desbloqueio": 5,
+    "usa_profissao_selecionada": true,
+    "raio_busca_tiles": 6,
+    "prioridade": "ponto_manual_valido",
+    "selecao": "ponto_disponivel_mais_proximo",
+    "movimento_respeita_obstaculos": true,
+    "muda_de_mapa_automaticamente": false,
+    "troca_profissao_automaticamente": false,
+    "interrompe_em_combate_ou_dano": true,
+    "retomada_fora_combate_segundos": 5,
+    "inventario_cheio_consome_ponto": false
+  },
+  "uso_materiais": {
+    "recursos_comuns_para_ferramentas": true,
+    "recursos_raros_para_ferramentas": true,
+    "origem_monstro_ou_coleta_equivalente": true,
+    "materiais_chefe_como_catalisadores": true,
+    "nivel_chefe_origem": "monstros.catalogo.chefes.nivel",
+    "cliente_executa_receitas": false,
+    "refino_etapa_plano": 12
+  },
+  "offline": {
+    "origem": "personagem.progressao_offline",
+    "usa_profissao_ferramenta_e_ultimo_ponto_valido": true,
+    "eficiencia_rendimento": 0.6,
+    "simula_pontos_individuais": false,
+    "simula_concorrencia": false,
+    "permite_recursos_comuns": true,
+    "permite_experiencia_profissao": true,
+    "permite_recursos_raros": false,
+    "permite_aprimoramentos": false,
+    "permite_materiais_chefe": false,
+    "inventario_cheio": "omite_novos_recursos",
+    "experiencia_continua_com_inventario_cheio": true,
+    "relatorio_inclui_recursos_omitidos": true
+  }
+}
