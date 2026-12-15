@@ -23,11 +23,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 
 | Etapa | Documento | Dados equivalentes | Conteúdo |
 | ---: | --- | --- | --- |
-| 2 | [Mapas iniciais](04-mapas.md) | [`mapas.json`](../data/mapas.json) | Seis mapas, conteúdo e conexões recíprocas com chegadas em tiles. |
+| 2 | [Mapas e portais](04-mapas.md) | [`mapas.json`](../data/mapas.json) | Seis mapas, obstáculos, portais recíprocos, HUD e avisos de nível. |
 
 ## Próxima etapa
 
-Implementar a **etapa 2 do [`PLANO.md`](../PLANO.md) — Mapa 2D e personagem andando** usando `data/mapas.json`, sem tratar os requisitos de publicação como já implementados.
+A **etapa 2 do [`PLANO.md`](../PLANO.md) — Mapa 2D e personagem andando** está funcional. A próxima implementação é a etapa 3, multiplayer e chat.
 
 ## Ordem de trabalho
 

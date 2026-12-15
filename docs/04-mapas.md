@@ -4,11 +4,12 @@
 
 - Recorte inicial dos seis primeiros mapas de `docs/01-mundo-e-historia.md`.
 - Dados equivalentes em `data/mapas.json`; somente conexões entre estes seis mapas entram nesta etapa.
-- Chãos usam cor e tema como placeholders, sem sprites.
+- Chãos e obstáculos usam placeholders gerados pelo cliente, sem sprites.
 
 ## Formato dos dados
 
 - `tamanho.largura` e `tamanho.altura` são medidos em tiles.
+- `obstaculos` define retângulos com `x`, `y`, `largura`, `altura` em tiles e `tipo` visual; as mesmas dimensões geram as colisões.
 - `ponto_chegada` usa coordenadas de tile no mapa de destino, começando em zero; `x` cresce para a direita e `y` para baixo.
 - `borda` indica a saída no mapa de origem. Toda ligação tem retorno pela borda oposta: norte/sul e leste/oeste.
 - `nivel_recomendado` é o nível inicial da faixa planejada; `tipo` é `cidade` ou `zona_combate`.

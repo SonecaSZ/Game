@@ -7,6 +7,17 @@
       "descricao": "Assentamento rural pacífico entre moinhos movidos pelo éter.",
       "tamanho": { "largura": 40, "altura": 30 },
       "chao": { "cor": "#78965A", "tema": "Grama verde com caminhos de terra" },
+      "obstaculos": [
+        { "x": 4, "y": 4, "largura": 5, "altura": 4, "tipo": "casa" },
+        { "x": 27, "y": 4, "largura": 5, "altura": 4, "tipo": "casa" },
+        { "x": 5, "y": 21, "largura": 4, "altura": 3, "tipo": "casa" },
+        { "x": 29, "y": 20, "largura": 5, "altura": 4, "tipo": "agua" },
+        { "x": 3, "y": 11, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 12, "y": 7, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 15, "y": 24, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 34, "y": 11, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 24, "y": 25, "largura": 1, "altura": 1, "tipo": "rocha" }
+      ],
       "tipo": "cidade",
       "conexoes": [
         {
@@ -26,6 +37,21 @@
       "descricao": "Floresta de troncos prateados e folhas luminescentes.",
       "tamanho": { "largura": 56, "altura": 42 },
       "chao": { "cor": "#365C46", "tema": "Folhagem escura e musgo prateado" },
+      "obstaculos": [
+        { "x": 5, "y": 5, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 12, "y": 9, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 20, "y": 4, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 37, "y": 6, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 46, "y": 10, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 8, "y": 30, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 17, "y": 35, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 38, "y": 32, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 48, "y": 27, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 12, "y": 17, "largura": 2, "altura": 2, "tipo": "rocha" },
+        { "x": 42, "y": 17, "largura": 2, "altura": 2, "tipo": "rocha" },
+        { "x": 24, "y": 34, "largura": 2, "altura": 2, "tipo": "rocha" },
+        { "x": 33, "y": 12, "largura": 1, "altura": 2, "tipo": "cristal" }
+      ],
       "tipo": "zona_combate",
       "conexoes": [
         {
@@ -55,6 +81,18 @@
       "descricao": "Círculo de monólitos antigos cobertos por musgo brilhante.",
       "tamanho": { "largura": 48, "altura": 36 },
       "chao": { "cor": "#597052", "tema": "Musgo claro e pedra antiga" },
+      "obstaculos": [
+        { "x": 8, "y": 6, "largura": 2, "altura": 3, "tipo": "ruina" },
+        { "x": 16, "y": 5, "largura": 2, "altura": 3, "tipo": "ruina" },
+        { "x": 32, "y": 6, "largura": 2, "altura": 3, "tipo": "ruina" },
+        { "x": 39, "y": 9, "largura": 2, "altura": 3, "tipo": "ruina" },
+        { "x": 7, "y": 27, "largura": 2, "altura": 3, "tipo": "ruina" },
+        { "x": 35, "y": 28, "largura": 2, "altura": 3, "tipo": "ruina" },
+        { "x": 4, "y": 13, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 42, "y": 25, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 14, "y": 31, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 30, "y": 12, "largura": 1, "altura": 1, "tipo": "arvore" }
+      ],
       "tipo": "zona_combate",
       "conexoes": [
         {
@@ -79,6 +117,18 @@
       "descricao": "Túneis de mineração azulada tomados por criaturas e autômatos.",
       "tamanho": { "largura": 52, "altura": 40 },
       "chao": { "cor": "#414854", "tema": "Rocha azul-acinzentada e veios de lápis" },
+      "obstaculos": [
+        { "x": 6, "y": 5, "largura": 4, "altura": 3, "tipo": "rocha" },
+        { "x": 18, "y": 7, "largura": 3, "altura": 3, "tipo": "rocha" },
+        { "x": 35, "y": 5, "largura": 4, "altura": 3, "tipo": "rocha" },
+        { "x": 42, "y": 13, "largura": 3, "altura": 4, "tipo": "rocha" },
+        { "x": 8, "y": 29, "largura": 4, "altura": 3, "tipo": "rocha" },
+        { "x": 35, "y": 31, "largura": 4, "altura": 3, "tipo": "rocha" },
+        { "x": 15, "y": 15, "largura": 1, "altura": 2, "tipo": "cristal" },
+        { "x": 32, "y": 24, "largura": 1, "altura": 2, "tipo": "cristal" },
+        { "x": 20, "y": 33, "largura": 1, "altura": 2, "tipo": "cristal" },
+        { "x": 45, "y": 27, "largura": 1, "altura": 2, "tipo": "cristal" }
+      ],
       "tipo": "zona_combate",
       "conexoes": [
         {
@@ -103,6 +153,15 @@
       "descricao": "Entreposto de caravanas em um cânion de ventos cortantes.",
       "tamanho": { "largura": 44, "altura": 32 },
       "chao": { "cor": "#8B7357", "tema": "Terra rochosa e cascalho claro" },
+      "obstaculos": [
+        { "x": 5, "y": 5, "largura": 4, "altura": 3, "tipo": "tenda" },
+        { "x": 31, "y": 5, "largura": 4, "altura": 3, "tipo": "tenda" },
+        { "x": 6, "y": 23, "largura": 4, "altura": 3, "tipo": "tenda" },
+        { "x": 30, "y": 23, "largura": 4, "altura": 3, "tipo": "tenda" },
+        { "x": 13, "y": 10, "largura": 2, "altura": 2, "tipo": "rocha" },
+        { "x": 28, "y": 12, "largura": 2, "altura": 2, "tipo": "rocha" },
+        { "x": 15, "y": 26, "largura": 2, "altura": 2, "tipo": "rocha" }
+      ],
       "tipo": "cidade",
       "conexoes": [
         {
@@ -122,6 +181,18 @@
       "descricao": "Charco de águas escuras, nevoeiro e fungos tóxicos.",
       "tamanho": { "largura": 56, "altura": 42 },
       "chao": { "cor": "#344B45", "tema": "Lodo escuro e água esverdeada" },
+      "obstaculos": [
+        { "x": 8, "y": 5, "largura": 6, "altura": 4, "tipo": "agua" },
+        { "x": 33, "y": 6, "largura": 5, "altura": 4, "tipo": "agua" },
+        { "x": 15, "y": 29, "largura": 6, "altura": 4, "tipo": "agua" },
+        { "x": 39, "y": 30, "largura": 6, "altura": 4, "tipo": "agua" },
+        { "x": 5, "y": 14, "largura": 2, "altura": 2, "tipo": "fungo" },
+        { "x": 24, "y": 8, "largura": 2, "altura": 2, "tipo": "fungo" },
+        { "x": 45, "y": 15, "largura": 2, "altura": 2, "tipo": "fungo" },
+        { "x": 29, "y": 33, "largura": 2, "altura": 2, "tipo": "fungo" },
+        { "x": 12, "y": 12, "largura": 1, "altura": 1, "tipo": "arvore" },
+        { "x": 44, "y": 24, "largura": 1, "altura": 1, "tipo": "arvore" }
+      ],
       "tipo": "zona_combate",
       "conexoes": [
         {

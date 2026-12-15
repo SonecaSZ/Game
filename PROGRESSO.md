@@ -1,14 +1,16 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** documentação de design 01–12 e dados dos seis mapas iniciais concluídos; próxima implementação na etapa 2 do `PLANO.md`.
+**Etapa atual:** etapa 2 do `PLANO.md` concluída; próxima implementação na etapa 3, multiplayer e chat.
 
 ## Concluído
 
 ### Mapas — Etapa 2 do PLANO.md
 
 - Criados `docs/04-mapas.md` e `data/mapas.json` com os seis primeiros mapas planejados, conteúdo e conexões recíprocas.
-- JSON validado; destinos, bordas opostas e pontos de chegada conferidos.
+- Cliente carrega todos os mapas do JSON e gera chãos, 59 obstáculos, colisões e portais sem sprites.
+- Viagens usam fade, chegadas fora dos portais, HUD com mapa atual e aviso de nível sem bloquear a entrada.
+- JSON e build validados; os 10 portais foram testados no navegador nas duas direções.
 - Suposição: tamanhos, cores, bordas, chegadas e funções de NPCs são placeholders da etapa 2; conexões externas aguardam os demais mapas.
 
 ### 01 — Mundo e História
@@ -118,7 +120,7 @@
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
 - Documentos e arquivos de dados associados entre si; a numeração do design foi diferenciada das etapas de implementação do `PLANO.md`.
-- Nenhuma alteração realizada no cliente ou no servidor nesta etapa.
+- Cliente da etapa 2 implementado; nenhuma alteração realizada no servidor nesta etapa.
 
 ## Validação de coerência — 15/12/2026
 
@@ -140,4 +142,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 2 do `PLANO.md` — Mapa 2D e personagem andando**, validar cliente e servidor e somente então commitar a etapa funcional.
+Implementar a **etapa 3 do `PLANO.md` — Multiplayer e chat**, preservando o carregamento de mapas e portais do cliente.
