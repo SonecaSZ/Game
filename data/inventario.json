@@ -1,0 +1,223 @@
+{
+  "id": "inventario_equipamentos_e_drops",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/06-inventario-equipamentos-e-drops.md",
+  "versao_dados": "1.0.0",
+  "inventario": {
+    "capacidade_slots": 30,
+    "espacos_equipamento": 6,
+    "itens_iniciais": 0,
+    "equipamentos_iniciais": 0,
+    "persistencia": "servidor",
+    "perda_na_derrota": false,
+    "tipos": {
+      "material": {
+        "empilhavel": true,
+        "quantidade_maxima_por_slot": 99,
+        "chave_empilhamento": "item_id"
+      },
+      "equipamento": {
+        "empilhavel": false,
+        "quantidade_maxima_por_slot": 1,
+        "identificador_unico": "instancia_id"
+      }
+    },
+    "servidor_apaga_para_abrir_espaco": false
+  },
+  "equipamento": {
+    "slots": [
+      "arma",
+      "elmo",
+      "peitoral",
+      "botas",
+      "anel",
+      "amuleto"
+    ],
+    "nivel_item_origem": "nivel_do_monstro_derrotado",
+    "nivel_minimo_uso": "nivel_item",
+    "restricao_classe": false,
+    "trocar_somente_fora_de_combate": true,
+    "item_antigo_retorna_ao_inventario": true,
+    "desequipar_exige_slot_livre": true,
+    "aumento_de_maximo_restaura_valor_atual": false,
+    "remocao_limita_valores_atuais_aos_novos_maximos": true,
+    "aplicacao_bonus": "depois_das_formulas_basicas",
+    "altera_intervalo_ataque": false,
+    "altera_recargas": false,
+    "altera_formulas_dano_bruto": false,
+    "limites_totais": {
+      "critico_percentual": 45,
+      "esquiva_percentual": 30
+    }
+  },
+  "raridades": [
+    {"id": "comum", "peso": 70, "multiplicador": 1},
+    {"id": "incomum", "peso": 20, "multiplicador": 1.25},
+    {"id": "raro", "peso": 8, "multiplicador": 1.6},
+    {"id": "epico", "peso": 2, "multiplicador": 2}
+  ],
+  "itens_base": [
+    {
+      "slot": "arma",
+      "item_id": "lamina_ressonante",
+      "nome": "Lâmina Ressonante",
+      "bonus": {
+        "ataque_fisico": "maximo(1, piso(n * m))",
+        "ataque_arcano": "maximo(1, piso(n * m))"
+      }
+    },
+    {
+      "slot": "elmo",
+      "item_id": "visao_do_veu",
+      "nome": "Visão do Véu",
+      "bonus": {
+        "defesa": "maximo(1, piso(0.4 * n * m))",
+        "energia_maxima": "maximo(1, piso(n * m))"
+      }
+    },
+    {
+      "slot": "peitoral",
+      "item_id": "manto_de_silica",
+      "nome": "Manto de Sílica",
+      "bonus": {
+        "defesa": "maximo(1, piso(0.8 * n * m))",
+        "vida_maxima": "maximo(1, piso(4 * n * m))"
+      }
+    },
+    {
+      "slot": "botas",
+      "item_id": "passo_da_bruma",
+      "nome": "Passo da Bruma",
+      "bonus": {
+        "esquiva_percentual": "minimo(10, 0.05 * n * m)"
+      }
+    },
+    {
+      "slot": "anel",
+      "item_id": "anel_de_eco",
+      "nome": "Anel de Eco",
+      "bonus": {
+        "critico_percentual": "minimo(15, 0.08 * n * m)"
+      }
+    },
+    {
+      "slot": "amuleto",
+      "item_id": "amuleto_prismatico",
+      "nome": "Amuleto Prismático",
+      "bonus": {
+        "vida_maxima": "maximo(1, piso(2 * n * m))",
+        "energia_maxima": "maximo(1, piso(2 * n * m))"
+      }
+    }
+  ],
+  "geracao_equipamento": {
+    "resultado_id": "equipamento_aleatorio",
+    "ordem": [
+      "nivel_do_monstro",
+      "item_base",
+      "raridade",
+      "bonus",
+      "instancia_id"
+    ],
+    "probabilidade_itens_base": "igual",
+    "raridade_minima_comum": "comum",
+    "raridade_minima_chefe": "raro",
+    "renormalizar_pesos_por_raridade_minima": true,
+    "probabilidades_condicionais_chefe": {
+      "raro": 80,
+      "epico": 20
+    },
+    "instancia_id_unico": true
+  },
+  "materiais": {
+    "comuns": [
+      {"item_id": "folha_luminescente", "nome": "Folha Luminescente", "mapa_id": "bosque_dos_sussurros"},
+      {"item_id": "seiva_ressonante", "nome": "Seiva Ressonante", "mapa_id": "clareira_ancestral"},
+      {"item_id": "lapis_bruto", "nome": "Lápis Bruto", "mapa_id": "minas_de_lapis"},
+      {"item_id": "esporo_de_nevoa", "nome": "Esporo de Névoa", "mapa_id": "pantano_das_sombras"},
+      {"item_id": "cinza_ancestral", "nome": "Cinza Ancestral", "mapa_id": "catacumbas_esquecidas"},
+      {"item_id": "vidro_solar", "nome": "Vidro Solar", "mapa_id": "deserto_do_solsticio"},
+      {"item_id": "magnetita_carregada", "nome": "Magnetita Carregada", "mapa_id": "pico_das_tempestades"},
+      {"item_id": "osso_petrificado", "nome": "Osso Petrificado", "mapa_id": "vale_dos_ossos_petrificados"},
+      {"item_id": "fragmento_vitreo", "nome": "Fragmento Vítreo", "mapa_id": "cidade_baixa_de_luminor"},
+      {"item_id": "bronze_tempestuoso", "nome": "Bronze Tempestuoso", "mapa_id": "fortaleza_do_trovao"},
+      {"item_id": "fragmento_do_vazio", "nome": "Fragmento do Vazio", "mapa_id": "abismo_do_silencio"}
+    ],
+    "chefes": [
+      {"item_id": "nucleo_do_guardiao", "nome": "Núcleo do Guardião", "monstro_id": "guardiao_dos_sussurros"},
+      {"item_id": "nucleo_de_lapis", "nome": "Núcleo de Lápis", "monstro_id": "colosso_de_lapis"},
+      {"item_id": "coroa_do_solsticio", "nome": "Coroa do Solstício", "monstro_id": "rainha_do_solsticio"},
+      {"item_id": "nucleo_do_trovao", "nome": "Núcleo do Trovão", "monstro_id": "arconte_do_trovao"},
+      {"item_id": "essencia_do_vazio", "nome": "Essência do Vazio", "monstro_id": "coracao_do_vazio"}
+    ],
+    "usos_posteriores": [
+      "profissoes",
+      "refino"
+    ]
+  },
+  "tabelas_drops": {
+    "regra_comum": {
+      "rolagens_por_morte": 1,
+      "resultados": [
+        {"resultado": "nada", "probabilidade": 70},
+        {"resultado": "material_do_mapa", "probabilidade": 25, "quantidade": 1},
+        {"resultado": "equipamento_aleatorio", "probabilidade": 5, "quantidade": 1}
+      ]
+    },
+    "comuns": [
+      {"id": "drops_comuns_bosque_dos_sussurros", "material_id": "folha_luminescente", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_clareira_ancestral", "material_id": "seiva_ressonante", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_minas_de_lapis", "material_id": "lapis_bruto", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_pantano_das_sombras", "material_id": "esporo_de_nevoa", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_catacumbas_esquecidas", "material_id": "cinza_ancestral", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_deserto_do_solsticio", "material_id": "vidro_solar", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_pico_das_tempestades", "material_id": "magnetita_carregada", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_vale_dos_ossos_petrificados", "material_id": "osso_petrificado", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_cidade_baixa_de_luminor", "material_id": "fragmento_vitreo", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_fortaleza_do_trovao", "material_id": "bronze_tempestuoso", "regra_id": "regra_comum"},
+      {"id": "drops_comuns_abismo_do_silencio", "material_id": "fragmento_do_vazio", "regra_id": "regra_comum"}
+    ],
+    "regra_chefe": {
+      "rolagens": [
+        {"resultado": "material_exclusivo_do_chefe", "probabilidade": 100, "quantidade": 1},
+        {"resultado": "equipamento_aleatorio", "probabilidade": 100, "quantidade": 1, "raridade_minima": "raro"}
+      ]
+    },
+    "chefes": [
+      {"id": "drops_chefe_guardiao_dos_sussurros", "material_id": "nucleo_do_guardiao", "regra_id": "regra_chefe"},
+      {"id": "drops_chefe_colosso_de_lapis", "material_id": "nucleo_de_lapis", "regra_id": "regra_chefe"},
+      {"id": "drops_chefe_rainha_do_solsticio", "material_id": "coroa_do_solsticio", "regra_id": "regra_chefe"},
+      {"id": "drops_chefe_arconte_do_trovao", "material_id": "nucleo_do_trovao", "regra_id": "regra_chefe"},
+      {"id": "drops_chefe_coracao_do_vazio", "material_id": "essencia_do_vazio", "regra_id": "regra_chefe"}
+    ]
+  },
+  "propriedade_e_coleta": {
+    "proprietario_origem": "monstros.experiencia_e_propriedade",
+    "visivel_somente_ao_proprietario": true,
+    "coletavel_somente_pelo_proprietario": true,
+    "geracao": "servidor_na_morte",
+    "expiracao_segundos": 120,
+    "transfere_propriedade_na_expiracao": false,
+    "coleta_automatica_origem": "personagem.coleta_automatica",
+    "raio_coleta_tiles": 4,
+    "inventario_cheio": "drop_permanece_no_chao",
+    "treino_gera_drops": false,
+    "chefes_disponiveis_offline": false
+  },
+  "offline": {
+    "origem": "personagem.progressao_offline",
+    "mesmas_tabelas_comuns": true,
+    "cria_drops_no_chao": false,
+    "rola_mortes_individuais": false,
+    "adiciona_ate_capacidade": true,
+    "capacidade_cheia": "omite_novos_drops",
+    "experiencia_continua_com_capacidade_cheia": true,
+    "relatorio": [
+      "itens_recebidos",
+      "quantidade_omitida_por_falta_de_espaco"
+    ],
+    "eficiencia_rendimento": 0.6,
+    "aumenta_probabilidades_ou_quantidades": false,
+    "permite_materiais_exclusivos_de_chefes": false
+  }
+}

@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 05 — Monstros concluído; documentação 06 — Inventário, Equipamentos e Drops ainda não iniciada.
+**Etapa atual:** design 06 — Inventário, Equipamentos e Drops concluído; documentação 07 — Profissões e Coleta ainda não iniciada.
 
 ## Concluído
 
@@ -51,6 +51,15 @@
 - Documento: `docs/05-monstros.md`.
 - Dados equivalentes: `data/monstros.json`.
 
+### 06 — Inventário, Equipamentos e Drops
+
+- Inventário de 30 espaços, pilhas de materiais e seis espaços de equipamento com bônus aplicados após os atributos básicos.
+- Quatro raridades, seis itens base e geração de equipamentos pelo nível do monstro, sem alterar fórmulas de ataque ou recargas.
+- Tabelas e probabilidades para todos os monstros comuns e chefes, com 16 materiais e propriedade pelo contribuinte definido no documento 05.
+- Coleta, expiração, inventário cheio e drops offline agregados, sem drops ou materiais de chefes no Descanso Ressonante.
+- Documento: `docs/06-inventario-equipamentos-e-drops.md`.
+- Dados equivalentes: `data/inventario.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -67,9 +76,8 @@
 - `docs/03-skills.md` e `data/skills.json` estão completos; a interrupção havia deixado apenas este progresso e o índice desatualizados, além da chave duplicada corrigida acima.
 - `data/combate.json` validado e conferido com o documento 04, os atributos de personagem, as skills, o ataque automático e o Descanso Ressonante.
 - `data/monstros.json` validado; IDs, mapas, níveis, ranks, catálogo e recompensas conferidos com os documentos 01, 02, 04 e 05.
+- `data/inventario.json` validado; espaços, bônus, raridades, materiais, probabilidades e todas as tabelas de drops conferidos com os documentos 02, 04, 05 e 06.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/06-inventario-equipamentos-e-drops.md` e seu equivalente `data/inventario.json`, definindo capacidade, itens, equipamentos, bônus, raridades e drops a partir dos atributos, monstros e regras de coleta já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.
-
-Sequência assumida para as três tarefas solicitadas: 04 — Combate, 05 — Monstros e 06 — Inventário, Equipamentos e Drops, cada uma com seu próprio commit.
+Criar **apenas** `docs/07-profissoes-e-coleta.md` e seu equivalente `data/profissoes.json`, definindo profissões, recursos, ferramentas, experiência e coleta a partir dos mapas e materiais já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.

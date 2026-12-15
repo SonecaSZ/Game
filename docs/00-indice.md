@@ -11,10 +11,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 03 | [Skills](03-skills.md) | [`skills.json`](../data/skills.json) | Função inicial Aventureiro, seis skills, custos, recargas, fórmulas de dano bruto, escudo e cura. |
 | 04 | [Combate](04-combate.md) | [`combate.json`](../data/combate.json) | Tempo real, ataque básico, acerto, crítico, mitigação, escudos, recuperação e morte. |
 | 05 | [Monstros](05-monstros.md) | [`monstros.json`](../data/monstros.json) | Atributos por rank, 19 espécies comuns, 5 chefes, surgimento, comportamento e recompensas. |
+| 06 | [Inventário, Equipamentos e Drops](06-inventario-equipamentos-e-drops.md) | [`inventario.json`](../data/inventario.json) | Capacidade, seis espaços de equipamento, bônus, raridades, materiais e tabelas de drops. |
 
 ## Próximo documento
 
-**06 — Inventário, Equipamentos e Drops**: capacidade, itens, raridades, espaços de equipamento, bônus, geração, propriedade e coleta de drops, respeitando os atributos e monstros já definidos.
+**07 — Profissões e Coleta**: profissões, recursos, ferramentas, experiência, coleta automática e uso dos materiais, respeitando os mapas e a progressão offline já definidos.
 
 ## Ordem de trabalho
 
