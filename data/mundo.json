@@ -1,0 +1,172 @@
+{
+  "jogo": {
+    "id": "ecos_de_aethelgard",
+    "nome": "Ecos de Aethelgard",
+    "mundo": "Aethelgard",
+    "genero": "MMORPG 2D Idle de Navegador",
+    "versao_dados": "1.0.0"
+  },
+  "faccoes": [
+    {
+      "id": "ordem_do_veu_dourado",
+      "nome": "Ordem do Véu Dourado",
+      "filosofia": "Ordem, disciplina e sacralidade",
+      "sede": "bastiao_celeste"
+    },
+    {
+      "id": "filhos_de_kael_vandar",
+      "nome": "Filhos de Kael-Vandar",
+      "filosofia": "Naturalismo selvagem e adaptação biológica",
+      "sede": "clareira_ancestral"
+    },
+    {
+      "id": "consorcio_dos_ferreiros_de_silica",
+      "nome": "Consórcio dos Ferreiros de Sílica",
+      "filosofia": "Pragmatismo, engenharia e livre comércio",
+      "sede": "minas_de_lapis"
+    },
+    {
+      "id": "culto_do_crepusculo_vitreo",
+      "nome": "Culto do Crepúsculo Vítreo",
+      "filosofia": "Transcendência através da petrificação",
+      "sede": "cidade_baixa_de_luminor"
+    }
+  ],
+  "mapas": [
+    {
+      "id": "vilarejo_raiz_serena",
+      "nome": "Vilarejo Raiz Serena",
+      "nivel_min": 1,
+      "nivel_max": 5,
+      "seguro": true,
+      "descricao": "Ponto de partida dos aventureiros, pacífico assentamento rural cercado por moinhos d'água movidos pelo fluxo brando do éter.",
+      "conexoes": ["bosque_dos_sussurros"]
+    },
+    {
+      "id": "bosque_dos_sussurros",
+      "nome": "Bosque dos Sussurros",
+      "nivel_min": 5,
+      "nivel_max": 10,
+      "seguro": false,
+      "descricao": "Floresta temperada de troncos prateados e folhas luminescentes, lar de animais silvestres alterados pela energia residual.",
+      "conexoes": ["vilarejo_raiz_serena", "clareira_ancestral", "minas_de_lapis"]
+    },
+    {
+      "id": "clareira_ancestral",
+      "nome": "Clareira Ancestral",
+      "nivel_min": 8,
+      "nivel_max": 14,
+      "seguro": false,
+      "descricao": "Antigo círculo de monólitos de pedra cobertos de musgo brilhante, vigiado por guardiões do bosque e espíritos de seiva.",
+      "conexoes": ["bosque_dos_sussurros", "pantano_das_sombras"]
+    },
+    {
+      "id": "minas_de_lapis",
+      "nome": "Minas de Lápis",
+      "nivel_min": 10,
+      "nivel_max": 18,
+      "seguro": false,
+      "descricao": "Extensa rede de túneis de mineração rica em veios azulados, agora infestada por toupeiras couraçadas e autômatos de escavação enlouquecidos.",
+      "conexoes": ["bosque_dos_sussurros", "cruzamento_ventania"]
+    },
+    {
+      "id": "cruzamento_ventania",
+      "nome": "Cruzamento Ventania",
+      "nivel_min": 16,
+      "nivel_max": 22,
+      "seguro": true,
+      "descricao": "Passagem rochosa entre cânions açoitada por ventos cortantes, onde caravanas mercantes montam entrepostos sob tendas reforçadas.",
+      "conexoes": ["minas_de_lapis", "pico_das_tempestades", "deserto_do_solsticio"]
+    },
+    {
+      "id": "pantano_das_sombras",
+      "nome": "Pântano das Sombras",
+      "nivel_min": 20,
+      "nivel_max": 28,
+      "seguro": false,
+      "descricao": "Charco de águas escuras e nevoeiro perene, habitado por fungos tóxicos, salamandras venenosas e resquícios de náufragos arcanos.",
+      "conexoes": ["clareira_ancestral", "catacumbas_esquecidas"]
+    },
+    {
+      "id": "catacumbas_esquecidas",
+      "nome": "Catacumbas Esquecidas",
+      "nivel_min": 26,
+      "nivel_max": 34,
+      "seguro": false,
+      "descricao": "Complexo mortuário subterrâneo da nobreza pré-Fratura, guardado por esqueletos imbuidos de cinza e espectros vingativos.",
+      "conexoes": ["pantano_das_sombras", "cidade_baixa_de_luminor"]
+    },
+    {
+      "id": "deserto_do_solsticio",
+      "nome": "Deserto do Solstício",
+      "nivel_min": 28,
+      "nivel_max": 36,
+      "seguro": false,
+      "descricao": "Vastidão de dunas de areia vítrea que refletem o sol implacável, onde escorpiões gigantescos caçam sob as areias movediças.",
+      "conexoes": ["cruzamento_ventania", "oasis_esmeralda"]
+    },
+    {
+      "id": "oasis_esmeralda",
+      "nome": "Oásis Esmeralda",
+      "nivel_min": 34,
+      "nivel_max": 42,
+      "seguro": true,
+      "descricao": "Refúgio exuberante com palmeiras e lagoas mornas no coração do deserto, famoso por seus bazares de especiarias e minérios raros.",
+      "conexoes": ["deserto_do_solsticio", "vale_dos_ossos_petrificados"]
+    },
+    {
+      "id": "pico_das_tempestades",
+      "nome": "Pico das Tempestades",
+      "nivel_min": 38,
+      "nivel_max": 46,
+      "seguro": false,
+      "descricao": "Platôs de alta altitude onde raios de plasma azul atingem colunas de magnetita, povoados por harpia do vento e elementais elétricos.",
+      "conexoes": ["cruzamento_ventania", "fortaleza_do_trovao"]
+    },
+    {
+      "id": "vale_dos_ossos_petrificados",
+      "nome": "Vale dos Ossos Petrificados",
+      "nivel_min": 44,
+      "nivel_max": 52,
+      "seguro": false,
+      "descricao": "Garganta desértica pontilhada por esqueletos fossilizados de leviatãs pré-históricos, sob o jugo de wyverns da terra e salteadores.",
+      "conexoes": ["oasis_esmeralda", "cidade_baixa_de_luminor"]
+    },
+    {
+      "id": "cidade_baixa_de_luminor",
+      "nome": "Cidade Baixa de Luminor",
+      "nivel_min": 50,
+      "nivel_max": 58,
+      "seguro": false,
+      "descricao": "Ruínas sombrias dos distritos inferiores da antiga capital imperial, tomadas por cultistas vítreos e golens descontrolados.",
+      "conexoes": ["catacumbas_esquecidas", "vale_dos_ossos_petrificados", "bastiao_celeste"]
+    },
+    {
+      "id": "fortaleza_do_trovao",
+      "nome": "Fortaleza do Trovão",
+      "nivel_min": 56,
+      "nivel_max": 64,
+      "seguro": false,
+      "descricao": "Cidadela militar construída em basalto negro nas encostas do pico, guarnecida por sentinelas de bronze movidos a relâmpagos condensados.",
+      "conexoes": ["pico_das_tempestades", "bastiao_celeste"]
+    },
+    {
+      "id": "bastiao_celeste",
+      "nome": "Bastião Celeste",
+      "nivel_min": 62,
+      "nivel_max": 72,
+      "seguro": true,
+      "descricao": "Fortaleza suspensa entre as nuvens ao redor da fenda superior do Coração de Éter, último baluarte da civilização e da Ordem do Véu Dourado.",
+      "conexoes": ["cidade_baixa_de_luminor", "fortaleza_do_trovao", "abismo_do_silencio"]
+    },
+    {
+      "id": "abismo_do_silencio",
+      "nome": "Abismo do Silêncio",
+      "nivel_min": 70,
+      "nivel_max": 100,
+      "seguro": false,
+      "descricao": "Fenda cósmica no centro do mundo onde a gravidade e o tempo colapsam, reservada para confrontos épicos contra manifestações primordiais do vácuo.",
+      "conexoes": ["bastiao_celeste"]
+    }
+  ]
+}
