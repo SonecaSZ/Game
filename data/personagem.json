@@ -1,0 +1,311 @@
+{
+  "id": "personagem_e_progressao",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/02-personagem-e-progressao.md",
+  "versao_dados": "1.0.0",
+  "personagem": {
+    "id": "ressonante",
+    "nome": "Ressonante",
+    "funcao_inicial": "aventureiro",
+    "descricao": "Aventureiro capaz de atravessar a Névoa Prismática e absorver fragmentos de Éter com um ressonador de bolso.",
+    "espacos_por_conta": 3,
+    "classes_na_criacao": false,
+    "faccoes_jogaveis_na_criacao": false,
+    "regras_nome": {
+      "tamanho_min": 3,
+      "tamanho_max": 16,
+      "unico_no_servidor": true,
+      "caracteres_permitidos": [
+        "letras",
+        "numeros",
+        "espacos_simples",
+        "hifen",
+        "apostrofo"
+      ],
+      "espaco_nas_extremidades": false
+    },
+    "aparencia": {
+      "opcoes": [
+        "silhueta",
+        "tom_de_pele",
+        "cabelo",
+        "roupa_inicial",
+        "cor_do_ressonador",
+        "paleta_alternativa"
+      ],
+      "concede_bonus": false
+    },
+    "estado_inicial": {
+      "mapa_id": "vilarejo_raiz_serena",
+      "nivel": 1,
+      "experiencia_total": 0,
+      "pontos_atributo_pendentes": 0
+    }
+  },
+  "atributos": {
+    "valor_inicial_cada": 5,
+    "pontos_por_nivel": 3,
+    "distribuicao": "fora_de_combate",
+    "pode_acumular_pontos": true,
+    "redistribuicao_gratuita": false,
+    "aumento_de_maximo_restaura_valor_atual": false,
+    "basicos": [
+      {
+        "id": "forca",
+        "nome": "Força",
+        "funcao": "Aumenta o ataque físico."
+      },
+      {
+        "id": "agilidade",
+        "nome": "Agilidade",
+        "funcao": "Contribui para ataque físico, defesa, crítico e esquiva."
+      },
+      {
+        "id": "intelecto",
+        "nome": "Intelecto",
+        "funcao": "Aumenta o ataque arcano e a energia máxima."
+      },
+      {
+        "id": "vitalidade",
+        "nome": "Vitalidade",
+        "funcao": "Aumenta a vida máxima e a defesa."
+      }
+    ],
+    "derivados": [
+      {
+        "id": "vida_maxima",
+        "formula": "100 + 10 * nivel + 12 * vitalidade"
+      },
+      {
+        "id": "energia_maxima",
+        "formula": "50 + 2 * nivel + 5 * intelecto"
+      },
+      {
+        "id": "ataque_fisico",
+        "formula": "5 + 3 * forca + agilidade"
+      },
+      {
+        "id": "ataque_arcano",
+        "formula": "5 + 3 * intelecto"
+      },
+      {
+        "id": "defesa",
+        "formula": "2 + 2 * vitalidade + piso(agilidade / 2)"
+      },
+      {
+        "id": "critico_percentual",
+        "formula": "minimo(30, 5 + 0.2 * agilidade)",
+        "limite_basico": 30
+      },
+      {
+        "id": "esquiva_percentual",
+        "formula": "minimo(20, 0.1 * agilidade)",
+        "limite_basico": 20
+      }
+    ],
+    "formulas_excluem_bonus": [
+      "equipamentos",
+      "habilidades",
+      "consumiveis",
+      "efeitos_temporarios"
+    ],
+    "exemplo_nivel_1": {
+      "forca": 5,
+      "agilidade": 5,
+      "intelecto": 5,
+      "vitalidade": 5,
+      "vida_maxima": 170,
+      "energia_maxima": 77,
+      "ataque_fisico": 25,
+      "ataque_arcano": 20,
+      "defesa": 14,
+      "critico_percentual": 6,
+      "esquiva_percentual": 0.5
+    }
+  },
+  "experiencia": {
+    "id": "experiencia_personagem",
+    "nivel_min": 1,
+    "nivel_max": 100,
+    "campo_persistido": "experiencia_total",
+    "formula_proximo_nivel": "50 * n^2 + 50 * n",
+    "formula_total_minima": "piso(50 * L * (L^2 - 1) / 3)",
+    "aplicar_multiplos_niveis": true,
+    "pontos_por_nivel": 3,
+    "acumula_no_nivel_maximo": false,
+    "drops_e_recursos_comuns_no_nivel_maximo": true,
+    "tabela_exemplo": [
+      {
+        "nivel": 1,
+        "experiencia_total_minima": 0,
+        "experiencia_proximo_nivel": 100
+      },
+      {
+        "nivel": 2,
+        "experiencia_total_minima": 100,
+        "experiencia_proximo_nivel": 300
+      },
+      {
+        "nivel": 5,
+        "experiencia_total_minima": 2000,
+        "experiencia_proximo_nivel": 1500
+      },
+      {
+        "nivel": 10,
+        "experiencia_total_minima": 16500,
+        "experiencia_proximo_nivel": 5500
+      },
+      {
+        "nivel": 50,
+        "experiencia_total_minima": 2082500,
+        "experiencia_proximo_nivel": 127500
+      },
+      {
+        "nivel": 99,
+        "experiencia_total_minima": 16170000,
+        "experiencia_proximo_nivel": 495000
+      },
+      {
+        "nivel": 100,
+        "experiencia_total_minima": 16665000,
+        "experiencia_proximo_nivel": null
+      }
+    ]
+  },
+  "treino_inicial": {
+    "id": "circulo_de_ressonancia",
+    "nome": "Círculo de Ressonância",
+    "mapa_id": "vilarejo_raiz_serena",
+    "nivel_min": 1,
+    "nivel_max_exclusivo": 5,
+    "alvo_id": "eco_de_treino",
+    "letal": false,
+    "recompensas": [
+      "experiencia_de_treino"
+    ],
+    "drops": false,
+    "moedas": false,
+    "recursos": false,
+    "permite_offline": true,
+    "mapa_recomendado_ao_concluir": "bosque_dos_sussurros"
+  },
+  "ataque_automatico": {
+    "id": "ataque_automatico",
+    "disponivel_online": true,
+    "alternado_pelo_jogador": true,
+    "raio_busca_tiles": 6,
+    "prioridade": "alvo_manual_valido",
+    "sem_alvo": "permanecer_em_espera",
+    "muda_de_mapa_automaticamente": false,
+    "seleciona_jogadores": false,
+    "alvos_em_area_segura": [
+      "eco_de_treino"
+    ],
+    "permite_chefes_online": true,
+    "permite_chefes_offline": false
+  },
+  "coleta_automatica": {
+    "id": "coleta_automatica_drops",
+    "raio_tiles": 4,
+    "somente_drops_do_personagem": true,
+    "validacao_pelo_servidor": [
+      "propriedade",
+      "distancia",
+      "existencia_do_item"
+    ],
+    "coleta_drops_de_outros_jogadores": false,
+    "regras_posteriores": [
+      "grupo",
+      "capacidade_de_inventario",
+      "categorias_de_itens"
+    ]
+  },
+  "progressao_offline": {
+    "id": "descanso_ressonante",
+    "nome": "Descanso Ressonante",
+    "calculo": "agregado_pelo_servidor",
+    "nivel_desbloqueio_completo": 5,
+    "antes_do_desbloqueio": [
+      "treino_inicial"
+    ],
+    "atraso_inicio_segundos": 60,
+    "duracao_maxima_horas": 8,
+    "duracao_maxima_por": "desconexao",
+    "janela_referencia_online_segundos": 300,
+    "eficiencia_rendimento": 0.6,
+    "sem_referencia_suficiente": "taxa_conservadora_do_mapa_calculada_pelo_servidor",
+    "instantaneo_usa": [
+      "atributos",
+      "equipamentos",
+      "ultimo_mapa_comum_valido"
+    ],
+    "descanso_por_personagem": true,
+    "uma_sessao_ativa_por_conta": true,
+    "pode_acumular": [
+      "experiencia_de_monstros_comuns",
+      "drops_comuns_do_mapa",
+      "experiencia_de_coleta_com_profissoes_disponiveis",
+      "recursos_comuns_de_coleta_com_profissoes_disponiveis",
+      "experiencia_de_treino_ate_nivel_5"
+    ],
+    "nao_pode_acumular": [
+      "progresso_de_chefes",
+      "progresso_de_eventos",
+      "encontros_exclusivos",
+      "drops_de_chefes",
+      "drops_de_eventos",
+      "recursos_raros_de_coleta",
+      "recompensas_de_outros_jogadores",
+      "resultados_informados_pelo_cliente"
+    ],
+    "pode_morrer": false,
+    "experiencia_no_nivel_maximo": false,
+    "ganhos_comuns_continuam_no_nivel_maximo": true,
+    "relatorio": [
+      "duracao",
+      "experiencia",
+      "niveis",
+      "pontos_pendentes",
+      "itens",
+      "recursos"
+    ]
+  },
+  "derrota": {
+    "id": "retorno_ressonante",
+    "interrompe_ataque_automatico": true,
+    "interrompe_coleta_automatica": true,
+    "espera_retorno_segundos": 10,
+    "destino": "ultimo_mapa_seguro_valido",
+    "destino_inicial": "vilarejo_raiz_serena",
+    "restaura_vida_completa": true,
+    "restaura_energia_completa": true,
+    "reativacao_automatica": false,
+    "perde_nivel": false,
+    "perde_experiencia_total": false,
+    "perde_atributos": false,
+    "perde_itens": false,
+    "pode_ocorrer_offline": false
+  },
+  "autoridade_servidor": {
+    "cliente_envia": "intencoes",
+    "cliente_define_resultados": false,
+    "campos_persistidos": [
+      "identidade",
+      "aparencia",
+      "nivel",
+      "experiencia_total",
+      "atributos_distribuidos",
+      "pontos_pendentes",
+      "vida_atual",
+      "energia_atual",
+      "mapa_atual",
+      "ultimo_mapa_seguro",
+      "ultimo_mapa_comum_valido",
+      "configuracao_ataque_automatico",
+      "configuracao_coleta_automatica",
+      "momento_da_desconexao",
+      "atividade_de_referencia",
+      "relatorio_de_descanso_pendente"
+    ]
+  }
+}

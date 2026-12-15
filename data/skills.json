@@ -1,0 +1,215 @@
+{
+  "id": "skills",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/03-skills.md",
+  "versao_dados": "1.0.0",
+  "base_personagem": {
+    "personagem_id": "ressonante",
+    "funcao_inicial_id": "aventureiro",
+    "origem_funcao": "personagem.funcao_inicial",
+    "classes_formais_adicionadas": []
+  },
+  "regras_gerais": {
+    "recurso_custo": "energia",
+    "unidade_recarga": "segundos",
+    "recarga_individual": true,
+    "desbloqueio": "automatico_por_nivel",
+    "usa_pontos_de_habilidade": false,
+    "permitida_no_ataque_automatico_online": true,
+    "validacao_pelo_servidor": [
+      "funcao",
+      "nivel_minimo",
+      "energia",
+      "recarga",
+      "alvo",
+      "alcance",
+      "resultado"
+    ],
+    "custo_somente_em_execucao_valida": true,
+    "recarga_somente_em_execucao_valida": true,
+    "resultado_das_formulas": "dano_bruto",
+    "etapas_posteriores_ao_dano_bruto": [
+      "acerto",
+      "critico",
+      "esquiva",
+      "mitigacao"
+    ],
+    "arredondamento": "piso",
+    "atributos_confirmados_pelo_servidor": true,
+    "atinge_proprio_personagem": false,
+    "atinge_aliados": false,
+    "offline": {
+      "incluida_na_referencia_de_desempenho": true,
+      "calcula_resultado_separado": false,
+      "aplica_bonus_adicional": false,
+      "eficiencia_rendimento_origem": "personagem.progressao_offline.eficiencia_rendimento"
+    },
+    "atributos_basicos_utilizados": [
+      "forca",
+      "agilidade",
+      "intelecto",
+      "vitalidade"
+    ],
+    "atributos_derivados_utilizados": [
+      "ataque_fisico",
+      "ataque_arcano",
+      "defesa",
+      "vida_maxima"
+    ],
+    "valores_auxiliares": {
+      "vida_atual": "Vida atual persistida e confirmada pelo servidor.",
+      "dano_efetivo": "Dano realmente aplicado à vida ou ao escudo do alvo depois das validações e reduções de combate; não é um atributo."
+    }
+  },
+  "funcoes": [
+    {
+      "id": "aventureiro",
+      "nome": "Aventureiro",
+      "tipo": "funcao_inicial",
+      "quantidade_skills": 6,
+      "skills": [
+        {
+          "id": "corte_ressonante",
+          "nome": "Corte Ressonante",
+          "nivel_minimo": 1,
+          "custo_energia": 4,
+          "tempo_recarga_segundos": 3,
+          "tipo_dano": "fisico",
+          "tipo_alvo": "inimigo_unico",
+          "alcance_tiles": 1,
+          "maximo_alvos": 1,
+          "efeito": "Causa dano físico ao alvo selecionado por meio de um corte curto e estável.",
+          "formula_dano_bruto": "piso(1.20 * ataque_fisico + 2 * forca)",
+          "atributos_dano": [
+            "ataque_fisico",
+            "forca"
+          ]
+        },
+        {
+          "id": "seta_prismatica",
+          "nome": "Seta Prismática",
+          "nivel_minimo": 5,
+          "custo_energia": 8,
+          "tempo_recarga_segundos": 4,
+          "tipo_dano": "arcano",
+          "tipo_alvo": "inimigo_unico",
+          "alcance_tiles": 5,
+          "maximo_alvos": 1,
+          "requer_linha_de_visao": true,
+          "efeito": "Lança um fragmento luminoso em linha reta e causa dano arcano à distância.",
+          "formula_dano_bruto": "piso(1.35 * ataque_arcano + 2 * intelecto)",
+          "atributos_dano": [
+            "ataque_arcano",
+            "intelecto"
+          ]
+        },
+        {
+          "id": "investida_do_veu",
+          "nome": "Investida do Véu",
+          "nivel_minimo": 10,
+          "custo_energia": 12,
+          "tempo_recarga_segundos": 8,
+          "tipo_dano": "fisico",
+          "tipo_alvo": "inimigo_unico",
+          "alcance_tiles": 5,
+          "deslocamento_maximo_tiles": 4,
+          "maximo_alvos": 1,
+          "atravessa_obstaculos": false,
+          "atravessa_limites_do_mapa": false,
+          "efeito": "Aproxima o personagem até um tile adjacente ao alvo e causa dano físico; se já estiver adjacente, apenas ataca.",
+          "formula_dano_bruto": "piso(1.60 * ataque_fisico + 3 * agilidade)",
+          "atributos_dano": [
+            "ataque_fisico",
+            "agilidade"
+          ]
+        },
+        {
+          "id": "pulso_de_guarda",
+          "nome": "Pulso de Guarda",
+          "nivel_minimo": 15,
+          "custo_energia": 16,
+          "tempo_recarga_segundos": 12,
+          "tipo_dano": "arcano",
+          "tipo_alvo": "inimigos_em_area",
+          "origem_area": "personagem",
+          "raio_tiles": 2,
+          "maximo_alvos": 4,
+          "efeito": "Causa dano arcano a cada alvo e concede um escudo pessoal.",
+          "formula_dano_bruto_por_alvo": "piso(1.10 * ataque_arcano + 3 * vitalidade)",
+          "atributos_dano": [
+            "ataque_arcano",
+            "vitalidade"
+          ],
+          "escudo": {
+            "id": "escudo_pulso_de_guarda",
+            "duracao_segundos": 8,
+            "formula": "piso(2 * defesa + 5 * vitalidade)",
+            "atributos_utilizados": [
+              "defesa",
+              "vitalidade"
+            ],
+            "acumula": false,
+            "substitui_anterior": true
+          }
+        },
+        {
+          "id": "golpe_de_vigor",
+          "nome": "Golpe de Vigor",
+          "nivel_minimo": 20,
+          "custo_energia": 20,
+          "tempo_recarga_segundos": 16,
+          "tipo_dano": "fisico",
+          "tipo_alvo": "inimigo_unico",
+          "alcance_tiles": 1,
+          "maximo_alvos": 1,
+          "efeito": "Causa dano físico e, ao acertar, recupera vida com base no dano efetivamente causado.",
+          "formula_dano_bruto": "piso(1.90 * ataque_fisico + 4 * vitalidade)",
+          "atributos_dano": [
+            "ataque_fisico",
+            "vitalidade"
+          ],
+          "cura": {
+            "id": "cura_golpe_de_vigor",
+            "ao_acertar": true,
+            "formula": "minimo(vida_maxima - vida_atual, piso(0.25 * dano_efetivo + 2 * vitalidade))",
+            "atributos_utilizados": [
+              "vida_maxima",
+              "vitalidade"
+            ],
+            "valores_auxiliares_utilizados": [
+              "vida_atual",
+              "dano_efetivo"
+            ],
+            "limite": "vida_maxima"
+          }
+        },
+        {
+          "id": "coro_da_fratura",
+          "nome": "Coro da Fratura",
+          "nivel_minimo": 30,
+          "custo_energia": 32,
+          "tempo_recarga_segundos": 24,
+          "tipo_dano": "arcano",
+          "tipo_alvo": "inimigos_em_area",
+          "origem_area": "personagem",
+          "raio_tiles": 3,
+          "maximo_alvos": 6,
+          "requer_linha_de_visao": true,
+          "sem_alvo_valido": {
+            "causa_dano": false,
+            "consome_energia": false,
+            "inicia_recarga": false
+          },
+          "efeito": "Converge seis notas dissonantes em uma onda de Éter e aplica dano arcano separadamente a cada alvo válido.",
+          "formula_dano_bruto_por_alvo": "piso(1.50 * ataque_arcano + 0.75 * ataque_fisico + 3 * intelecto + 2 * agilidade)",
+          "atributos_dano": [
+            "ataque_arcano",
+            "ataque_fisico",
+            "intelecto",
+            "agilidade"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -56,3 +56,16 @@ Jogo MMORPG 2D idle de navegador, com mecânicas inspiradas em jogos idle: ataqu
 
 14\. Polimento e publicação
 
+## Regra de commits
+Ao terminar cada etapa e confirmar que funciona, faça commit no Git com uma mensagem clara em português descrevendo o que mudou. Nunca faça push.
+
+## Regras de economia de tokens (valem sempre)
+- Não releia tudo. Leia só PROGRESSO.md, docs/00-indice.md e os arquivos que a tarefa realmente precisa.
+- Responda curto: sem introdução, sem repetir o pedido, sem explicar o que não perguntei. Ao terminar, no máximo 3 linhas dizendo o que foi feito.
+- Escreva cada arquivo uma única vez. Não reescreva o arquivo inteiro para mudar um trecho: edite só o trecho.
+- Não mostre o conteúdo dos arquivos que criar. Os arquivos ficam no disco.
+- Faça só a tarefa pedida. Sem extras, sem sugestões, sem documentos adicionais.
+- Valide o JSON uma vez, no final de cada documento, e não a cada edição.
+- Textos e dados objetivos: tabelas e listas curtas, sem enfeites.
+- Se faltar informação, assuma o mais simples e anote a suposição em uma linha no PROGRESSO.md, em vez de perguntar.
+- Atualize PROGRESSO.md e o índice em poucas linhas, sem reescrever.
