@@ -10,10 +10,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 02 | [Personagem e Progressão](02-personagem-e-progressao.md) | [`personagem.json`](../data/personagem.json) | Criação, atributos, níveis 1–100, treino inicial, automação, progressão offline e derrota. |
 | 03 | [Skills](03-skills.md) | [`skills.json`](../data/skills.json) | Função inicial Aventureiro, seis skills, custos, recargas, fórmulas de dano bruto, escudo e cura. |
 | 04 | [Combate](04-combate.md) | [`combate.json`](../data/combate.json) | Tempo real, ataque básico, acerto, crítico, mitigação, escudos, recuperação e morte. |
+| 05 | [Monstros](05-monstros.md) | [`monstros.json`](../data/monstros.json) | Atributos por rank, 19 espécies comuns, 5 chefes, surgimento, comportamento e recompensas. |
 
 ## Próximo documento
 
-**05 — Monstros**: catálogo de criaturas comuns e chefes, atributos, comportamento, surgimento, experiência e recompensas, respeitando os mapas e as regras de combate já definidos.
+**06 — Inventário, Equipamentos e Drops**: capacidade, itens, raridades, espaços de equipamento, bônus, geração, propriedade e coleta de drops, respeitando os atributos e monstros já definidos.
 
 ## Ordem de trabalho
 

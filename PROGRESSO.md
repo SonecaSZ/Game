@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 04 — Combate concluído; documentação 05 — Monstros ainda não iniciada.
+**Etapa atual:** design 05 — Monstros concluído; documentação 06 — Inventário, Equipamentos e Drops ainda não iniciada.
 
 ## Concluído
 
@@ -42,6 +42,15 @@
 - Documento: `docs/04-combate.md`.
 - Dados equivalentes: `data/combate.json`.
 
+### 05 — Monstros
+
+- Atributos calculados por nível e rank, com regras próprias de ataque, agressão, perseguição, retorno e reaparecimento.
+- Catálogo de 19 espécies comuns e 5 chefes distribuídos pelos mapas de risco, sem monstros hostis nos quatro mapas seguros.
+- Experiência e propriedade por contribuição de dano efetivo, drops associados e habilidade de área dos chefes.
+- Descanso Ressonante limitado a monstros comuns, sem simular chefes ou encontros individuais.
+- Documento: `docs/05-monstros.md`.
+- Dados equivalentes: `data/monstros.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -57,9 +66,10 @@
 - Conferidas as seis skills entre Markdown e JSON: IDs, níveis, custos, recargas, fórmulas de dano e atributos utilizados.
 - `docs/03-skills.md` e `data/skills.json` estão completos; a interrupção havia deixado apenas este progresso e o índice desatualizados, além da chave duplicada corrigida acima.
 - `data/combate.json` validado e conferido com o documento 04, os atributos de personagem, as skills, o ataque automático e o Descanso Ressonante.
+- `data/monstros.json` validado; IDs, mapas, níveis, ranks, catálogo e recompensas conferidos com os documentos 01, 02, 04 e 05.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/05-monstros.md` e seu equivalente `data/monstros.json`, definindo criaturas, atributos, comportamento, surgimento, experiência e recompensas a partir dos mapas e do combate já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Criar **apenas** `docs/06-inventario-equipamentos-e-drops.md` e seu equivalente `data/inventario.json`, definindo capacidade, itens, equipamentos, bônus, raridades e drops a partir dos atributos, monstros e regras de coleta já documentados. Depois, atualizar `docs/00-indice.md` e este arquivo.
 
 Sequência assumida para as três tarefas solicitadas: 04 — Combate, 05 — Monstros e 06 — Inventário, Equipamentos e Drops, cada uma com seu próprio commit.
