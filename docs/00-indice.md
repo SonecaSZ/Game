@@ -16,10 +16,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 08 | [Viagem e Chefes](08-viagem-e-chefes.md) | [`viagem.json`](../data/viagem.json) | Sintonia de mapas, viagem rápida, portões de progressão e primeira derrota de chefes. |
 | 09 | [Grupo, Mercado e Correio](09-grupo-mercado-e-correio.md) | [`social.json`](../data/social.json) | Grupos de cinco, loot pessoal, Eteritas, mercado com custódia e correio. |
 | 10 | [Refino, Gemas e Recompensas Diárias](10-refino-gemas-e-recompensas.md) | [`refino.json`](../data/refino.json) | Refino até +10, cinco tipos de gemas, encaixes e ciclo diário de sete dias. |
+| 11 | [Clãs e Classes](11-clans-e-classes.md) | [`clans.json`](../data/clans.json) | Clãs de 50 membros, três classes e nove skills adicionais após o nível 30. |
 
 ## Próximo documento
 
-**11 — Clãs e Classes**: criação e administração de clãs, escolha de classes e novas skills sem alterar a criação inicial do personagem.
+**12 — Polimento e Publicação**: requisitos de desempenho, acessibilidade, segurança, testes, backups, observabilidade e publicação do jogo.
 
 ## Ordem de trabalho
 

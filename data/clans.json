@@ -1,0 +1,115 @@
+{
+  "id": "clans_e_classes",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/11-clans-e-classes.md",
+  "versao_dados": "1.0.0",
+  "cla": {
+    "nivel_desbloqueio": 20,
+    "custo_criacao_eteritas": 1000,
+    "maximo_membros": 50,
+    "maximo_clans_por_personagem": 1,
+    "nome": {"tamanho_min": 3, "tamanho_max": 24, "unico_no_servidor": true},
+    "tag": {"tamanho_min": 2, "tamanho_max": 5, "alfabeto": "ASCII", "unica_no_servidor": true},
+    "descricao_maxima_caracteres": 140,
+    "validade_convite_segundos": 60,
+    "criacao_online_em_mapa_seguro": true,
+    "id_gerado_pelo_servidor": "cla_id",
+    "cargos": ["lider", "oficial", "membro"],
+    "permissoes_lider": ["convidar", "promover", "rebaixar", "remover_membros", "editar_descricao", "transferir_lideranca", "dissolver"],
+    "permissoes_oficial": ["convidar", "remover_membros_sem_cargo"],
+    "saida_sempre_permitida": true,
+    "lider_deve_transferir_ou_dissolver": true,
+    "custo_criacao_reembolsavel": false,
+    "bonus_atributos": false,
+    "territorio_armazem_ou_guerras": false,
+    "grupo_origem": "social.grupo",
+    "permite_html": false,
+    "log_administrativo_maximo": 50
+  },
+  "classes": {
+    "disponiveis_na_criacao": false,
+    "funcao_inicial_preservada": "aventureiro",
+    "skills_iniciais_origem": "skills",
+    "nivel_desbloqueio": 30,
+    "primeira_escolha_custo_eteritas": 0,
+    "escolha_em_mapa_seguro_fora_combate": true,
+    "custo_troca_eteritas": 5000,
+    "recarga_troca_horas": 168,
+    "troca_exige_fora_de_grupo_e_chefe": true,
+    "preserva": ["nivel", "experiencia", "atributos", "pontos_pendentes", "equipamentos", "profissoes", "cla"],
+    "redistribuicao_gratuita": false,
+    "skills_por_classe": 3,
+    "niveis_skills": [30, 45, 60],
+    "troca_remove_skills_e_recargas_anteriores": true,
+    "troca_invalida_referencia_offline": true,
+    "catalogo": [
+      {"id": "guardiao_do_veu", "nome": "Guardião do Véu", "skills": ["barreira_do_bastiao", "ruptura_sismica", "contragolpe_dourado"]},
+      {"id": "caminhante_prismatico", "nome": "Caminhante Prismático", "skills": ["salto_da_bruma", "chuva_prismatica", "tiro_de_horizonte"]},
+      {"id": "tecelao_de_eter", "nome": "Tecelão de Éter", "skills": ["pulso_de_eter", "tempestade_de_notas", "colapso_do_coracao"]}
+    ]
+  },
+  "regras_skills": {
+    "recurso": "energia",
+    "recarga_individual": true,
+    "atributos_finais_pelo_servidor": true,
+    "resultado_formulas_dano": "dano_bruto",
+    "combate_origem": "combate",
+    "custo_e_recarga_somente_execucao_valida": true,
+    "rolagens_por_alvo_em_area": ["acerto", "critico"],
+    "ataque_automatico_online": true,
+    "offline_somente_referencia_agregada": true,
+    "eficiencia_offline": 0.6,
+    "dano_em_proprio_personagem_ou_aliados": false
+  },
+  "skills": [
+    {
+      "id": "barreira_do_bastiao", "classe_id": "guardiao_do_veu", "nivel_minimo": 30, "custo_energia": 20, "recarga_segundos": 18,
+      "tipo": "escudo_pessoal", "formula_escudo": "piso(3 * defesa + 8 * vitalidade)", "duracao_segundos": 10, "acumula": false, "substitui_mesma_skill": true
+    },
+    {
+      "id": "ruptura_sismica", "classe_id": "guardiao_do_veu", "nivel_minimo": 45, "custo_energia": 28, "recarga_segundos": 14,
+      "tipo_dano": "fisico", "tipo_alvo": "inimigos_em_area", "origem_area": "personagem", "raio_tiles": 2, "maximo_alvos": 5,
+      "formula_dano_bruto_por_alvo": "piso(1.40 * ataque_fisico + 4 * forca)"
+    },
+    {
+      "id": "contragolpe_dourado", "classe_id": "guardiao_do_veu", "nivel_minimo": 60, "custo_energia": 35, "recarga_segundos": 20,
+      "tipo_dano": "fisico", "tipo_alvo": "inimigo_unico", "alcance_tiles": 1, "maximo_alvos": 1,
+      "formula_dano_bruto": "piso(2.20 * ataque_fisico + 5 * vitalidade)"
+    },
+    {
+      "id": "salto_da_bruma", "classe_id": "caminhante_prismatico", "nivel_minimo": 30, "custo_energia": 18, "recarga_segundos": 10,
+      "tipo_dano": "fisico", "tipo_alvo": "inimigo_unico", "alcance_tiles": 6, "deslocamento_maximo_tiles": 5, "maximo_alvos": 1,
+      "termina_adjacente_ao_alvo": true, "atravessa_obstaculos_ou_limites": false,
+      "formula_dano_bruto": "piso(1.50 * ataque_fisico + 4 * agilidade)"
+    },
+    {
+      "id": "chuva_prismatica", "classe_id": "caminhante_prismatico", "nivel_minimo": 45, "custo_energia": 30, "recarga_segundos": 18,
+      "tipo_dano": "arcano", "tipo_alvo": "area_em_ponto", "alcance_tiles": 6, "raio_tiles": 2, "maximo_alvos": 6, "requer_linha_de_visao": true,
+      "formula_dano_bruto_por_alvo": "piso(1.25 * ataque_arcano + 3 * agilidade)"
+    },
+    {
+      "id": "tiro_de_horizonte", "classe_id": "caminhante_prismatico", "nivel_minimo": 60, "custo_energia": 38, "recarga_segundos": 22,
+      "tipo_dano": "fisico", "tipo_alvo": "inimigo_unico", "alcance_tiles": 8, "maximo_alvos": 1, "requer_linha_de_visao": true,
+      "formula_dano_bruto": "piso(2.50 * ataque_fisico + 5 * agilidade)"
+    },
+    {
+      "id": "pulso_de_eter", "classe_id": "tecelao_de_eter", "nivel_minimo": 30, "custo_energia": 18, "recarga_segundos": 8,
+      "tipo_dano": "arcano", "tipo_alvo": "inimigo_unico", "alcance_tiles": 6, "maximo_alvos": 1, "requer_linha_de_visao": true,
+      "formula_dano_bruto": "piso(1.60 * ataque_arcano + 3 * intelecto)"
+    },
+    {
+      "id": "tempestade_de_notas", "classe_id": "tecelao_de_eter", "nivel_minimo": 45, "custo_energia": 32, "recarga_segundos": 20,
+      "tipo_dano": "arcano", "tipo_alvo": "inimigos_em_area", "origem_area": "personagem", "raio_tiles": 4, "maximo_alvos": 8, "requer_linha_de_visao": true,
+      "formula_dano_bruto_por_alvo": "piso(1.30 * ataque_arcano + 2 * intelecto)"
+    },
+    {
+      "id": "colapso_do_coracao", "classe_id": "tecelao_de_eter", "nivel_minimo": 60, "custo_energia": 50, "recarga_segundos": 30,
+      "tipo_dano": "arcano", "tipo_alvo": "inimigo_unico", "alcance_tiles": 6, "maximo_alvos": 1, "requer_linha_de_visao": true,
+      "formula_dano_bruto": "piso(3.00 * ataque_arcano + 5 * intelecto)"
+    }
+  ],
+  "persistencia": {
+    "campos": ["cla", "cargo", "convites", "log_administrativo", "classe", "recarga_troca_classe", "recargas_skills"],
+    "cliente_define_resultados": false
+  }
+}

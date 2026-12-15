@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** design 10 — Refino, Gemas e Recompensas Diárias concluído; documentação 11 — Clãs e Classes ainda não iniciada.
+**Etapa atual:** design 11 — Clãs e Classes concluído; documentação 12 — Polimento e Publicação ainda não iniciada.
 
 ## Concluído
 
@@ -92,6 +92,14 @@
 - Documento: `docs/10-refino-gemas-e-recompensas.md`.
 - Dados equivalentes: `data/refino.json`.
 
+### 11 — Clãs e Classes
+
+- Clãs de até 50 membros com criação paga, cargos, convites, administração e auditoria pelo servidor.
+- Três classes desbloqueadas no nível 30, preservando o Aventureiro, seus atributos e as seis skills iniciais.
+- Nove novas skills com custos, recargas e fórmulas próprias, além de troca de classe com custo e recarga.
+- Documento: `docs/11-clans-e-classes.md`.
+- Dados equivalentes: `data/clans.json`.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -113,7 +121,8 @@
 - `data/viagem.json` validado; mapas, conexões, portões, chefes e requisitos conferidos com os documentos 01, 02, 05 e 08.
 - `data/social.json` validado; elegibilidade de grupos, propriedade, tarifas, custódia, correio e limites conferidos com os documentos 02, 05, 06, 08 e 09.
 - `data/refino.json` validado; níveis, custos, chances, gemas, encaixes, fusões e ciclo diário conferidos com os documentos 02, 06, 07, 09 e 10.
+- `data/clans.json` validado; permissões, classes, skills, IDs, atributos e fórmulas conferidos com os documentos 02, 03, 04, 09 e 11.
 
 ## Próxima tarefa
 
-Criar **apenas** `docs/11-clans-e-classes.md` e seu equivalente `data/clans.json`, definindo clãs, permissões, classes e skills sem alterar a criação inicial. Depois, atualizar `docs/00-indice.md` e este arquivo.
+Criar **apenas** `docs/12-polimento-e-publicacao.md` e seu equivalente `data/publicacao.json`, definindo desempenho, acessibilidade, segurança, testes, backups e publicação. Depois, atualizar `docs/00-indice.md` e este arquivo.
