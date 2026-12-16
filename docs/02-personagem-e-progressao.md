@@ -86,7 +86,7 @@ experiencia_total_minima(L) = piso(50 * L * (L^2 - 1) / 3)
 O **Círculo de Ressonância** de `vilarejo_raiz_serena` permite criar ecos de treino não letais. Eles ensinam ataque automático e coleta de recompensas sem introduzir monstros hostis na área segura.
 
 - Disponível do nível 1 até o início do nível 5.
-- Concede somente experiência de treino, sem drops, moedas ou recursos.
+- Concede **10 XP por ataque básico válido**, respeitando o intervalo de 2 segundos, sem drops, moedas ou recursos.
 - Não causa morte e não pode ser usado para ganhar experiência após alcançar o nível 5.
 - Ao alcançar o nível 5, o jogador é orientado a seguir para `bosque_dos_sussurros`.
 - O treino pode funcionar offline pela mesma regra geral de descanso, até o limite do nível 5.
@@ -101,6 +101,7 @@ Os níveis indicados nos mapas continuam sendo faixas de progressão recomendada
 - O servidor procura o alvo hostil válido mais próximo em um raio de **6 tiles**.
 - Um alvo escolhido manualmente tem prioridade enquanto estiver válido e ao alcance.
 - Sem alvo válido, o personagem permanece em espera; ele não atravessa a Névoa nem muda de mapa sozinho.
+- No corte jogável, o personagem não se aproxima automaticamente: o jogador o posiciona e o ataque começa quando o alvo está no alcance.
 - Jogadores nunca são escolhidos automaticamente.
 - Em áreas seguras, apenas ecos de treino podem ser selecionados.
 - Chefes podem ser enfrentados com ataque automático online, mas não entram na simulação offline.
@@ -122,8 +123,8 @@ O ressonador registra o ritmo de combate ou coleta do personagem. Após a descon
 - O descanso começa **60 segundos após** a última conexão válida.
 - O limite máximo acumulável é de **8 horas por desconexão**.
 - O servidor usa os atributos, equipamentos e o último mapa comum válido registrados na desconexão.
-- A referência de desempenho considera até **300 segundos** da atividade online válida mais recente; sem referência suficiente, usa uma taxa conservadora calculada pelo servidor para o mapa.
-- O rendimento offline equivale a **60%** da referência online de combate ou coleta.
+- A referência de desempenho considera até **300 segundos** da atividade online válida mais recente e exige ao menos 30 segundos e um resultado; sem referência suficiente, usa 1.800 golpes/h no treino ou 300 abates/h no combate comum.
+- O rendimento offline equivale a **60%** da referência online de combate ou coleta. Drops usam quantidade esperada agregada, com uma única rolagem para cada fração restante, sem rolar cada abate.
 - Trocar de personagem não duplica descanso: cada personagem possui seu próprio registro, mas uma mesma conta conectada interrompe novas escritas concorrentes por meio de uma única sessão ativa.
 
 ### O que pode ser acumulado

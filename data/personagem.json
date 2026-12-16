@@ -188,6 +188,8 @@
     "nivel_max_exclusivo": 5,
     "alvo_id": "eco_de_treino",
     "letal": false,
+    "experiencia_por_golpe": 10,
+    "intervalo_golpe_segundos": 2,
     "recompensas": [
       "experiencia_de_treino"
     ],
@@ -204,6 +206,7 @@
     "raio_busca_tiles": 6,
     "prioridade": "alvo_manual_valido",
     "sem_alvo": "permanecer_em_espera",
+    "aproxima_do_alvo_automaticamente": false,
     "muda_de_mapa_automaticamente": false,
     "seleciona_jogadores": false,
     "alvos_em_area_segura": [
@@ -240,7 +243,11 @@
     "duracao_maxima_horas": 8,
     "duracao_maxima_por": "desconexao",
     "janela_referencia_online_segundos": 300,
+    "referencia_minima_segundos": 30,
     "eficiencia_rendimento": 0.6,
+    "taxa_conservadora_treino_golpes_hora": 1800,
+    "taxa_conservadora_combate_abates_hora": 300,
+    "calculo_drops": "quantidade_esperada_agregada_com_uma_rolagem_por_fracao",
     "sem_referencia_suficiente": "taxa_conservadora_do_mapa_calculada_pelo_servidor",
     "instantaneo_usa": [
       "atributos",
