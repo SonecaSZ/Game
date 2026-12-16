@@ -141,6 +141,14 @@
 - Documento: `docs/12-polimento-e-publicacao.md`.
 - Dados equivalentes: `data/publicacao.json`.
 
+### 15 — NPCs e Missões
+
+- Criados `data/npcs.json`, `data/missoes.json` e `docs/15-npcs-e-missoes.md`, sem alterar os JSON anteriores e sem código ou arte.
+- Dezessete NPCs com nome próprio, função, facção opcional, quatro falas e lojas com os preços e consumíveis do documento 14.
+- Tutorial no Círculo de Ressonância e campanha com 11 capítulos, cinco chefes, portões de viagem e desfecho após o Coração do Vazio.
+- Três missões para cada uma das quatro facções e três diárias repetíveis, sem bônus de atributo; as diárias somam apenas 1.200 XP e 90 Eteritas por dia.
+- Suposições registradas: IDs derivados dos rótulos de `mapas.json` e do documento 14, IDs normalizados para consumíveis e criação de Aurea Véu na sede da Ordem.
+
 ### Organização
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
@@ -171,6 +179,12 @@
 - Nenhum ID, nível de monstro antigo ou parâmetro de `impacto_de_chefe` foi alterado; as cinco habilidades exclusivas foram adicionadas por `habilidade_adicional_id`.
 - Validação pontual em memória aprovada para JSON, cobertura de zonas 5–100, faixas, drops, acessos, 43 áreas dentro dos limites e fora de obstáculos, e 19 descrições pendentes.
 - `node scripts/validar-dados.mjs` foi tentado, mas o arquivo não existe (`MODULE_NOT_FOUND`); nenhum script foi criado porque esta tarefa permite somente alterações de dados e documentação.
+
+## NPCs e missões — 16/12/2026
+
+- Validação pontual em memória aprovada para 17 NPCs e 27 missões: IDs únicos, referências, níveis, pré-requisitos sem ciclos, preços, chefes, portões, 11 capítulos, 12 missões de facção e três diárias.
+- Recompensas conferidas contra a economia proposta: nenhum atributo, diárias sem itens e total de 90 Eteritas/dia; campanha e facções são únicas.
+- `node scripts/validar-dados.mjs` foi tentado, mas o arquivo continua ausente (`MODULE_NOT_FOUND`); nenhum código foi criado, conforme a restrição da tarefa.
 
 ## Próxima tarefa
 

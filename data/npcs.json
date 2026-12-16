@@ -1,0 +1,352 @@
+{
+  "id": "npcs_e_lojas",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/15-npcs-e-missoes.md",
+  "versao_dados": "1.0.0",
+  "suposicoes": [
+    "Os rótulos em mapas.json não possuem IDs; os doze IDs já citados em docs/14 foram preservados e os demais seguem <funcao>_<mapa_id>.",
+    "Os IDs dos consumíveis foram normalizados a partir de docs/14; efeitos e preços são os mesmos, e o antídoto remove veneno.",
+    "Aurea Véu foi incluída na sede da Ordem porque bastiao_celeste não possui rótulo de NPC em mapas.json."
+  ],
+  "catalogo_consumiveis": [
+    {"item_id": "pocao_vida_pequena", "nome": "Poção de Vida Pequena", "efeito": "Restaura 150 de vida.", "preco_eteritas": 25, "recarga_segundos": 10},
+    {"item_id": "pocao_vida_media", "nome": "Poção de Vida Média", "efeito": "Restaura 500 de vida.", "preco_eteritas": 100, "recarga_segundos": 10},
+    {"item_id": "pocao_vida_grande", "nome": "Poção de Vida Grande", "efeito": "Restaura 1200 de vida.", "preco_eteritas": 250, "recarga_segundos": 10},
+    {"item_id": "pocao_energia_pequena", "nome": "Poção de Energia Pequena", "efeito": "Restaura 60 de energia.", "preco_eteritas": 20, "recarga_segundos": 10},
+    {"item_id": "pocao_energia_media", "nome": "Poção de Energia Média", "efeito": "Restaura 150 de energia.", "preco_eteritas": 80, "recarga_segundos": 10},
+    {"item_id": "pocao_energia_grande", "nome": "Poção de Energia Grande", "efeito": "Restaura 300 de energia.", "preco_eteritas": 200, "recarga_segundos": 10},
+    {"item_id": "antidoto", "nome": "Antídoto", "efeito": "Remove veneno.", "preco_eteritas": 60, "recarga_segundos": 10}
+  ],
+  "npcs": [
+    {
+      "id": "mercador_vilarejo",
+      "nome": "Téo Raiz",
+      "mapa_id": "vilarejo_raiz_serena",
+      "origem_em_mapas": "Comércio de suprimentos",
+      "faccao_id": null,
+      "funcao": "loja",
+      "falas": {
+        "saudacao": "Bem-vindo, Ressonante. Leve suprimentos antes de sair.",
+        "dicas": ["Uma poção pequena pode salvar sua primeira caçada.", "Equipamentos comuns já ajudam no Bosque."],
+        "despedida": "Volte inteiro e traga boas histórias."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_pequena", "preco_eteritas": 25},
+        {"item_id": "pocao_energia_pequena", "preco_eteritas": 20},
+        {"item_id": "lamina_ressonante", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "visao_do_veu", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "manto_de_silica", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "passo_da_bruma", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "anel_de_eco", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "amuleto_prismatico", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100}
+      ]
+    },
+    {
+      "id": "curandeira_vilarejo",
+      "nome": "Alma Serena",
+      "mapa_id": "vilarejo_raiz_serena",
+      "origem_em_mapas": "Cura",
+      "faccao_id": null,
+      "funcao": "cura",
+      "falas": {
+        "saudacao": "Sente-se um instante e deixe o éter acalmar você.",
+        "dicas": ["Não enfrente um chefe com a vida baixa.", "Poções de energia mantêm suas skills disponíveis."],
+        "despedida": "Que a luz acompanhe seus passos."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_pequena", "preco_eteritas": 25},
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_energia_pequena", "preco_eteritas": 20},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80}
+      ]
+    },
+    {
+      "id": "guia_vilarejo",
+      "nome": "Elio Ressonante",
+      "mapa_id": "vilarejo_raiz_serena",
+      "origem_em_mapas": "Orientação inicial",
+      "faccao_id": null,
+      "funcao": "orientacao",
+      "falas": {
+        "saudacao": "Seu ressonador despertou; agora aprenda a ouvi-lo.",
+        "dicas": ["Treine no Círculo de Ressonância até o nível 5.", "O Bosque fica a leste do Vilarejo."],
+        "despedida": "Quando estiver pronto, siga para o Bosque."
+      },
+      "loja": []
+    },
+    {
+      "id": "cacador_bosque",
+      "nome": "Breno Sussurro",
+      "mapa_id": "bosque_dos_sussurros",
+      "origem_em_mapas": "Orientação de caça",
+      "faccao_id": "filhos_de_kael_vandar",
+      "funcao": "treino",
+      "falas": {
+        "saudacao": "Pise leve: a bruma escuta cada movimento.",
+        "dicas": ["Comece pelas raposas antes de enfrentar o Guardião.", "Folhas luminescentes revelam trilhas seguras."],
+        "despedida": "Caçada boa é aquela de que você volta."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_pequena", "preco_eteritas": 25},
+        {"item_id": "pocao_energia_pequena", "preco_eteritas": 20}
+      ]
+    },
+    {
+      "id": "coletora_clareira",
+      "nome": "Mira Ancestral",
+      "mapa_id": "clareira_ancestral",
+      "origem_em_mapas": "Orientação de coleta",
+      "faccao_id": "filhos_de_kael_vandar",
+      "funcao": "treino",
+      "falas": {
+        "saudacao": "A Clareira oferece seiva a quem a respeita.",
+        "dicas": ["Colete sem esgotar os pontos de um mesmo círculo.", "Os monólitos indicam o caminho do Pântano."],
+        "despedida": "Leve apenas o necessário."
+      },
+      "loja": [
+        {"item_id": "pocao_energia_pequena", "preco_eteritas": 20},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80}
+      ]
+    },
+    {
+      "id": "druida_clareira",
+      "nome": "Elowen das Raízes",
+      "mapa_id": "clareira_ancestral",
+      "origem_em_mapas": "Cura",
+      "faccao_id": "filhos_de_kael_vandar",
+      "funcao": "cura",
+      "falas": {
+        "saudacao": "As raízes também reconhecem quem precisa de cuidado.",
+        "dicas": ["Antídotos são úteis contra as toxinas do Pântano.", "Descanse antes de atravessar a névoa."],
+        "despedida": "Que as raízes protejam você."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80},
+        {"item_id": "antidoto", "preco_eteritas": 60}
+      ]
+    },
+    {
+      "id": "mestre_mineiro",
+      "nome": "Dário Lápis",
+      "mapa_id": "minas_de_lapis",
+      "origem_em_mapas": "Treinamento de mineração",
+      "faccao_id": "consorcio_dos_ferreiros_de_silica",
+      "funcao": "treino",
+      "falas": {
+        "saudacao": "Segure a ferramenta firme e respeite a rocha.",
+        "dicas": ["Lápis bruto vale mais quando você não bate por conta própria.", "O Colosso anuncia seus golpes; afaste-se."],
+        "despedida": "Trabalho seguro rende duas vezes."
+      },
+      "loja": []
+    },
+    {
+      "id": "ferreira_minas",
+      "nome": "Bruna Sílica",
+      "mapa_id": "minas_de_lapis",
+      "origem_em_mapas": "Reparo de equipamentos",
+      "faccao_id": "consorcio_dos_ferreiros_de_silica",
+      "funcao": "reparo",
+      "falas": {
+        "saudacao": "Traga o equipamento; eu devolvo o fio e a firmeza.",
+        "dicas": ["Repare antes de enfrentar o Colosso.", "Uma arma comum bem cuidada supera uma rara quebrada."],
+        "despedida": "Que seu aço aguente a jornada."
+      },
+      "loja": [
+        {"item_id": "lamina_ressonante", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "visao_do_veu", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "manto_de_silica", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "passo_da_bruma", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "anel_de_eco", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "amuleto_prismatico", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100}
+      ]
+    },
+    {
+      "id": "mercadora_caravana",
+      "nome": "Zaina Ventania",
+      "mapa_id": "cruzamento_ventania",
+      "origem_em_mapas": "Comércio de caravanas",
+      "faccao_id": "consorcio_dos_ferreiros_de_silica",
+      "funcao": "loja",
+      "falas": {
+        "saudacao": "A caravana tem o que a estrada exige.",
+        "dicas": ["Leve antídoto se o Pântano estiver na rota.", "Compare preços antes de gastar suas Eteritas."],
+        "despedida": "Bons ventos e bons negócios."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_pequena", "preco_eteritas": 25},
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_vida_grande", "preco_eteritas": 250},
+        {"item_id": "pocao_energia_pequena", "preco_eteritas": 20},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80},
+        {"item_id": "pocao_energia_grande", "preco_eteritas": 200},
+        {"item_id": "antidoto", "preco_eteritas": 60},
+        {"item_id": "lamina_ressonante", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "visao_do_veu", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "manto_de_silica", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "passo_da_bruma", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "anel_de_eco", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "amuleto_prismatico", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100}
+      ]
+    },
+    {
+      "id": "ferreiro_cruzamento",
+      "nome": "Otto Ventania",
+      "mapa_id": "cruzamento_ventania",
+      "origem_em_mapas": "Reparo de equipamentos",
+      "faccao_id": "consorcio_dos_ferreiros_de_silica",
+      "funcao": "reparo",
+      "falas": {
+        "saudacao": "A estrada desgasta, mas a forja resolve.",
+        "dicas": ["Não deixe uma peça danificada virar duas.", "Guarde materiais de refino antes de vender o excedente."],
+        "despedida": "Siga com tudo firme."
+      },
+      "loja": [
+        {"item_id": "lamina_ressonante", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "visao_do_veu", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "manto_de_silica", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "passo_da_bruma", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "anel_de_eco", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "amuleto_prismatico", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100}
+      ]
+    },
+    {
+      "id": "curandeira_cruzamento",
+      "nome": "Lina Ventosa",
+      "mapa_id": "cruzamento_ventania",
+      "origem_em_mapas": "Cura",
+      "faccao_id": null,
+      "funcao": "cura",
+      "falas": {
+        "saudacao": "Respire fundo; aqui o vento também acalma.",
+        "dicas": ["Reponha energia antes de uma rota longa.", "Poções maiores são melhores para os chefes avançados."],
+        "despedida": "Que o vento leve suas dores."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_vida_grande", "preco_eteritas": 250},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80},
+        {"item_id": "pocao_energia_grande", "preco_eteritas": 200}
+      ]
+    },
+    {
+      "id": "herborista_pantano",
+      "nome": "Iara Névoa",
+      "mapa_id": "pantano_das_sombras",
+      "origem_em_mapas": "Orientação de herborismo",
+      "faccao_id": "filhos_de_kael_vandar",
+      "funcao": "treino",
+      "falas": {
+        "saudacao": "Cada esporo tem uso; nem todo esporo é seguro.",
+        "dicas": ["Use antídoto ao primeiro sinal de veneno.", "Evite a água escura quando a névoa fechar."],
+        "despedida": "Que seus frascos voltem cheios."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_vida_grande", "preco_eteritas": 250},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80},
+        {"item_id": "pocao_energia_grande", "preco_eteritas": 200},
+        {"item_id": "antidoto", "preco_eteritas": 60}
+      ]
+    },
+    {
+      "id": "mercador_oasis_esmeralda",
+      "nome": "Rami Esmeralda",
+      "mapa_id": "oasis_esmeralda",
+      "origem_em_mapas": "Comércio",
+      "faccao_id": null,
+      "funcao": "loja",
+      "falas": {
+        "saudacao": "Água fresca e suprimentos para quem cruza as dunas.",
+        "dicas": ["Abasteça-se antes do Vale dos Ossos.", "Poções de energia evitam paradas longas na areia."],
+        "despedida": "Que o oásis receba você de novo."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_vida_grande", "preco_eteritas": 250},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80},
+        {"item_id": "pocao_energia_grande", "preco_eteritas": 200},
+        {"item_id": "antidoto", "preco_eteritas": 60}
+      ]
+    },
+    {
+      "id": "curandeira_oasis_esmeralda",
+      "nome": "Safa Miragem",
+      "mapa_id": "oasis_esmeralda",
+      "origem_em_mapas": "Cura",
+      "faccao_id": null,
+      "funcao": "cura",
+      "falas": {
+        "saudacao": "A sombra das palmeiras é um bom começo para curar.",
+        "dicas": ["O calor engana: descanse antes do próximo mapa.", "Não economize vida ao enfrentar a Rainha."],
+        "despedida": "Que a miragem nunca esconda seu caminho."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_vida_grande", "preco_eteritas": 250},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80},
+        {"item_id": "pocao_energia_grande", "preco_eteritas": 200}
+      ]
+    },
+    {
+      "id": "bazar_oasis_esmeralda",
+      "nome": "Nadir do Bazar",
+      "mapa_id": "oasis_esmeralda",
+      "origem_em_mapas": "Grande Bazar",
+      "faccao_id": null,
+      "funcao": "loja",
+      "falas": {
+        "saudacao": "No Grande Bazar, toda viagem tem um bom suprimento.",
+        "dicas": ["Leve consumíveis, não peso desnecessário.", "Equipamento comum serve até você escolher uma peça melhor."],
+        "despedida": "Volte com espaço para novas mercadorias."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_pequena", "preco_eteritas": 25},
+        {"item_id": "pocao_vida_media", "preco_eteritas": 100},
+        {"item_id": "pocao_vida_grande", "preco_eteritas": 250},
+        {"item_id": "pocao_energia_pequena", "preco_eteritas": 20},
+        {"item_id": "pocao_energia_media", "preco_eteritas": 80},
+        {"item_id": "pocao_energia_grande", "preco_eteritas": 200},
+        {"item_id": "antidoto", "preco_eteritas": 60},
+        {"item_id": "lamina_ressonante", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "visao_do_veu", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "manto_de_silica", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "passo_da_bruma", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "anel_de_eco", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100},
+        {"item_id": "amuleto_prismatico", "nivel_item": 1, "raridade": "comum", "preco_eteritas": 100}
+      ]
+    },
+    {
+      "id": "mercador_cidade_baixa_de_luminor",
+      "nome": "Cassius Vítreo",
+      "mapa_id": "cidade_baixa_de_luminor",
+      "origem_em_mapas": "Mercado Esquecido",
+      "faccao_id": "culto_do_crepusculo_vitreo",
+      "funcao": "loja",
+      "falas": {
+        "saudacao": "Mesmo entre ruínas, há quem aprecie uma boa oferta.",
+        "dicas": ["Vidro corta; leve proteção e poções.", "Os cultistas guardam fragmentos úteis para o refino."],
+        "despedida": "Que a eternidade não cobre seu preço."
+      },
+      "loja": [
+        {"item_id": "pocao_vida_grande", "preco_eteritas": 250},
+        {"item_id": "pocao_energia_grande", "preco_eteritas": 200},
+        {"item_id": "antidoto", "preco_eteritas": 60}
+      ]
+    },
+    {
+      "id": "orientacao_bastiao_celeste",
+      "nome": "Aurea Véu",
+      "mapa_id": "bastiao_celeste",
+      "origem_em_mapas": null,
+      "faccao_id": "ordem_do_veu_dourado",
+      "funcao": "orientacao",
+      "falas": {
+        "saudacao": "O Bastião reconhece quem venceu o Arconte.",
+        "dicas": ["Sintonize o ressonador antes de descer ao Abismo.", "O Coração do Vazio exige preparo, não pressa."],
+        "despedida": "Que a aurora encontre você sempre."
+      },
+      "loja": []
+    }
+  ]
+}

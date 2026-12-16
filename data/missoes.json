@@ -1,0 +1,441 @@
+{
+  "id": "missoes",
+  "jogo_id": "ecos_de_aethelgard",
+  "documento": "docs/15-npcs-e-missoes.md",
+  "versao_dados": "1.0.0",
+  "regras_gerais": {
+    "autoridade": "servidor",
+    "recompensas_de_atributos": false,
+    "progresso_de_chefes_offline": false,
+    "reset_diario": "00:00 UTC",
+    "limite_de_cada_diaria_por_reset": 1,
+    "eteritas_totais_das_tres_diarias": 90
+  },
+  "tutorial": {
+    "id": "tutorial_ressonancia",
+    "nome": "O Primeiro Chamado",
+    "mapa_id": "vilarejo_raiz_serena",
+    "nivel_minimo": 1,
+    "pre_requisito": null,
+    "repeticao": "unica",
+    "objetivos": [
+      {"tipo": "falar", "npc_id": "guia_vilarejo", "quantidade": 1},
+      {"tipo": "visitar", "mapa_id": "bosque_dos_sussurros", "quantidade": 1}
+    ],
+    "recompensas": {"xp": 100, "eteritas": 0, "itens": [{"item_id": "pocao_vida_pequena", "quantidade": 2}]},
+    "texto": "Fale com Elio, treine no Círculo de Ressonância até o nível 5 e siga para o Bosque."
+  },
+  "campanha": [
+    {
+      "id": "campanha_01_bosque",
+      "capitulo": 1,
+      "nome": "Sussurros na Bruma",
+      "mapa_id": "bosque_dos_sussurros",
+      "nivel_minimo": 5,
+      "pre_requisito": "tutorial_ressonancia",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "bosque_dos_sussurros", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "raposa_de_bruma", "quantidade": 4},
+        {"tipo": "coletar", "item_id": "folha_luminescente", "quantidade": 2},
+        {"tipo": "derrotar_chefe", "monstro_id": "guardiao_dos_sussurros", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 500, "eteritas": 50, "itens": [{"item_id": "pocao_vida_pequena", "quantidade": 2}]},
+      "texto": "Descubra por que a bruma tomou o Bosque e silencie seu Guardião."
+    },
+    {
+      "id": "campanha_02_clareira",
+      "capitulo": 2,
+      "nome": "A Seiva Enfraquecida",
+      "mapa_id": "clareira_ancestral",
+      "nivel_minimo": 8,
+      "pre_requisito": "campanha_01_bosque",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "clareira_ancestral", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "espirito_de_seiva", "quantidade": 4},
+        {"tipo": "coletar", "item_id": "seiva_ressonante", "quantidade": 3},
+        {"tipo": "falar", "npc_id": "druida_clareira", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 650, "eteritas": 60, "itens": [{"item_id": "pocao_energia_pequena", "quantidade": 2}]},
+      "texto": "Ajude Elowen a restaurar a seiva dos monólitos ancestrais."
+    },
+    {
+      "id": "campanha_03_minas",
+      "capitulo": 3,
+      "nome": "O Coração da Escavação",
+      "mapa_id": "minas_de_lapis",
+      "nivel_minimo": 10,
+      "pre_requisito": "campanha_02_clareira",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "minas_de_lapis", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "automato_de_escavacao", "quantidade": 4},
+        {"tipo": "coletar", "item_id": "lapis_bruto", "quantidade": 4},
+        {"tipo": "derrotar_chefe", "monstro_id": "colosso_de_lapis", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 1000, "eteritas": 100, "itens": [{"item_id": "pocao_vida_pequena", "quantidade": 2}]},
+      "texto": "Interrompa as escavações descontroladas e derrote o Colosso para abrir a rota do Deserto."
+    },
+    {
+      "id": "campanha_04_pantano",
+      "capitulo": 4,
+      "nome": "Veneno sob a Névoa",
+      "mapa_id": "pantano_das_sombras",
+      "nivel_minimo": 20,
+      "pre_requisito": "campanha_03_minas",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "pantano_das_sombras", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "salamandra_venenosa", "quantidade": 5},
+        {"tipo": "coletar", "item_id": "esporo_de_nevoa", "quantidade": 4},
+        {"tipo": "falar", "npc_id": "herborista_pantano", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 1500, "eteritas": 140, "itens": [{"item_id": "antidoto", "quantidade": 1}]},
+      "texto": "Ajude Iara a conter a toxina que avança do Pântano para as rotas vizinhas."
+    },
+    {
+      "id": "campanha_05_catacumbas",
+      "capitulo": 5,
+      "nome": "Ecos dos Sepultados",
+      "mapa_id": "catacumbas_esquecidas",
+      "nivel_minimo": 26,
+      "pre_requisito": "campanha_04_pantano",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "catacumbas_esquecidas", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "esqueleto_de_cinza", "quantidade": 5},
+        {"tipo": "coletar", "item_id": "cinza_ancestral", "quantidade": 5}
+      ],
+      "recompensas": {"xp": 2000, "eteritas": 180, "itens": [{"item_id": "pocao_vida_media", "quantidade": 1}]},
+      "texto": "A cinza ancestral revela que o ritual de Luminor ainda ecoa sob as tumbas."
+    },
+    {
+      "id": "campanha_06_deserto",
+      "capitulo": 6,
+      "nome": "A Rainha do Solstício",
+      "mapa_id": "deserto_do_solsticio",
+      "nivel_minimo": 30,
+      "pre_requisito": "campanha_05_catacumbas",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "deserto_do_solsticio", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "derviche_vitreo", "quantidade": 5},
+        {"tipo": "coletar", "item_id": "vidro_solar", "quantidade": 5},
+        {"tipo": "derrotar_chefe", "monstro_id": "rainha_do_solsticio", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 3000, "eteritas": 250, "itens": [{"item_id": "pocao_vida_media", "quantidade": 1}]},
+      "texto": "Com a marca do Colosso, atravesse o portão e encerre o reinado da Rainha."
+    },
+    {
+      "id": "campanha_07_pico",
+      "capitulo": 7,
+      "nome": "A Tempestade Desperta",
+      "mapa_id": "pico_das_tempestades",
+      "nivel_minimo": 37,
+      "pre_requisito": "campanha_06_deserto",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "pico_das_tempestades", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "grifo_de_magnetita", "quantidade": 5},
+        {"tipo": "coletar", "item_id": "magnetita_carregada", "quantidade": 5}
+      ],
+      "recompensas": {"xp": 4000, "eteritas": 320, "itens": [{"item_id": "pocao_energia_media", "quantidade": 1}]},
+      "texto": "Siga a sobrecarga da magnetita até descobrir a origem da tempestade."
+    },
+    {
+      "id": "campanha_08_vale",
+      "capitulo": 8,
+      "nome": "Ossos que Recordam",
+      "mapa_id": "vale_dos_ossos_petrificados",
+      "nivel_minimo": 44,
+      "pre_requisito": "campanha_07_pico",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "vale_dos_ossos_petrificados", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "wyvern_da_terra", "quantidade": 5},
+        {"tipo": "coletar", "item_id": "osso_petrificado", "quantidade": 5}
+      ],
+      "recompensas": {"xp": 5000, "eteritas": 400, "itens": [{"item_id": "pocao_vida_media", "quantidade": 1}]},
+      "texto": "Os fósseis guardam a visão da Fratura e do caminho para Luminor."
+    },
+    {
+      "id": "campanha_09_cidade_baixa",
+      "capitulo": 9,
+      "nome": "Luminor em Ruínas",
+      "mapa_id": "cidade_baixa_de_luminor",
+      "nivel_minimo": 50,
+      "pre_requisito": "campanha_08_vale",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "cidade_baixa_de_luminor", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "cultista_vitreo", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "fragmento_vitreo", "quantidade": 6},
+        {"tipo": "falar", "npc_id": "mercador_cidade_baixa_de_luminor", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 6500, "eteritas": 500, "itens": [{"item_id": "pocao_vida_media", "quantidade": 1}]},
+      "texto": "Reúna os fragmentos do ritual e descubra quem ainda controla a Cidade Baixa."
+    },
+    {
+      "id": "campanha_10_fortaleza",
+      "capitulo": 10,
+      "nome": "O Juramento do Trovão",
+      "mapa_id": "fortaleza_do_trovao",
+      "nivel_minimo": 56,
+      "pre_requisito": "campanha_09_cidade_baixa",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "fortaleza_do_trovao", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "lanceiro_do_trovao", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "bronze_tempestuoso", "quantidade": 6},
+        {"tipo": "derrotar_chefe", "monstro_id": "arconte_do_trovao", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 8000, "eteritas": 700, "itens": [{"item_id": "pocao_vida_media", "quantidade": 2}]},
+      "texto": "Derrote o Arconte e libere os portões do Bastião Celeste e do Abismo."
+    },
+    {
+      "id": "campanha_11_coracao_do_vazio",
+      "capitulo": 11,
+      "nome": "Aurora após o Silêncio",
+      "mapa_id": "abismo_do_silencio",
+      "nivel_minimo": 70,
+      "pre_requisito": "campanha_10_fortaleza",
+      "repeticao": "unica",
+      "final_da_campanha": true,
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "abismo_do_silencio", "quantidade": 1},
+        {"tipo": "coletar", "item_id": "fragmento_do_vazio", "quantidade": 8},
+        {"tipo": "derrotar_chefe", "monstro_id": "coracao_do_vazio", "quantidade": 1},
+        {"tipo": "falar", "npc_id": "orientacao_bastiao_celeste", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 10000, "eteritas": 1000, "itens": [{"item_id": "pocao_vida_grande", "quantidade": 2}]},
+      "texto": "Destrua o Coração do Vazio e retorne a Aurea: com a aurora sobre Aethelgard, a campanha termina e o mundo recomeça."
+    }
+  ],
+  "missoes_faccoes": [
+    {
+      "id": "filhos_01_bosque_saudavel",
+      "nome": "Bosque Saudável",
+      "faccao_id": "filhos_de_kael_vandar",
+      "nivel_minimo": 5,
+      "pre_requisito": "campanha_01_bosque",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "veado_de_bruma", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "folha_luminescente", "quantidade": 3},
+        {"tipo": "falar", "npc_id": "coletora_clareira", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 200, "eteritas": 25, "itens": [{"item_id": "pocao_vida_pequena", "quantidade": 1}]},
+      "texto": "Reduza os animais corrompidos sem destruir o equilíbrio do Bosque."
+    },
+    {
+      "id": "filhos_02_seiva_viva",
+      "nome": "Seiva Viva",
+      "faccao_id": "filhos_de_kael_vandar",
+      "nivel_minimo": 8,
+      "pre_requisito": "filhos_01_bosque_saudavel",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "guardiao_de_musgo", "quantidade": 5},
+        {"tipo": "coletar", "item_id": "seiva_ressonante", "quantidade": 4},
+        {"tipo": "falar", "npc_id": "druida_clareira", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 350, "eteritas": 40, "itens": [{"item_id": "antidoto", "quantidade": 1}]},
+      "texto": "Purifique os guardiões e leve seiva viva para o ritual de Elowen."
+    },
+    {
+      "id": "filhos_03_aguas_limpas",
+      "nome": "Águas Limpas",
+      "faccao_id": "filhos_de_kael_vandar",
+      "nivel_minimo": 20,
+      "pre_requisito": "filhos_02_seiva_viva",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "naufrago_do_pantano", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "esporo_de_nevoa", "quantidade": 5},
+        {"tipo": "falar", "npc_id": "herborista_pantano", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 600, "eteritas": 60, "itens": [{"item_id": "pocao_vida_media", "quantidade": 1}]},
+      "texto": "Liberte os náufragos e ajude Iara a filtrar as águas do Pântano."
+    },
+    {
+      "id": "consorcio_01_engrenagens",
+      "nome": "Engrenagens Descontroladas",
+      "faccao_id": "consorcio_dos_ferreiros_de_silica",
+      "nivel_minimo": 10,
+      "pre_requisito": "campanha_02_clareira",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "automato_de_escavacao", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "lapis_bruto", "quantidade": 4},
+        {"tipo": "falar", "npc_id": "mestre_mineiro", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 300, "eteritas": 40, "itens": [{"item_id": "pocao_energia_pequena", "quantidade": 1}]},
+      "texto": "Recupere os túneis e os veios necessários para consertar os autômatos."
+    },
+    {
+      "id": "consorcio_02_rota_segura",
+      "nome": "Rota Segura",
+      "faccao_id": "consorcio_dos_ferreiros_de_silica",
+      "nivel_minimo": 16,
+      "pre_requisito": "consorcio_01_engrenagens",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "cruzamento_ventania", "quantidade": 1},
+        {"tipo": "coletar", "item_id": "lapis_bruto", "quantidade": 6},
+        {"tipo": "falar", "npc_id": "mercadora_caravana", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 450, "eteritas": 50, "itens": [{"item_id": "pocao_energia_pequena", "quantidade": 1}]},
+      "texto": "Entregue matéria-prima à caravana e restabeleça a rota comercial."
+    },
+    {
+      "id": "consorcio_03_vidro_util",
+      "nome": "Vidro Útil",
+      "faccao_id": "consorcio_dos_ferreiros_de_silica",
+      "nivel_minimo": 28,
+      "pre_requisito": "consorcio_02_rota_segura",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "derviche_vitreo", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "vidro_solar", "quantidade": 5},
+        {"tipo": "falar", "npc_id": "ferreiro_cruzamento", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 800, "eteritas": 90, "itens": [{"item_id": "pocao_energia_media", "quantidade": 1}]},
+      "texto": "Prove que o vidro do Deserto pode servir à forja, não apenas à Fratura."
+    },
+    {
+      "id": "ordem_01_juramento",
+      "nome": "Juramento no Bastião",
+      "faccao_id": "ordem_do_veu_dourado",
+      "nivel_minimo": 62,
+      "pre_requisito": "campanha_10_fortaleza",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "bastiao_celeste", "quantidade": 1},
+        {"tipo": "falar", "npc_id": "orientacao_bastiao_celeste", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "lanceiro_do_trovao", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "bronze_tempestuoso", "quantidade": 5}
+      ],
+      "recompensas": {"xp": 1000, "eteritas": 100, "itens": [{"item_id": "pocao_vida_grande", "quantidade": 1}]},
+      "texto": "Apresente-se a Aurea e ajude a restaurar a disciplina da Fortaleza."
+    },
+    {
+      "id": "ordem_02_tempestade_contida",
+      "nome": "Tempestade Contida",
+      "faccao_id": "ordem_do_veu_dourado",
+      "nivel_minimo": 62,
+      "pre_requisito": "ordem_01_juramento",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "golem_de_tempestade", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "bronze_tempestuoso", "quantidade": 6},
+        {"tipo": "falar", "npc_id": "orientacao_bastiao_celeste", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 1300, "eteritas": 130, "itens": [{"item_id": "pocao_vida_grande", "quantidade": 1}]},
+      "texto": "Contenha os golens e use seu bronze para reforçar as barreiras do Bastião."
+    },
+    {
+      "id": "ordem_03_luz_no_abismo",
+      "nome": "Luz no Abismo",
+      "faccao_id": "ordem_do_veu_dourado",
+      "nivel_minimo": 70,
+      "pre_requisito": "ordem_02_tempestade_contida",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "visitar", "mapa_id": "abismo_do_silencio", "quantidade": 1},
+        {"tipo": "matar", "monstro_id": "eco_do_vazio", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "fragmento_do_vazio", "quantidade": 5},
+        {"tipo": "falar", "npc_id": "orientacao_bastiao_celeste", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 1800, "eteritas": 180, "itens": [{"item_id": "pocao_vida_grande", "quantidade": 1}]},
+      "texto": "Leve fragmentos do Abismo para que a Ordem fortaleça a luz do Bastião."
+    },
+    {
+      "id": "culto_01_oferta_vitrea",
+      "nome": "Oferta Vítrea",
+      "faccao_id": "culto_do_crepusculo_vitreo",
+      "nivel_minimo": 50,
+      "pre_requisito": "campanha_08_vale",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "cultista_vitreo", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "fragmento_vitreo", "quantidade": 5},
+        {"tipo": "falar", "npc_id": "mercador_cidade_baixa_de_luminor", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 900, "eteritas": 90, "itens": [{"item_id": "pocao_energia_media", "quantidade": 1}]},
+      "texto": "Recupere os fragmentos dos dissidentes e leve a oferta a Cassius."
+    },
+    {
+      "id": "culto_02_forma_perfeita",
+      "nome": "Forma Perfeita",
+      "faccao_id": "culto_do_crepusculo_vitreo",
+      "nivel_minimo": 58,
+      "pre_requisito": "culto_01_oferta_vitrea",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "assassino_vitreo", "quantidade": 6},
+        {"tipo": "coletar", "item_id": "fragmento_vitreo", "quantidade": 7},
+        {"tipo": "falar", "npc_id": "mercador_cidade_baixa_de_luminor", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 1200, "eteritas": 120, "itens": [{"item_id": "pocao_vida_grande", "quantidade": 1}]},
+      "texto": "Derrote os assassinos que usaram a dádiva vítrea para o próprio poder."
+    },
+    {
+      "id": "culto_03_essencia_eterna",
+      "nome": "Essência Eterna",
+      "faccao_id": "culto_do_crepusculo_vitreo",
+      "nivel_minimo": 80,
+      "pre_requisito": "culto_02_forma_perfeita",
+      "repeticao": "unica",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "ceifador_do_vazio", "quantidade": 4},
+        {"tipo": "derrotar_chefe", "monstro_id": "coracao_do_vazio", "quantidade": 1},
+        {"tipo": "coletar", "item_id": "essencia_do_vazio", "quantidade": 1},
+        {"tipo": "falar", "npc_id": "mercador_cidade_baixa_de_luminor", "quantidade": 1}
+      ],
+      "recompensas": {"xp": 2500, "eteritas": 250, "itens": [{"item_id": "pocao_vida_grande", "quantidade": 2}]},
+      "texto": "Tome a essência do Coração do Vazio e impeça que seu poder caia nas mãos erradas."
+    }
+  ],
+  "diarias": [
+    {
+      "id": "diaria_folhas_do_bosque",
+      "nome": "Folhas para o Vilarejo",
+      "nivel_minimo": 5,
+      "pre_requisito": "campanha_01_bosque",
+      "repeticao": "diaria",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "raposa_de_bruma", "quantidade": 8},
+        {"tipo": "coletar", "item_id": "folha_luminescente", "quantidade": 2}
+      ],
+      "recompensas": {"xp": 100, "eteritas": 15, "itens": []},
+      "texto": "Ajude no estoque diário de folhas sem esgotar a floresta."
+    },
+    {
+      "id": "diaria_esporos_do_pantano",
+      "nome": "Esporos sob Controle",
+      "nivel_minimo": 20,
+      "pre_requisito": "campanha_04_pantano",
+      "repeticao": "diaria",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "salamandra_venenosa", "quantidade": 10},
+        {"tipo": "coletar", "item_id": "esporo_de_nevoa", "quantidade": 3}
+      ],
+      "recompensas": {"xp": 300, "eteritas": 25, "itens": []},
+      "texto": "Contenha as salamandras e entregue esporos para o antídoto do dia."
+    },
+    {
+      "id": "diaria_fragmentos_de_luminor",
+      "nome": "Limpeza de Luminor",
+      "nivel_minimo": 50,
+      "pre_requisito": "campanha_09_cidade_baixa",
+      "repeticao": "diaria",
+      "objetivos": [
+        {"tipo": "matar", "monstro_id": "cultista_vitreo", "quantidade": 12},
+        {"tipo": "coletar", "item_id": "fragmento_vitreo", "quantidade": 4}
+      ],
+      "recompensas": {"xp": 800, "eteritas": 50, "itens": []},
+      "texto": "Reduza a patrulha vítrea e recolha fragmentos para um dia mais seguro."
+    }
+  ]
+}
