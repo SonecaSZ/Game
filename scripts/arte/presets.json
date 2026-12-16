@@ -1,0 +1,64 @@
+{
+  "checkpoint": "",
+  "lora": "",
+  "lora_peso": 0.8,
+  "lora_palavras_ativacao": "",
+  "sampler_name": "DPM++ SDE",
+  "scheduler": "Karras",
+  "steps": 6,
+  "cfg_scale": 2,
+  "enable_hr": false,
+  "tipos": {
+    "icone": {
+      "width": 1024,
+      "height": 1024,
+      "saida": [64, 64],
+      "prompt_base": "pixel art, {prompt}, clean outline, fantasy RPG item, centered, flat plain light gray background, no shadow",
+      "negative_prompt": "drips, blood, splatter, shadow, floor, blurry, gradient, anti-aliasing, text, watermark, photo, realistic, multiple objects",
+      "remover_fundo": true,
+      "tolerancia_fundo": 52
+    },
+    "monstro": {
+      "width": 1024,
+      "height": 1024,
+      "saida": [128, 128],
+      "prompt_base": "pixel art, {prompt}, side view, full body, clean outline, fantasy RPG monster, centered, flat plain light gray background, no shadow",
+      "negative_prompt": "drips, blood, splatter, shadow, floor, blurry, gradient, anti-aliasing, text, watermark, photo, realistic, multiple objects, cropped, close-up, front view, multiple creatures",
+      "remover_fundo": true,
+      "tolerancia_fundo": 52
+    },
+    "retrato": {
+      "width": 1024,
+      "height": 1024,
+      "saida": [128, 128],
+      "prompt_base": "pixel art, {prompt}, bust portrait, clean outline, fantasy RPG character, centered, flat plain light gray background, no shadow",
+      "negative_prompt": "shadow, floor, blurry, gradient, anti-aliasing, text, watermark, photo, realistic, multiple characters, full body, cropped face",
+      "remover_fundo": true,
+      "tolerancia_fundo": 52
+    },
+    "fundo": {
+      "width": 1024,
+      "height": 576,
+      "saida": [1024, 576],
+      "prompt_base": "pixel art, {prompt}, fantasy RPG environment, wide side-scrolling landscape, cohesive muted colors, crisp pixels, no characters, no interface",
+      "negative_prompt": "blurry, gradient, anti-aliasing, text, watermark, photo, realistic, interface, HUD, characters, monsters",
+      "remover_fundo": false,
+      "tolerancia_fundo": 0
+    },
+    "ui": {
+      "width": 1024,
+      "height": 1024,
+      "saida": [256, 256],
+      "prompt_base": "pixel art, {prompt}, clean outline, fantasy RPG interface element, centered, flat plain light gray background, no shadow",
+      "negative_prompt": "drips, blood, splatter, shadow, floor, blurry, gradient, anti-aliasing, text, watermark, photo, realistic, multiple objects",
+      "remover_fundo": true,
+      "tolerancia_fundo": 52
+    }
+  },
+  "paleta": [
+    "#11131C", "#1D2330", "#2C3442", "#414C5C", "#5D6878", "#818B99", "#B4BBC4", "#E2E4DF",
+    "#FFF1D2", "#3B2530", "#713645", "#B84A50", "#E06B5F", "#F09A62", "#F2C14E", "#F6DF8B",
+    "#4B342B", "#79513A", "#B07B50", "#1F3D34", "#2F5D46", "#4F8051", "#83A95C", "#C0CF72",
+    "#20384D", "#285C73", "#3B8C94", "#6BC0B5", "#B1DED1", "#382B55", "#65508F", "#A382C3"
+  ]
+}

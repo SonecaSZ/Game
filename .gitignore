@@ -3,3 +3,6 @@ dist/
 .env
 *.local
 server/data/*.sqlite*
+arte-gerada/rascunhos/
+scripts/arte/.venv/
+scripts/arte/__pycache__/

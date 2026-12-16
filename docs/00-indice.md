@@ -27,6 +27,10 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 3 | [Multiplayer e chat](../PLANO.md) | — | Sala Colyseus, movimento sincronizado, jogadores por mapa e chat global. |
 | 4 | [Login e personagem](02-personagem-e-progressao.md) | [`personagem.json`](../data/personagem.json) | Contas, sessões, três personagens por conta, aparência e SQLite. |
 
+## Ferramentas de arte
+
+- [Guia de geração](arte-guia.md) e [paleta de 32 cores](arte-paleta.md); registro em [`arte-gerada.json`](../data/arte-gerada.json).
+
 ## Próxima etapa
 
 As etapas 2–4 estão funcionais. A próxima implementação é a **etapa 5 do [`PLANO.md`](../PLANO.md): monstros, combate, EXP e níveis**.

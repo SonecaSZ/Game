@@ -5,6 +5,13 @@
 
 ## Concluído
 
+### Ferramenta local de arte
+
+- Criados gerador Node, presets SDXL sem LoRA, finalizador com moda/vizinho mais próximo, chroma key, paleta de 32 cores, registro e guia de uso.
+- Sintaxe e processamento em memória validados; Pillow 13 instalado apenas em `scripts/arte/.venv`.
+- Testes de `pocao_de_vida` e `raposa_de_bruma` não produziram arquivos: o Forge em 127.0.0.1:7860 responde, mas `/sdapi/v1/sd-models` retorna 404 porque `--api` não está ativo.
+- Suposição: enquanto `docs/13-design-e-interface.md` não existir, fundos finais usam 1024×576 e elementos de UI, 256×256.
+
 ### Mapas — Etapa 2 do PLANO.md
 
 - Criados `docs/04-mapas.md` e `data/mapas.json` com os seis primeiros mapas planejados, conteúdo e conexões recíprocas.
