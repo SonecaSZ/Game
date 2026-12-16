@@ -51,7 +51,8 @@ O requisito vale para chegada a pé e viagem rápida. Registros pertencem ao per
 | `arconte_do_trovao` | `fortaleza_do_trovao` | 56 | mapa sintonizado |
 | `coracao_do_vazio` | `abismo_do_silencio` | 70 | `arconte_do_trovao` derrotado |
 
-- Os chefes continuam compartilhados no mapa, com um exemplar, reaparecimento de 300 segundos, atributos e `impacto_de_chefe` de `05-monstros.md`.
+- Os chefes continuam compartilhados no mapa, com um exemplar, reaparecimento de 300 segundos, atributos, `impacto_de_chefe` inalterado e a habilidade exclusiva documentada em `05-monstros.md`.
+- As extensões de Minas até 19, Pico desde 37 e Fortaleza até 69 eliminam as lacunas de zona sem alterar os acessos da tabela, que continuam dentro das faixas de seus mapas.
 - O acesso permite iniciar o encontro, mas não altera agressão, perseguição ou retorno de 8 tiles. Deixar o mapa encerra a participação do personagem.
 - Não há instâncias, entrada consumível ou limite adicional de tentativas. Regras de grupo serão acrescentadas pelo documento seguinte sem alterar os requisitos individuais.
 

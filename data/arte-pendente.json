@@ -1,0 +1,24 @@
+{
+  "jogo_id": "ecos_de_aethelgard",
+  "monstros": [
+    {"id": "veado_de_bruma", "descricao_visual": "Veado esguio de pelagem prateada, galhadas translúcidas e névoa ao redor das patas.", "humanoide": false},
+    {"id": "guardiao_de_musgo", "descricao_visual": "Construto de pedra coberto por musgo verde e pequenas runas de seiva luminosa.", "humanoide": false},
+    {"id": "sylfo_de_seiva", "descricao_visual": "Espírito esguio de aspecto vegetal, cabelo de folhas e núcleo âmbar no peito.", "humanoide": true},
+    {"id": "morcego_de_lapis", "descricao_visual": "Morcego de asas azul-acinzentadas com veios brilhantes e garras de grafite.", "humanoide": false},
+    {"id": "naufrago_do_pantano", "descricao_visual": "Viajante espectral com roupas encharcadas, algas e lanterna de luz verde apagada.", "humanoide": true},
+    {"id": "gargula_de_cinza", "descricao_visual": "Gárgula alada de pedra cinzenta, rachaduras escuras e olhos de cinza incandescente.", "humanoide": false},
+    {"id": "derviche_vitreo", "descricao_visual": "Guerreiro de túnicas esvoaçantes, lâminas curvas e pele parcialmente cristalizada.", "humanoide": true},
+    {"id": "verme_de_vidro", "descricao_visual": "Verme subterrâneo segmentado em placas transparentes com mandíbulas de quartzo.", "humanoide": false},
+    {"id": "grifo_de_magnetita", "descricao_visual": "Grifo de penas metálicas escuras, bico magnético e pequenas faíscas azuis.", "humanoide": false},
+    {"id": "carnical_osseo", "descricao_visual": "Predador desencarnado coberto por placas ósseas fossilizadas, garras longas e poeira.", "humanoide": false},
+    {"id": "assassino_vitreo", "descricao_visual": "Figura encapuzada com máscara de vidro, adagas prismáticas e postura inclinada.", "humanoide": true},
+    {"id": "lanceiro_do_trovao", "descricao_visual": "Soldado de armadura de bronze com lança condutora e visor de brilho elétrico.", "humanoide": true},
+    {"id": "golem_de_tempestade", "descricao_visual": "Golem de basalto e bronze percorrido por arcos elétricos entre as juntas.", "humanoide": false},
+    {"id": "ceifador_do_vazio", "descricao_visual": "Figura alta e encapuzada, sem rosto visível, com foice de energia violeta.", "humanoide": true},
+    {"id": "hidra_prismatica", "descricao_visual": "Hidra de três cabeças cristalinas, cada uma refletindo uma cor do espectro.", "humanoide": false},
+    {"id": "orbe_silencioso", "descricao_visual": "Esfera flutuante de vidro negro com anéis rúnicos e núcleo de luz azul-pálida.", "humanoide": false},
+    {"id": "cavaleiro_do_nada", "descricao_visual": "Armadura vazia e desgastada, espada escura e fenda luminosa no elmo.", "humanoide": true},
+    {"id": "serpente_astral", "descricao_visual": "Serpente alongada de escamas estelares, barbatanas etéreas e rastro cósmico.", "humanoide": false},
+    {"id": "colosso_do_silencio", "descricao_visual": "Colosso de pedra negra com fragmentos flutuantes e cavidade central sem luz.", "humanoide": false}
+  ]
+}

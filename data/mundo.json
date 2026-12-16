@@ -64,7 +64,7 @@
       "id": "minas_de_lapis",
       "nome": "Minas de Lápis",
       "nivel_min": 10,
-      "nivel_max": 18,
+      "nivel_max": 19,
       "seguro": false,
       "descricao": "Extensa rede de túneis de mineração rica em veios azulados, agora infestada por toupeiras couraçadas e autômatos de escavação enlouquecidos.",
       "conexoes": ["bosque_dos_sussurros", "cruzamento_ventania"]
@@ -117,7 +117,7 @@
     {
       "id": "pico_das_tempestades",
       "nome": "Pico das Tempestades",
-      "nivel_min": 38,
+      "nivel_min": 37,
       "nivel_max": 46,
       "seguro": false,
       "descricao": "Platôs de alta altitude onde raios de plasma azul atingem colunas de magnetita, povoados por harpia do vento e elementais elétricos.",
@@ -145,7 +145,7 @@
       "id": "fortaleza_do_trovao",
       "nome": "Fortaleza do Trovão",
       "nivel_min": 56,
-      "nivel_max": 64,
+      "nivel_max": 69,
       "seguro": false,
       "descricao": "Cidadela militar construída em basalto negro nas encostas do pico, guarnecida por sentinelas de bronze movidos a relâmpagos condensados.",
       "conexoes": ["pico_das_tempestades", "bastiao_celeste"]

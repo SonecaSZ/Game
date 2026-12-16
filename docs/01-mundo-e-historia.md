@@ -74,7 +74,7 @@ Todos os mapas foram desenhados com conexões diretas, lógicas e progressão de
    - *Antigo círculo de monólitos de pedra cobertos de musgo brilhante, vigiado por guardiões do bosque e espíritos de seiva.*
    - Conexões: `bosque_dos_sussurros`, `pantano_das_sombras`.
 
-4. **Minas de Lápis** (`minas_de_lapis` | Nível 10 - 18)
+4. **Minas de Lápis** (`minas_de_lapis` | Nível 10 - 19)
    - *Extensa rede de túneis de mineração rica em veios azulados, agora infestada por toupeiras couraçadas e autômatos de escavação enlouquecidos.*
    - Conexões: `bosque_dos_sussurros`, `cruzamento_ventania`.
 
@@ -98,7 +98,7 @@ Todos os mapas foram desenhados com conexões diretas, lógicas e progressão de
    - *Refúgio exuberante com palmeiras e lagoas mornas no coração do deserto, famoso por seus bazares de especiarias e minérios raros.*
    - Conexões: `deserto_do_solsticio`, `vale_dos_ossos_petrificados`.
 
-10. **Pico das Tempestades** (`pico_das_tempestades` | Nível 38 - 46)
+10. **Pico das Tempestades** (`pico_das_tempestades` | Nível 37 - 46)
     - *Platôs de alta altitude onde raios de plasma azul atingem colunas de magnetita, povoados por harpia do vento e elementais elétricos.*
     - Conexões: `cruzamento_ventania`, `fortaleza_do_trovao`.
 
@@ -110,7 +110,7 @@ Todos os mapas foram desenhados com conexões diretas, lógicas e progressão de
     - *Ruínas sombrias dos distritos inferiores da antiga capital imperial, tomadas por cultistas vítreos e golens descontrolados.*
     - Conexões: `catacumbas_esquecidas`, `vale_dos_ossos_petrificados`, `bastiao_celeste`.
 
-13. **Fortaleza do Trovão** (`fortaleza_do_trovao` | Nível 56 - 64)
+13. **Fortaleza do Trovão** (`fortaleza_do_trovao` | Nível 56 - 69)
     - *Cidadela militar construída em basalto negro nas encostas do pico, guarnecida por sentinelas de bronze movidos a relâmpagos condensados.*
     - Conexões: `pico_das_tempestades`, `bastiao_celeste`.
 
@@ -118,6 +118,6 @@ Todos os mapas foram desenhados com conexões diretas, lógicas e progressão de
     - *Fortaleza suspensa entre as nuvens ao redor da fenda superior do Coração de Éter, último baluarte da civilização e da Ordem do Véu Dourado.*
     - Conexões: `cidade_baixa_de_luminor`, `fortaleza_do_trovao`, `abismo_do_silencio`.
 
-15. **Abismo do Silêncio** (`abismo_do_silencio` | Nível 70+)
+15. **Abismo do Silêncio** (`abismo_do_silencio` | Nível 70 - 100)
     - *Fenda cósmica no centro do mundo onde a gravidade e o tempo colapsam, reservada para confrontos épicos contra manifestações primordiais do vácuo.*
     - Conexões: `bastiao_celeste`.

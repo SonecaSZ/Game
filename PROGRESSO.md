@@ -76,8 +76,10 @@
 ### 05 — Monstros
 
 - Atributos calculados por nível e rank, com regras próprias de ataque, agressão, perseguição, retorno e reaparecimento.
-- Catálogo de 19 espécies comuns e 5 chefes distribuídos pelos mapas de risco, sem monstros hostis nos quatro mapas seguros.
-- Experiência e propriedade por contribuição de dano efetivo, drops associados e habilidade de área dos chefes.
+- Catálogo de 38 espécies comuns e 5 chefes: 3 comuns em cada uma das dez primeiras zonas e 8 no Abismo, com saltos máximos de 4 níveis até o 98.
+- Minas estendida até 19, Pico desde 37 e Fortaleza até 69; acessos e portões de chefes permanecem válidos sem alterar `data/viagem.json`.
+- Experiência e propriedade por contribuição de dano efetivo, drops existentes, `impacto_de_chefe` preservado e uma habilidade exclusiva adicional por chefe.
+- Todas as 43 espécies têm áreas de surgimento identificadas em `data/mapas.json`; os 19 comuns novos têm descrições em `data/arte-pendente.json`, sem gerar arte.
 - Descanso Ressonante limitado a monstros comuns, sem simular chefes ou encontros individuais.
 - Documento: `docs/05-monstros.md`.
 - Dados equivalentes: `data/monstros.json`.
@@ -162,6 +164,13 @@
 - `data/refino.json` validado; níveis, custos, chances, gemas, encaixes, fusões e ciclo diário conferidos com os documentos 02, 06, 07, 09 e 10.
 - `data/clans.json` validado; permissões, classes, skills, IDs, atributos e fórmulas conferidos com os documentos 02, 03, 04, 09 e 11.
 - `data/publicacao.json` validado; metas, testes, comandos de build, segurança e implantação conferidos com os arquivos atuais de cliente e servidor.
+
+## Revisão de cobertura de monstros — 16/12/2026
+
+- Suposição resolvida pelos requisitos: a estimativa de 12–14 novos era insuficiente; foram necessários 19 para manter 3 comuns nas dez primeiras zonas e 8 no Abismo, ligando os níveis 70–74–78–82–86–90–94–98 sem salto maior que 4.
+- Nenhum ID, nível de monstro antigo ou parâmetro de `impacto_de_chefe` foi alterado; as cinco habilidades exclusivas foram adicionadas por `habilidade_adicional_id`.
+- Validação pontual em memória aprovada para JSON, cobertura de zonas 5–100, faixas, drops, acessos, 43 áreas dentro dos limites e fora de obstáculos, e 19 descrições pendentes.
+- `node scripts/validar-dados.mjs` foi tentado, mas o arquivo não existe (`MODULE_NOT_FOUND`); nenhum script foi criado porque esta tarefa permite somente alterações de dados e documentação.
 
 ## Próxima tarefa
 
