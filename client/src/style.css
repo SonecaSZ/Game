@@ -142,6 +142,11 @@ h1 span {
   box-shadow: 0 0 8px rgba(100, 223, 173, 0.6);
 }
 
+.local-badge:not(.online) i {
+  background: #d3ad6d;
+  box-shadow: 0 0 8px rgba(211, 173, 109, 0.45);
+}
+
 .game-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 294px;
@@ -532,6 +537,75 @@ kbd {
   color: #7f9c8d;
   font-size: 8px;
   font-weight: 500;
+}
+
+.chat-panel {
+  min-width: 0;
+}
+
+#chat-messages {
+  display: flex;
+  height: 132px;
+  padding: 8px;
+  overflow-y: auto;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid #2e463d;
+  border-radius: 6px;
+  background: #0d1c19;
+}
+
+#chat-messages p {
+  margin: 0;
+  color: #b9cdc2;
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#chat-messages strong {
+  color: #8fd7b9;
+  font-weight: 600;
+}
+
+#chat-messages .own-message strong {
+  color: #c4adf0;
+}
+
+#chat-form {
+  display: grid;
+  margin-top: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+#chat-input,
+#chat-form button {
+  min-height: 32px;
+  border: 1px solid #365248;
+  border-radius: 6px;
+  color: #dce9e1;
+  background: #142923;
+  font-size: 10px;
+}
+
+#chat-input {
+  min-width: 0;
+  padding: 7px 9px;
+  outline: none;
+}
+
+#chat-input:focus {
+  border-color: #75c9ad;
+}
+
+#chat-form button {
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+#chat-form button:hover {
+  background: #23453a;
 }
 
 .prototype-note {

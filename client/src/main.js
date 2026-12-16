@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { Client } from "@colyseus/sdk";
 import mapasData from "../../data/mapas.json";
 import "./style.css";
 
@@ -17,6 +18,15 @@ const mapNameElement = document.querySelector("#map-name");
 const mapTypeElement = document.querySelector("#map-type");
 const mapWarningElement = document.querySelector("#map-warning");
 const gameElement = document.querySelector("#game");
+const connectionStatusElement = document.querySelector("#connection-status");
+const chatMessagesElement = document.querySelector("#chat-messages");
+const chatFormElement = document.querySelector("#chat-form");
+const chatInputElement = document.querySelector("#chat-input");
+const serverProtocol = window.location.protocol === "https:" ? "wss" : "ws";
+const serverUrl = import.meta.env.VITE_SERVER_URL || `${serverProtocol}://${window.location.hostname}:2567`;
+const colyseusClient = new Client(serverUrl);
+let room = null;
+let worldScene = null;
 
 function drawTree(graphics, x, y, scale = 1) {
   graphics.fillStyle(0x17362d, 0.25);
@@ -94,8 +104,11 @@ class WorldScene extends Phaser.Scene {
     if (!this.mapData) throw new Error(`Mapa desconhecido: ${mapId}`);
 
     currentMapId = this.mapData.id;
+    worldScene = this;
     this.worldWidth = this.mapData.tamanho.largura * TILE_SIZE;
     this.worldHeight = this.mapData.tamanho.altura * TILE_SIZE;
+    this.remotePlayers = new Map();
+    this.lastMovementAt = 0;
     this.transitioning = false;
     this.portalEnabledAt = this.time.now + 250;
 
@@ -134,6 +147,7 @@ class WorldScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(21);
+    this.syncRemotePlayers(room?.state?.players);
 
     this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
@@ -162,6 +176,7 @@ class WorldScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.BLUR, this.onGameBlur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(Phaser.Core.Events.BLUR, this.onGameBlur);
+      if (worldScene === this) worldScene = null;
     });
   }
 
@@ -306,6 +321,68 @@ class WorldScene extends Phaser.Scene {
     });
   }
 
+  syncRemotePlayers(players) {
+    if (!this.remotePlayers) return;
+
+    const visible = new Set();
+    if (players && room) {
+      players.forEach((state, id) => {
+        if (id === room.sessionId || state.mapId !== this.mapData.id) return;
+
+        visible.add(id);
+        let remote = this.remotePlayers.get(id);
+        if (!remote) {
+          const sprite = this.add.sprite(state.x, state.y, "ressonante-player").setTint(0xd2b5ff).setDepth(19);
+          const label = this.add
+            .text(state.x, state.y - 31, state.name, {
+              color: "#f1e8ff",
+              backgroundColor: "#2b2145cc",
+              fontFamily: "Segoe UI, sans-serif",
+              fontSize: "11px",
+              padding: { x: 6, y: 3 },
+            })
+            .setOrigin(0.5)
+            .setDepth(21);
+          remote = { sprite, label, targetX: state.x, targetY: state.y };
+          this.remotePlayers.set(id, remote);
+        }
+
+        remote.targetX = state.x;
+        remote.targetY = state.y;
+        remote.sprite.setFlipX(state.flipX);
+        remote.label.setText(state.name);
+      });
+    }
+
+    for (const [id, remote] of this.remotePlayers) {
+      if (visible.has(id)) continue;
+      remote.sprite.destroy();
+      remote.label.destroy();
+      this.remotePlayers.delete(id);
+    }
+    gameElement.dataset.remotePlayers = String(this.remotePlayers.size);
+  }
+
+  updateRemotePlayers() {
+    for (const remote of this.remotePlayers.values()) {
+      remote.sprite.x = Phaser.Math.Linear(remote.sprite.x, remote.targetX, 0.22);
+      remote.sprite.y = Phaser.Math.Linear(remote.sprite.y, remote.targetY, 0.22);
+      remote.label.setPosition(remote.sprite.x, remote.sprite.y - 31);
+    }
+  }
+
+  sendMovement(time) {
+    if (!room || time - this.lastMovementAt < 100) return;
+
+    room.send("move", {
+      mapId: this.mapData.id,
+      x: this.player.x,
+      y: this.player.y,
+      flipX: this.player.flipX,
+    });
+    this.lastMovementAt = time;
+  }
+
   updateHud() {
     mapNameElement.textContent = this.mapData.nome;
     mapTypeElement.textContent = this.mapData.tipo === "cidade" ? "Área segura" : "Zona de combate";
@@ -392,8 +469,14 @@ class WorldScene extends Phaser.Scene {
 
   update(time) {
     if (!this.player || !this.keys) return;
+    this.updateRemotePlayers();
     if (this.transitioning) {
       this.player.setVelocity(0, 0);
+      return;
+    }
+    if (document.activeElement === chatInputElement) {
+      this.player.setVelocity(0, 0);
+      this.sendMovement(time);
       return;
     }
 
@@ -412,6 +495,7 @@ class WorldScene extends Phaser.Scene {
     }
 
     this.playerName.setPosition(this.player.x, this.player.y - 31);
+    this.sendMovement(time);
     this.updateInteraction(time);
   }
 
@@ -444,6 +528,81 @@ class WorldScene extends Phaser.Scene {
   }
 }
 
+function updatePlayerCount(count = 0) {
+  const online = Boolean(room);
+  connectionStatusElement.textContent = online
+    ? `Online · ${count} ${count === 1 ? "jogador" : "jogadores"}`
+    : "Modo offline";
+  connectionStatusElement.parentElement.classList.toggle("online", online);
+  gameElement.dataset.players = online ? String(count) : "0";
+}
+
+function addChatMessage(name, text, own = false) {
+  const line = document.createElement("p");
+  const author = document.createElement("strong");
+  author.textContent = `${name}: `;
+  line.append(author, document.createTextNode(text));
+  if (own) line.classList.add("own-message");
+
+  chatMessagesElement.append(line);
+  while (chatMessagesElement.children.length > 50) {
+    chatMessagesElement.firstElementChild.remove();
+  }
+  chatMessagesElement.scrollTop = chatMessagesElement.scrollHeight;
+}
+
+async function connectMultiplayer() {
+  connectionStatusElement.textContent = "Conectando...";
+  try {
+    const joinedRoom = await colyseusClient.joinOrCreate("mundo");
+    room = joinedRoom;
+
+    let announced = false;
+    joinedRoom.onStateChange((state) => {
+      worldScene?.syncRemotePlayers(state.players);
+      updatePlayerCount(state.players.size);
+      const ownPlayer = state.players.get(joinedRoom.sessionId);
+      if (!announced && ownPlayer) {
+        announced = true;
+        addChatMessage("Sistema", `Conectado como ${ownPlayer.name}.`);
+      }
+    });
+    joinedRoom.onMessage("chat", (message) => {
+      addChatMessage(message.name, message.text, message.playerId === joinedRoom.sessionId);
+    });
+    joinedRoom.onLeave(() => {
+      room = null;
+      updatePlayerCount();
+      worldScene?.syncRemotePlayers(new Map());
+      addChatMessage("Sistema", "Conexão encerrada; o jogo continua offline.");
+    });
+
+    connectionStatusElement.textContent = "Online · sincronizando...";
+  } catch (error) {
+    updatePlayerCount();
+    addChatMessage("Sistema", "Servidor indisponível; o jogo continua offline.");
+    console.warn("Falha ao conectar no servidor Colyseus:", error.message);
+  }
+}
+
+chatFormElement.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = chatInputElement.value.trim();
+  if (!text) return;
+  if (!room) {
+    addChatMessage("Sistema", "O chat precisa do servidor online.");
+    return;
+  }
+
+  room.send("chat", text);
+  chatInputElement.value = "";
+  chatInputElement.focus();
+});
+
+chatInputElement.addEventListener("keydown", (event) => event.stopPropagation());
+chatInputElement.addEventListener("keyup", (event) => event.stopPropagation());
+chatInputElement.addEventListener("focus", () => worldScene?.player.setVelocity(0, 0));
+
 gameElement.addEventListener("pointerdown", (event) => {
   event.currentTarget.focus();
 });
@@ -471,3 +630,5 @@ new Phaser.Game({
     roundPixels: true,
   },
 });
+
+connectMultiplayer();

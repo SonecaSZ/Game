@@ -20,7 +20,7 @@
             <h1>Ecos <span>de</span> Aethelgard</h1>
           </div>
         </div>
-        <div class="local-badge"><i></i> Protótipo local</div>
+        <div class="local-badge"><i></i><span id="connection-status">Conectando...</span></div>
       </header>
 
       <main class="game-layout">
@@ -102,15 +102,24 @@
             </ul>
           </section>
 
+          <section class="panel chat-panel" aria-label="Chat global">
+            <div class="panel-title"><h3>Chat global</h3><span>Ao vivo</span></div>
+            <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+            <form id="chat-form">
+              <input id="chat-input" type="text" maxlength="160" autocomplete="off" placeholder="Digite uma mensagem" aria-label="Mensagem do chat" />
+              <button type="submit">Enviar</button>
+            </form>
+          </section>
+
           <section class="prototype-note">
             <strong>O que já dá para testar</strong>
-            <p>Seis mapas, portais, câmera, movimento e colisões. Combate, drops, multiplayer e salvamento ainda não estão conectados.</p>
+            <p>Seis mapas, portais, multiplayer e chat. Combate, drops e salvamento ainda não estão conectados.</p>
           </section>
         </aside>
       </main>
 
       <footer class="page-footer">
-        <span>Exploração local · sem persistência</span>
+        <span>Multiplayer local · chat sem persistência</span>
         <span>Design 01–12 · Implementação inicial</span>
       </footer>
     </div>

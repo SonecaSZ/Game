@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 15/12/2026
-**Etapa atual:** etapa 2 do `PLANO.md` concluída; próxima implementação na etapa 3, multiplayer e chat.
+**Etapa atual:** etapas 2 e 3 do `PLANO.md` concluídas; próxima implementação na etapa 4, login e persistência.
 
 ## Concluído
 
@@ -12,6 +12,14 @@
 - Viagens usam fade, chegadas fora dos portais, HUD com mapa atual e aviso de nível sem bloquear a entrada.
 - JSON e build validados; os 10 portais foram testados no navegador nas duas direções.
 - Suposição: tamanhos, cores, bordas, chegadas e funções de NPCs são placeholders da etapa 2; conexões externas aguardam os demais mapas.
+
+### Multiplayer e chat — Etapa 3 do PLANO.md
+
+- Sala `mundo` no Colyseus sincroniza nome, mapa, posição e direção dos jogadores.
+- Cliente renderiza jogadores remotos somente no mesmo mapa e mantém o modo local quando o servidor está offline.
+- Chat global bidirecional limitado a 160 caracteres, sem persistência.
+- Build e servidor validados; duas abas se viram, trocaram mensagens e sincronizaram portais de ida e volta.
+- Suposição: nomes temporários `Ressonante N` e chat global volátil serão substituídos pela identidade e persistência das etapas seguintes.
 
 ### 01 — Mundo e História
 
@@ -120,7 +128,7 @@
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
 - Documentos e arquivos de dados associados entre si; a numeração do design foi diferenciada das etapas de implementação do `PLANO.md`.
-- Cliente da etapa 2 implementado; nenhuma alteração realizada no servidor nesta etapa.
+- Cliente das etapas 2 e 3 e servidor da etapa 3 implementados; SQLite permanece para a etapa 4.
 
 ## Validação de coerência — 15/12/2026
 
@@ -142,4 +150,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 3 do `PLANO.md` — Multiplayer e chat**, preservando o carregamento de mapas e portais do cliente.
+Implementar a **etapa 4 do `PLANO.md` — Login, criação de personagem e SQLite**, preservando mapas, portais, multiplayer e chat.
