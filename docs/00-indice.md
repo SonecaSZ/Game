@@ -25,10 +25,11 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | ---: | --- | --- | --- |
 | 2 | [Mapas e portais](04-mapas.md) | [`mapas.json`](../data/mapas.json) | Seis mapas, obstáculos, portais recíprocos, HUD e avisos de nível. |
 | 3 | [Multiplayer e chat](../PLANO.md) | — | Sala Colyseus, movimento sincronizado, jogadores por mapa e chat global. |
+| 4 | [Login e personagem](02-personagem-e-progressao.md) | [`personagem.json`](../data/personagem.json) | Contas, sessões, três personagens por conta, aparência e SQLite. |
 
 ## Próxima etapa
 
-As etapas 2 e 3 estão funcionais. A próxima implementação é a **etapa 4 do [`PLANO.md`](../PLANO.md): login, criação de personagem e SQLite**.
+As etapas 2–4 estão funcionais. A próxima implementação é a **etapa 5 do [`PLANO.md`](../PLANO.md): monstros, combate, EXP e níveis**.
 
 ## Ordem de trabalho
 

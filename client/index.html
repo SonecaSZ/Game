@@ -11,7 +11,37 @@
     <title>Ecos de Aethelgard — Protótipo</title>
   </head>
   <body>
-    <div class="app-shell">
+    <div id="auth-screen" class="auth-screen">
+      <section class="auth-card" aria-label="Acesso ao jogo">
+        <p class="eyebrow">ECOS DE AETHELGARD</p>
+        <div id="login-panel">
+          <h2>Entrar no mundo</h2>
+          <form id="login-form" class="auth-form">
+            <label>Usuário<input id="auth-username" name="username" type="text" minlength="3" maxlength="16" autocomplete="username" required /></label>
+            <label>Senha<input id="auth-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required /></label>
+            <button type="submit">Entrar</button>
+            <button id="register-button" type="button" class="secondary-button">Criar conta</button>
+          </form>
+        </div>
+
+        <div id="character-panel" hidden>
+          <div class="auth-character-heading">
+            <h2>Seus personagens</h2>
+            <button id="logout-button" type="button" class="secondary-button">Sair</button>
+          </div>
+          <div id="character-list"></div>
+          <form id="character-form" class="auth-form">
+            <h3>Novo personagem</h3>
+            <label>Nome<input id="character-name-input" type="text" minlength="3" maxlength="16" required /></label>
+            <div id="appearance-fields" class="appearance-fields"></div>
+            <button type="submit">Criar e entrar</button>
+          </form>
+        </div>
+        <p id="auth-message" role="alert"></p>
+      </section>
+    </div>
+
+    <div class="app-shell" hidden>
       <header class="topbar">
         <div class="brand">
           <div class="brand-crystal" aria-hidden="true"><span></span></div>
@@ -59,7 +89,7 @@
               <div class="avatar" aria-hidden="true"><span></span></div>
               <div>
                 <p class="eyebrow">RESSONANTE</p>
-                <h2>Aventureiro</h2>
+                <h2 id="character-name">Aventureiro</h2>
                 <small>Função inicial</small>
               </div>
             </div>

@@ -33,6 +33,14 @@
         "cor_do_ressonador",
         "paleta_alternativa"
       ],
+      "catalogo": {
+        "silhueta": ["a", "b"],
+        "tom_de_pele": ["claro", "medio", "escuro"],
+        "cabelo": ["curto", "longo", "raspado"],
+        "roupa_inicial": ["verde", "azul", "terra"],
+        "cor_do_ressonador": ["turquesa", "violeta", "dourado"],
+        "paleta_alternativa": [false, true]
+      },
       "concede_bonus": false
     },
     "estado_inicial": {

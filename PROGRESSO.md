@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
-**Última atualização:** 15/12/2026
-**Etapa atual:** etapas 2 e 3 do `PLANO.md` concluídas; próxima implementação na etapa 4, login e persistência.
+**Última atualização:** 16/12/2026
+**Etapa atual:** etapas 2–4 do `PLANO.md` concluídas; próxima implementação na etapa 5, monstros, combate, EXP e níveis.
 
 ## Concluído
 
@@ -20,6 +20,14 @@
 - Chat global bidirecional limitado a 160 caracteres, sem persistência.
 - Build e servidor validados; duas abas se viram, trocaram mensagens e sincronizaram portais de ida e volta.
 - Suposição: nomes temporários `Ressonante N` e chat global volátil serão substituídos pela identidade e persistência das etapas seguintes.
+
+### Login e persistência — Etapa 4 do PLANO.md
+
+- Contas locais com senha derivada por `scrypt`, sessões de 7 dias e banco SQLite nativo do Node.
+- Login, criação e seleção com 3 personagens por conta, nome único e catálogo cosmético compartilhado.
+- Sala usa o personagem autenticado, permite uma sessão ativa por conta e salva mapa/posição a cada 5 segundos e na saída.
+- Testados com duas contas: criação, limite de slots, chat, portais e restauração do mapa/posição após reabrir a aba; build aprovado.
+- Suposição: usuário tem 3–16 letras minúsculas, números ou underscore; sem e-mail/OAuth, e aparência continua com placeholders até a arte final.
 
 ### 01 — Mundo e História
 
@@ -128,7 +136,7 @@
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
 - Documentos e arquivos de dados associados entre si; a numeração do design foi diferenciada das etapas de implementação do `PLANO.md`.
-- Cliente das etapas 2 e 3 e servidor da etapa 3 implementados; SQLite permanece para a etapa 4.
+- Cliente das etapas 2–4, servidor das etapas 3–4 e SQLite da etapa 4 implementados.
 
 ## Validação de coerência — 15/12/2026
 
@@ -150,4 +158,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 4 do `PLANO.md` — Login, criação de personagem e SQLite**, preservando mapas, portais, multiplayer e chat.
+Implementar a **etapa 5 do `PLANO.md` — Monstros, combate, EXP e níveis**, preservando login, persistência, mapas, multiplayer e chat.

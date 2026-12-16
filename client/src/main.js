@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { Client } from "@colyseus/sdk";
 import mapasData from "../../data/mapas.json";
+import personagemData from "../../data/personagem.json";
 import "./style.css";
 
 const GAME_WIDTH = 960;
@@ -22,11 +23,28 @@ const connectionStatusElement = document.querySelector("#connection-status");
 const chatMessagesElement = document.querySelector("#chat-messages");
 const chatFormElement = document.querySelector("#chat-form");
 const chatInputElement = document.querySelector("#chat-input");
+const characterNameElement = document.querySelector("#character-name");
+const authScreenElement = document.querySelector("#auth-screen");
+const appShellElement = document.querySelector(".app-shell");
+const loginPanelElement = document.querySelector("#login-panel");
+const characterPanelElement = document.querySelector("#character-panel");
+const loginFormElement = document.querySelector("#login-form");
+const registerButtonElement = document.querySelector("#register-button");
+const logoutButtonElement = document.querySelector("#logout-button");
+const characterListElement = document.querySelector("#character-list");
+const characterFormElement = document.querySelector("#character-form");
+const characterNameInputElement = document.querySelector("#character-name-input");
+const appearanceFieldsElement = document.querySelector("#appearance-fields");
+const authMessageElement = document.querySelector("#auth-message");
 const serverProtocol = window.location.protocol === "https:" ? "wss" : "ws";
 const serverUrl = import.meta.env.VITE_SERVER_URL || `${serverProtocol}://${window.location.hostname}:2567`;
+const apiBaseUrl = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:2567/api`;
 const colyseusClient = new Client(serverUrl);
+let authToken = window.localStorage.getItem("ecos.session") ?? "";
+let phaserGame = null;
 let room = null;
 let worldScene = null;
+let shouldApplyServerSpawn = false;
 
 function drawTree(graphics, x, y, scale = 1) {
   graphics.fillStyle(0x17362d, 0.25);
@@ -92,6 +110,20 @@ function createPlayerTexture(scene) {
   graphics.fillTriangle(25, 21, 28, 24, 25, 28);
   graphics.generateTexture("ressonante-player", 32, 40);
   graphics.destroy();
+}
+
+function getAppearanceTint(serialized) {
+  const tints = {
+    turquesa: 0xb0f4df,
+    violeta: 0xd2b5ff,
+    dourado: 0xffe0a3,
+  };
+  try {
+    const appearance = typeof serialized === "string" ? JSON.parse(serialized) : serialized;
+    return tints[appearance?.cor_do_ressonador] ?? 0xffffff;
+  } catch {
+    return 0xffffff;
+  }
 }
 
 class WorldScene extends Phaser.Scene {
@@ -321,18 +353,41 @@ class WorldScene extends Phaser.Scene {
     });
   }
 
+  syncOwnPlayer(state) {
+    if (!this.player || !this.playerName) return;
+
+    characterNameElement.textContent = state.name;
+    this.playerName.setText(state.name);
+    this.player.setTint(getAppearanceTint(state.appearance));
+    if (!shouldApplyServerSpawn) return;
+
+    shouldApplyServerSpawn = false;
+    if (state.mapId !== this.mapData.id) {
+      this.scene.restart({
+        mapId: state.mapId,
+        spawn: { x: state.x / TILE_SIZE - 0.5, y: state.y / TILE_SIZE - 0.5 },
+      });
+      return;
+    }
+    this.player.setPosition(state.x, state.y);
+  }
+
   syncRemotePlayers(players) {
     if (!this.remotePlayers) return;
 
     const visible = new Set();
     if (players && room) {
       players.forEach((state, id) => {
-        if (id === room.sessionId || state.mapId !== this.mapData.id) return;
+        if (id === room.sessionId) {
+          this.syncOwnPlayer(state);
+          return;
+        }
+        if (state.mapId !== this.mapData.id) return;
 
         visible.add(id);
         let remote = this.remotePlayers.get(id);
         if (!remote) {
-          const sprite = this.add.sprite(state.x, state.y, "ressonante-player").setTint(0xd2b5ff).setDepth(19);
+          const sprite = this.add.sprite(state.x, state.y, "ressonante-player").setTint(getAppearanceTint(state.appearance)).setDepth(19);
           const label = this.add
             .text(state.x, state.y - 31, state.name, {
               color: "#f1e8ff",
@@ -349,6 +404,7 @@ class WorldScene extends Phaser.Scene {
 
         remote.targetX = state.x;
         remote.targetY = state.y;
+        remote.sprite.setTint(getAppearanceTint(state.appearance));
         remote.sprite.setFlipX(state.flipX);
         remote.label.setText(state.name);
       });
@@ -372,7 +428,7 @@ class WorldScene extends Phaser.Scene {
   }
 
   sendMovement(time) {
-    if (!room || time - this.lastMovementAt < 100) return;
+    if (!room || shouldApplyServerSpawn || time - this.lastMovementAt < 100) return;
 
     room.send("move", {
       mapId: this.mapData.id,
@@ -551,10 +607,14 @@ function addChatMessage(name, text, own = false) {
   chatMessagesElement.scrollTop = chatMessagesElement.scrollHeight;
 }
 
-async function connectMultiplayer() {
+async function connectMultiplayer(character) {
   connectionStatusElement.textContent = "Conectando...";
+  shouldApplyServerSpawn = true;
   try {
-    const joinedRoom = await colyseusClient.joinOrCreate("mundo");
+    const joinedRoom = await colyseusClient.joinOrCreate("mundo", {
+      sessionToken: authToken,
+      characterId: character.id,
+    });
     room = joinedRoom;
 
     let announced = false;
@@ -582,6 +642,7 @@ async function connectMultiplayer() {
     updatePlayerCount();
     addChatMessage("Sistema", "Servidor indisponível; o jogo continua offline.");
     console.warn("Falha ao conectar no servidor Colyseus:", error.message);
+    throw error;
   }
 }
 
@@ -607,28 +668,206 @@ gameElement.addEventListener("pointerdown", (event) => {
   event.currentTarget.focus();
 });
 
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: "game",
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
-  backgroundColor: "#254b3d",
-  scene: [WorldScene],
-  physics: {
-    default: "arcade",
-    arcade: {
-      debug: false,
+function createPhaserGame() {
+  return new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: "game",
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    backgroundColor: "#254b3d",
+    scene: [WorldScene],
+    physics: {
+      default: "arcade",
+      arcade: {
+        debug: false,
+      },
     },
-  },
-  scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-  },
-  render: {
-    pixelArt: true,
-    antialias: false,
-    roundPixels: true,
-  },
+    scale: {
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+    },
+    render: {
+      pixelArt: true,
+      antialias: false,
+      roundPixels: true,
+    },
+  });
+}
+
+function setAuthMessage(message = "") {
+  authMessageElement.textContent = message;
+}
+
+async function apiRequest(path, { method = "GET", body = null } = {}) {
+  const headers = {};
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  if (body) headers["Content-Type"] = "application/json";
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error ?? "Não foi possível conectar ao servidor.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+function showLogin(message = "") {
+  authScreenElement.hidden = false;
+  appShellElement.hidden = true;
+  loginPanelElement.hidden = false;
+  characterPanelElement.hidden = true;
+  setAuthMessage(message);
+}
+
+function showCharacterSelection({ characters }) {
+  authScreenElement.hidden = false;
+  appShellElement.hidden = true;
+  loginPanelElement.hidden = true;
+  characterPanelElement.hidden = false;
+  characterListElement.replaceChildren();
+  characterFormElement.hidden = characters.length >= 3;
+
+  if (characters.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "Crie seu primeiro Ressonante.";
+    characterListElement.append(empty);
+  }
+
+  for (const character of characters) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "character-choice";
+    const name = document.createElement("span");
+    name.textContent = character.name;
+    const details = document.createElement("small");
+    details.textContent = `Nível ${character.level} · ${mapsById.get(character.mapId)?.nome ?? character.mapId}`;
+    button.append(name, details);
+    button.addEventListener("click", () => startGame(character));
+    characterListElement.append(button);
+  }
+  setAuthMessage();
+}
+
+async function loadCharacters() {
+  const data = await apiRequest("/characters");
+  showCharacterSelection(data);
+}
+
+async function authenticate(path) {
+  const username = document.querySelector("#auth-username").value.trim();
+  const password = document.querySelector("#auth-password").value;
+  setAuthMessage("Conectando...");
+  try {
+    const data = await apiRequest(path, {
+      method: "POST",
+      body: { username, password },
+    });
+    authToken = data.token;
+    window.localStorage.setItem("ecos.session", authToken);
+    await loadCharacters();
+  } catch (error) {
+    setAuthMessage(error.message);
+  }
+}
+
+async function startGame(character) {
+  setAuthMessage("Entrando no mundo...");
+  try {
+    await connectMultiplayer(character);
+    authScreenElement.hidden = true;
+    appShellElement.hidden = false;
+    if (!phaserGame) phaserGame = createPhaserGame();
+    setAuthMessage();
+  } catch (error) {
+    setAuthMessage(error.message || "Não foi possível entrar com este personagem.");
+  }
+}
+
+function buildAppearanceFields() {
+  const labels = {
+    silhueta: "Silhueta",
+    tom_de_pele: "Tom de pele",
+    cabelo: "Cabelo",
+    roupa_inicial: "Roupa inicial",
+    cor_do_ressonador: "Ressonador",
+    paleta_alternativa: "Paleta alternativa",
+  };
+  const catalog = personagemData.personagem.aparencia.catalogo;
+  for (const [key, options] of Object.entries(catalog)) {
+    const label = document.createElement("label");
+    label.textContent = labels[key] ?? key;
+    const select = document.createElement("select");
+    select.name = key;
+    for (const value of options) {
+      const option = document.createElement("option");
+      option.value = String(value);
+      option.textContent = typeof value === "boolean"
+        ? value ? "Sim" : "Não"
+        : value.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
+      select.append(option);
+    }
+    label.append(select);
+    appearanceFieldsElement.append(label);
+  }
+}
+
+loginFormElement.addEventListener("submit", (event) => {
+  event.preventDefault();
+  authenticate("/login");
+});
+registerButtonElement.addEventListener("click", () => authenticate("/register"));
+characterFormElement.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const appearance = {};
+  const catalog = personagemData.personagem.aparencia.catalogo;
+  for (const select of appearanceFieldsElement.querySelectorAll("select")) {
+    appearance[select.name] = typeof catalog[select.name][0] === "boolean"
+      ? select.value === "true"
+      : select.value;
+  }
+
+  setAuthMessage("Criando personagem...");
+  try {
+    const data = await apiRequest("/characters", {
+      method: "POST",
+      body: { name: characterNameInputElement.value.trim(), appearance },
+    });
+    await startGame(data.character);
+  } catch (error) {
+    setAuthMessage(error.message);
+  }
+});
+logoutButtonElement.addEventListener("click", async () => {
+  try {
+    await apiRequest("/logout", { method: "POST" });
+  } catch {
+    // A sessão local é removida mesmo se o servidor estiver indisponível.
+  }
+  authToken = "";
+  window.localStorage.removeItem("ecos.session");
+  if (room) await room.leave();
+  window.location.reload();
 });
 
-connectMultiplayer();
+async function initializeAuth() {
+  buildAppearanceFields();
+  if (!authToken) {
+    showLogin();
+    return;
+  }
+
+  try {
+    await loadCharacters();
+  } catch (error) {
+    authToken = "";
+    window.localStorage.removeItem("ecos.session");
+    showLogin(error.status === 401 ? "Sua sessão expirou. Entre novamente." : error.message);
+  }
+}
+
+initializeAuth();

@@ -14,6 +14,8 @@ Cada conta possui inicialmente **3 espaços de personagem**. Na criação, o jog
 - **Aparência:** silhueta, tons de pele, cabelo, roupa inicial e cor do ressonador.
 - **Paleta alternativa:** conjunto de cores desbloqueado desde o início, apenas cosmético.
 
+O catálogo inicial possui 2 silhuetas, 3 tons de pele, 3 cabelos, 3 roupas, 3 cores de ressonador e a paleta alternativa; os IDs estão em `data/personagem.json`.
+
 Aparência, nome e cor do ressonador não concedem bônus. O personagem nasce em `vilarejo_raiz_serena`, com os quatro atributos básicos em 5, nível 1, experiência total 0 e nenhum ponto de atributo pendente.
 
 ## 3. Atributos Básicos
