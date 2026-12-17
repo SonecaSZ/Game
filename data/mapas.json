@@ -29,7 +29,12 @@
       ],
       "monstros": [],
       "areas_surgimento": [],
-      "npcs": ["Comércio de suprimentos", "Cura", "Orientação inicial"],
+      "ressonador": { "id": "ressonador_vilarejo_raiz_serena", "x": 36, "y": 16 },
+      "npcs": [
+        { "id": "mercador_vilarejo", "x": 10, "y": 10 },
+        { "id": "curandeira_vilarejo", "x": 20, "y": 10 },
+        { "id": "guia_vilarejo", "x": 2, "y": 15 }
+      ],
       "pontos_coleta": []
     },
     {
@@ -80,8 +85,15 @@
         { "id": "surgimento_veado_de_bruma", "monstro_id": "veado_de_bruma", "x": 44, "y": 22, "largura": 4, "altura": 4 },
         { "id": "surgimento_guardiao_dos_sussurros", "monstro_id": "guardiao_dos_sussurros", "x": 24, "y": 6, "largura": 5, "altura": 5 }
       ],
-      "npcs": ["Orientação de caça"],
-      "pontos_coleta": ["Folha Luminescente", "Pedra Ressonante", "Cristal de Bruma"]
+      "ressonador": { "id": "ressonador_bosque_dos_sussurros", "x": 3, "y": 21 },
+      "npcs": [
+        { "id": "cacador_bosque", "x": 6, "y": 22 }
+      ],
+      "pontos_coleta": [
+        { "id": "no_folha_bosque", "x": 10, "y": 24 },
+        { "id": "no_pedra_bosque", "x": 30, "y": 20 },
+        { "id": "no_cristal_bosque", "x": 36, "y": 20 }
+      ]
     },
     {
       "id": "clareira_ancestral",
@@ -122,8 +134,14 @@
         { "id": "surgimento_guardiao_de_musgo", "monstro_id": "guardiao_de_musgo", "x": 24, "y": 22, "largura": 4, "altura": 4 },
         { "id": "surgimento_sylfo_de_seiva", "monstro_id": "sylfo_de_seiva", "x": 36, "y": 14, "largura": 4, "altura": 4 }
       ],
-      "npcs": ["Orientação de coleta", "Cura"],
-      "pontos_coleta": ["Seiva Ressonante"]
+      "ressonador": { "id": "ressonador_clareira_ancestral", "x": 25, "y": 33 },
+      "npcs": [
+        { "id": "coletora_clareira", "x": 20, "y": 20 },
+        { "id": "druida_clareira", "x": 28, "y": 20 }
+      ],
+      "pontos_coleta": [
+        { "id": "no_seiva_clareira", "x": 20, "y": 16 }
+      ]
     },
     {
       "id": "minas_de_lapis",
@@ -165,8 +183,14 @@
         { "id": "surgimento_morcego_de_lapis", "monstro_id": "morcego_de_lapis", "x": 24, "y": 28, "largura": 4, "altura": 4 },
         { "id": "surgimento_colosso_de_lapis", "monstro_id": "colosso_de_lapis", "x": 42, "y": 22, "largura": 4, "altura": 4 }
       ],
-      "npcs": ["Treinamento de mineração", "Reparo de equipamentos"],
-      "pontos_coleta": ["Lápis Bruto"]
+      "ressonador": { "id": "ressonador_minas_de_lapis", "x": 3, "y": 19 },
+      "npcs": [
+        { "id": "mestre_mineiro", "x": 20, "y": 20 },
+        { "id": "ferreira_minas", "x": 24, "y": 20 }
+      ],
+      "pontos_coleta": [
+        { "id": "no_lapis_minas", "x": 28, "y": 20 }
+      ]
     },
     {
       "id": "cruzamento_ventania",
@@ -191,11 +215,26 @@
           "borda": "norte",
           "destino": "minas_de_lapis",
           "ponto_chegada": { "x": 26, "y": 37 }
+        },
+        {
+          "borda": "leste",
+          "destino": "pico_das_tempestades",
+          "ponto_chegada": { "x": 2, "y": 20 }
+        },
+        {
+          "borda": "oeste",
+          "destino": "deserto_do_solsticio",
+          "ponto_chegada": { "x": 57, "y": 22 }
         }
       ],
       "monstros": [],
       "areas_surgimento": [],
-      "npcs": ["Comércio de caravanas", "Reparo de equipamentos", "Cura"],
+      "ressonador": { "id": "ressonador_cruzamento_ventania", "x": 22, "y": 3 },
+      "npcs": [
+        { "id": "mercadora_caravana", "x": 12, "y": 16 },
+        { "id": "ferreiro_cruzamento", "x": 20, "y": 16 },
+        { "id": "curandeira_cruzamento", "x": 24, "y": 16 }
+      ],
       "pontos_coleta": []
     },
     {
@@ -224,6 +263,11 @@
           "borda": "oeste",
           "destino": "clareira_ancestral",
           "ponto_chegada": { "x": 45, "y": 18 }
+        },
+        {
+          "borda": "norte",
+          "destino": "catacumbas_esquecidas",
+          "ponto_chegada": { "x": 28, "y": 35 }
         }
       ],
       "monstros": ["Salamandra Venenosa", "Fungo de Névoa", "Náufrago do Pântano"],
@@ -232,8 +276,13 @@
         { "id": "surgimento_fungo_de_nevoa", "monstro_id": "fungo_de_nevoa", "x": 30, "y": 14, "largura": 4, "altura": 4 },
         { "id": "surgimento_naufrago_do_pantano", "monstro_id": "naufrago_do_pantano", "x": 24, "y": 34, "largura": 4, "altura": 4 }
       ],
-      "npcs": ["Orientação de herborismo"],
-      "pontos_coleta": ["Esporo de Névoa"]
+      "ressonador": { "id": "ressonador_pantano_das_sombras", "x": 3, "y": 21 },
+      "npcs": [
+        { "id": "herborista_pantano", "x": 20, "y": 20 }
+      ],
+      "pontos_coleta": [
+        { "id": "no_esporo_pantano", "x": 34, "y": 22 }
+      ]
     },
     {
       "id": "catacumbas_esquecidas",
@@ -260,9 +309,9 @@
           "ponto_chegada": { "x": 28, "y": 2 }
         },
         {
-          "borda": "norte",
+          "borda": "oeste",
           "destino": "cidade_baixa_de_luminor",
-          "ponto_chegada": { "x": 26, "y": 35 }
+          "ponto_chegada": { "x": 49, "y": 20 }
         }
       ],
       "monstros": ["Esqueleto de Cinza", "Espectro Vingativo", "Gárgula de Cinza"],
@@ -271,8 +320,11 @@
         { "id": "surgimento_espectro_vingativo", "monstro_id": "espectro_vingativo", "x": 28, "y": 22, "largura": 4, "altura": 4 },
         { "id": "surgimento_gargula_de_cinza", "monstro_id": "gargula_de_cinza", "x": 38, "y": 12, "largura": 4, "altura": 4 }
       ],
+      "ressonador": { "id": "ressonador_catacumbas_esquecidas", "x": 28, "y": 34 },
       "npcs": [],
-      "pontos_coleta": []
+      "pontos_coleta": [
+        { "id": "no_cinza_catacumbas", "x": 20, "y": 20 }
+      ]
     },
     {
       "id": "deserto_do_solsticio",
@@ -309,8 +361,11 @@
         { "id": "surgimento_verme_de_vidro", "monstro_id": "verme_de_vidro", "x": 46, "y": 26, "largura": 4, "altura": 4 },
         { "id": "surgimento_rainha_do_solsticio", "monstro_id": "rainha_do_solsticio", "x": 24, "y": 36, "largura": 4, "altura": 4 }
       ],
+      "ressonador": { "id": "ressonador_deserto_do_solsticio", "x": 56, "y": 22 },
       "npcs": [],
-      "pontos_coleta": []
+      "pontos_coleta": [
+        { "id": "no_vidro_deserto", "x": 34, "y": 26 }
+      ]
     },
     {
       "id": "oasis_esmeralda",
@@ -342,8 +397,15 @@
       ],
       "monstros": [],
       "areas_surgimento": [],
-      "npcs": ["Comércio", "Cura", "Grande Bazar"],
-      "pontos_coleta": []
+      "ressonador": { "id": "ressonador_oasis_esmeralda", "x": 20, "y": 3 },
+      "npcs": [
+        { "id": "mercador_oasis_esmeralda", "x": 10, "y": 8 },
+        { "id": "curandeira_oasis_esmeralda", "x": 28, "y": 15 },
+        { "id": "bazar_oasis_esmeralda", "x": 28, "y": 20 }
+      ],
+      "pontos_coleta": [
+        { "id": "no_orvalho_oasis", "x": 10, "y": 14 }
+      ]
     },
     {
       "id": "pico_das_tempestades",
@@ -378,8 +440,11 @@
         { "id": "surgimento_harpia_do_vento", "monstro_id": "harpia_do_vento", "x": 18, "y": 6, "largura": 4, "altura": 4 },
         { "id": "surgimento_elemental_eletrico", "monstro_id": "elemental_eletrico", "x": 42, "y": 28, "largura": 4, "altura": 4 }
       ],
+      "ressonador": { "id": "ressonador_pico_das_tempestades", "x": 3, "y": 20 },
       "npcs": [],
-      "pontos_coleta": []
+      "pontos_coleta": [
+        { "id": "no_magnetita_pico", "x": 28, "y": 28 }
+      ]
     },
     {
       "id": "vale_dos_ossos_petrificados",
@@ -414,8 +479,11 @@
         { "id": "surgimento_salteador_do_vale", "monstro_id": "salteador_do_vale", "x": 6, "y": 24, "largura": 4, "altura": 4 },
         { "id": "surgimento_carnical_osseo", "monstro_id": "carnical_osseo", "x": 44, "y": 32, "largura": 4, "altura": 4 }
       ],
+      "ressonador": { "id": "ressonador_vale_dos_ossos_petrificados", "x": 3, "y": 22 },
       "npcs": [],
-      "pontos_coleta": []
+      "pontos_coleta": [
+        { "id": "no_osso_vale", "x": 28, "y": 30 }
+      ]
     },
     {
       "id": "cidade_baixa_de_luminor",
@@ -435,14 +503,14 @@
       "tipo": "zona_combate",
       "conexoes": [
         {
-          "borda": "sul",
+          "borda": "leste",
           "destino": "catacumbas_esquecidas",
-          "ponto_chegada": { "x": 25, "y": 2 }
+          "ponto_chegada": { "x": 2, "y": 19 }
         },
         {
-          "borda": "leste",
+          "borda": "sul",
           "destino": "vale_dos_ossos_petrificados",
-          "ponto_chegada": { "x": 28, "y": 2 }
+          "ponto_chegada": { "x": 40, "y": 38 }
         },
         {
           "borda": "norte",
@@ -456,8 +524,13 @@
         { "id": "surgimento_golem_descontrolado", "monstro_id": "golem_descontrolado", "x": 26, "y": 12, "largura": 4, "altura": 4 },
         { "id": "surgimento_assassino_vitreo", "monstro_id": "assassino_vitreo", "x": 38, "y": 30, "largura": 4, "altura": 4 }
       ],
-      "npcs": ["Mercado Esquecido"],
-      "pontos_coleta": []
+      "ressonador": { "id": "ressonador_cidade_baixa_de_luminor", "x": 24, "y": 3 },
+      "npcs": [
+        { "id": "mercador_cidade_baixa_de_luminor", "x": 30, "y": 26 }
+      ],
+      "pontos_coleta": [
+        { "id": "no_vitreo_cidade", "x": 30, "y": 34 }
+      ]
     },
     {
       "id": "fortaleza_do_trovao",
@@ -466,9 +539,21 @@
       "nivel_recomendado": 56,
       "descricao": "Cidadela militar construída em basalto negro.",
       "tamanho": { "largura": 56, "altura": 42 },
+      "chao": { "cor": "#343A46", "tema": "Lajes de basalto negro e bronze" },
       "obstaculos": [],
       "tipo": "zona_combate",
-      "conexoes": [],
+      "conexoes": [
+        {
+          "borda": "sul",
+          "destino": "pico_das_tempestades",
+          "ponto_chegada": { "x": 28, "y": 2 }
+        },
+        {
+          "borda": "oeste",
+          "destino": "bastiao_celeste",
+          "ponto_chegada": { "x": 46, "y": 18 }
+        }
+      ],
       "monstros": ["Sentinela de Bronze", "Lanceiro do Trovão", "Golem de Tempestade", "Arconte do Trovão"],
       "areas_surgimento": [
         { "id": "surgimento_sentinela_de_bronze", "monstro_id": "sentinela_de_bronze", "x": 8, "y": 8, "largura": 4, "altura": 4 },
@@ -476,8 +561,11 @@
         { "id": "surgimento_golem_de_tempestade", "monstro_id": "golem_de_tempestade", "x": 42, "y": 20, "largura": 4, "altura": 4 },
         { "id": "surgimento_arconte_do_trovao", "monstro_id": "arconte_do_trovao", "x": 22, "y": 28, "largura": 4, "altura": 4 }
       ],
+      "ressonador": { "id": "ressonador_fortaleza_do_trovao", "x": 28, "y": 39 },
       "npcs": [],
-      "pontos_coleta": []
+      "pontos_coleta": [
+        { "id": "no_bronze_fortaleza", "x": 14, "y": 24 }
+      ]
     },
     {
       "id": "bastiao_celeste",
@@ -485,10 +573,34 @@
       "coordenada_global": { "x": 1, "y": 1 },
       "nivel_recomendado": 62,
       "descricao": "Fortaleza suspensa entre as nuvens, último baluarte da civilização.",
+      "tamanho": { "largura": 48, "altura": 36 },
+      "chao": { "cor": "#B8C6D9", "tema": "Mármore branco e dourado sobre as nuvens" },
+      "obstaculos": [],
       "tipo": "cidade",
-      "conexoes": [],
+      "conexoes": [
+        {
+          "borda": "sul",
+          "destino": "cidade_baixa_de_luminor",
+          "ponto_chegada": { "x": 24, "y": 2 }
+        },
+        {
+          "borda": "leste",
+          "destino": "fortaleza_do_trovao",
+          "ponto_chegada": { "x": 2, "y": 21 }
+        },
+        {
+          "borda": "norte",
+          "destino": "abismo_do_silencio",
+          "ponto_chegada": { "x": 30, "y": 42 }
+        }
+      ],
       "monstros": [],
-      "areas_surgimento": []
+      "areas_surgimento": [],
+      "ressonador": { "id": "ressonador_bastiao_celeste", "x": 24, "y": 33 },
+      "npcs": [
+        { "id": "orientacao_bastiao_celeste", "x": 24, "y": 18 }
+      ],
+      "pontos_coleta": []
     },
     {
       "id": "abismo_do_silencio",
@@ -497,9 +609,16 @@
       "nivel_recomendado": 70,
       "descricao": "Fenda cósmica onde a gravidade e o tempo colapsam.",
       "tamanho": { "largura": 60, "altura": 45 },
+      "chao": { "cor": "#171421", "tema": "Vácuo estelar e fragmentos prismáticos" },
       "obstaculos": [],
       "tipo": "zona_combate",
-      "conexoes": [],
+      "conexoes": [
+        {
+          "borda": "sul",
+          "destino": "bastiao_celeste",
+          "ponto_chegada": { "x": 24, "y": 2 }
+        }
+      ],
       "monstros": ["Eco do Vazio", "Devorador Prismático", "Ceifador do Vazio", "Hidra Prismática", "Orbe Silencioso", "Cavaleiro do Nada", "Serpente Astral", "Colosso do Silêncio", "Coração do Vazio"],
       "areas_surgimento": [
         { "id": "surgimento_eco_do_vazio", "monstro_id": "eco_do_vazio", "x": 4, "y": 6, "largura": 4, "altura": 4 },
@@ -512,8 +631,11 @@
         { "id": "surgimento_colosso_do_silencio", "monstro_id": "colosso_do_silencio", "x": 44, "y": 22, "largura": 4, "altura": 4 },
         { "id": "surgimento_coracao_do_vazio", "monstro_id": "coracao_do_vazio", "x": 26, "y": 34, "largura": 4, "altura": 4 }
       ],
+      "ressonador": { "id": "ressonador_abismo_do_silencio", "x": 30, "y": 41 },
       "npcs": [],
-      "pontos_coleta": []
+      "pontos_coleta": [
+        { "id": "no_vazio_abismo", "x": 50, "y": 34 }
+      ]
     }
   ]
 }

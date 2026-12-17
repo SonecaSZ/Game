@@ -1,15 +1,13 @@
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { MapSchema, Schema, type } from "@colyseus/schema";
 import { WebSocketTransport } from "@colyseus/ws-transport";
-import { Room, Server } from "colyseus";
+import { Server } from "colyseus";
 import express from "express";
+import { TILE_SIZE } from "./game-rules.js";
+import { WorldRoom } from "./world.js";
 
-const TILE_SIZE = 48;
-const CHAT_LIMIT = 160;
 const mapsData = JSON.parse(readFileSync(new URL("../../data/mapas.json", import.meta.url), "utf8"));
-const mapsById = new Map(mapsData.mapas.map((map) => [map.id, map]));
 const personagemData = JSON.parse(readFileSync(new URL("../../data/personagem.json", import.meta.url), "utf8"));
 const appearanceCatalog = personagemData.personagem.aparencia.catalogo;
 const initialMap = mapsData.mapas[0];
@@ -17,7 +15,9 @@ const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 const dataDirectory = new URL("../data/", import.meta.url);
 mkdirSync(dataDirectory, { recursive: true });
-const db = new DatabaseSync(new URL("jogo.sqlite", dataDirectory));
+const db = process.env.DATABASE_PATH === ":memory:"
+  ? new DatabaseSync(":memory:")
+  : new DatabaseSync(process.env.DATABASE_PATH || new URL("jogo.sqlite", dataDirectory));
 db.exec(`
   PRAGMA foreign_keys = ON;
   PRAGMA journal_mode = WAL;
@@ -170,128 +170,6 @@ function createCharacter(accountId, name, appearance) {
   }
 }
 
-class Player extends Schema {
-  constructor() {
-    super();
-    this.name = "";
-    this.appearance = "";
-    this.mapId = "";
-    this.x = 0;
-    this.y = 0;
-    this.flipX = false;
-  }
-}
-
-type("string")(Player.prototype, "name");
-type("string")(Player.prototype, "appearance");
-type("string")(Player.prototype, "mapId");
-type("number")(Player.prototype, "x");
-type("number")(Player.prototype, "y");
-type("boolean")(Player.prototype, "flipX");
-
-class WorldState extends Schema {
-  constructor() {
-    super();
-    this.players = new MapSchema();
-  }
-}
-
-type({ map: Player })(WorldState.prototype, "players");
-
-class WorldRoom extends Room {
-  onCreate() {
-    this.activeAccounts = new Map();
-    this.characterSessions = new Map();
-    this.setState(new WorldState());
-    this.clock.setInterval(() => {
-      for (const sessionId of this.characterSessions.keys()) this.saveCharacter(sessionId);
-    }, 5000);
-
-    this.onMessage("move", (client, data) => {
-      const player = this.state.players.get(client.sessionId);
-      const map = data && mapsById.get(data.mapId);
-      if (!player || !map || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
-
-      player.mapId = map.id;
-      player.x = Math.max(0, Math.min(map.tamanho.largura * TILE_SIZE, data.x));
-      player.y = Math.max(0, Math.min(map.tamanho.altura * TILE_SIZE, data.y));
-      player.flipX = Boolean(data.flipX);
-    });
-
-    this.onMessage("chat", (client, text) => {
-      const player = this.state.players.get(client.sessionId);
-      if (!player || typeof text !== "string") return;
-
-      const message = text.trim().slice(0, CHAT_LIMIT);
-      if (!message) return;
-      this.broadcast("chat", {
-        playerId: client.sessionId,
-        name: player.name,
-        text: message,
-      });
-    });
-  }
-
-  async onJoin(client, options) {
-    const account = getSessionAccount(options?.sessionToken);
-    if (!account) throw new Error("Sessão inválida ou expirada.");
-
-    const character = db.prepare("SELECT * FROM characters WHERE id = ?").get(options?.characterId);
-    if (!character || character.account_id !== account.id) throw new Error("Personagem inválido.");
-    if (this.activeAccounts.has(account.id)) throw new Error("Esta conta já está conectada.");
-
-    const map = mapsById.get(character.map_id) ?? initialMap;
-    const player = new Player();
-    player.name = character.name;
-    player.appearance = character.appearance_json;
-    player.mapId = map.id;
-    player.x = Math.max(0, Math.min(map.tamanho.largura * TILE_SIZE, character.x));
-    player.y = Math.max(0, Math.min(map.tamanho.altura * TILE_SIZE, character.y));
-
-    this.activeAccounts.set(account.id, client.sessionId);
-    this.characterSessions.set(client.sessionId, {
-      accountId: account.id,
-      characterId: character.id,
-      lastSafeMapId: character.last_safe_map_id,
-      lastCommonMapId: character.last_common_map_id,
-    });
-    this.state.players.set(client.sessionId, player);
-  }
-
-  saveCharacter(sessionId, disconnectedAt = null) {
-    const session = this.characterSessions.get(sessionId);
-    const player = this.state.players.get(sessionId);
-    if (!session || !player) return;
-
-    const map = mapsById.get(player.mapId);
-    if (map?.tipo === "cidade") session.lastSafeMapId = map.id;
-    if (map?.tipo === "zona_combate") session.lastCommonMapId = map.id;
-    db.prepare(`
-      UPDATE characters SET map_id = ?, last_safe_map_id = ?, last_common_map_id = ?,
-        x = ?, y = ?, disconnected_at = ?, updated_at = ? WHERE id = ?
-    `).run(
-      player.mapId,
-      session.lastSafeMapId,
-      session.lastCommonMapId,
-      player.x,
-      player.y,
-      disconnectedAt,
-      Date.now(),
-      session.characterId,
-    );
-  }
-
-  onLeave(client) {
-    this.saveCharacter(client.sessionId, Date.now());
-    const session = this.characterSessions.get(client.sessionId);
-    if (session && this.activeAccounts.get(session.accountId) === client.sessionId) {
-      this.activeAccounts.delete(session.accountId);
-    }
-    this.characterSessions.delete(client.sessionId);
-    this.state.players.delete(client.sessionId);
-  }
-}
-
 const port = Number(process.env.PORT || 2567);
 
 const transport = new WebSocketTransport();
@@ -380,6 +258,6 @@ app.post("/api/characters", requireAuth, (request, response) => {
 });
 
 const gameServer = new Server({ transport });
-gameServer.define("mundo", WorldRoom);
+gameServer.define("mundo", WorldRoom, { db, getSessionAccount });
 await gameServer.listen(port);
 console.log(`Servidor Colyseus rodando em ws://localhost:${port}`);

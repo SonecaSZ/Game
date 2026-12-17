@@ -2,18 +2,19 @@ import Phaser from "phaser";
 import { Client } from "@colyseus/sdk";
 import mapasData from "../../data/mapas.json";
 import personagemData from "../../data/personagem.json";
+import { createHud } from "./hud.js";
 import "./style.css";
 
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 640;
-const TILE_SIZE = 48;
+const TILE = 32;
 const PLAYER_SPEED = 190;
 const PORTAL_SIZE = 32;
 const TRAINING_POSITION = { x: 640, y: 560 };
 const maps = mapasData.mapas;
 const mapsById = new Map(maps.map((map) => [map.id, map]));
 let currentMapId = maps[0].id;
-const playerLevel = 1;
+let playerLevel = 1;
 const hintElement = document.querySelector("#interaction-hint");
 const mapNameElement = document.querySelector("#map-name");
 const mapTypeElement = document.querySelector("#map-type");
@@ -45,6 +46,11 @@ let phaserGame = null;
 let room = null;
 let worldScene = null;
 let shouldApplyServerSpawn = false;
+let ownPlayerState = null;
+const worldDrops = new Map();
+const hud = createHud((type, data) => {
+  if (room) room.send(type, data);
+});
 
 function drawTree(graphics, x, y, scale = 1) {
   graphics.fillStyle(0x17362d, 0.25);
@@ -112,6 +118,37 @@ function createPlayerTexture(scene) {
   graphics.destroy();
 }
 
+function createGameplayTexture(scene, key, kind) {
+  if (scene.textures.exists(key)) return;
+  const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+  if (kind === "drop") {
+    graphics.fillStyle(0xf2d16b, 1);
+    graphics.fillTriangle(12, 0, 24, 12, 12, 24);
+    graphics.fillTriangle(12, 0, 0, 12, 12, 24);
+    graphics.generateTexture(key, 24, 24);
+  } else if (kind === "training") {
+    graphics.fillStyle(0x92f5dc, 0.35);
+    graphics.fillCircle(20, 20, 19);
+    graphics.fillStyle(0x92f5dc, 0.9);
+    graphics.fillTriangle(20, 1, 36, 20, 20, 39);
+    graphics.fillTriangle(20, 1, 4, 20, 20, 39);
+    graphics.generateTexture(key, 40, 40);
+  } else {
+    graphics.fillStyle(0x0a1a18, 0.35);
+    graphics.fillEllipse(18, 33, 32, 8);
+    graphics.fillStyle(0x9b635c, 1);
+    graphics.fillCircle(18, 17, 15);
+    graphics.fillStyle(0xd9b26f, 1);
+    graphics.fillTriangle(6, 9, 10, 0, 14, 8);
+    graphics.fillTriangle(22, 8, 27, 0, 30, 10);
+    graphics.fillStyle(0xf3e6c8, 1);
+    graphics.fillCircle(12, 15, 2);
+    graphics.fillCircle(24, 15, 2);
+    graphics.generateTexture(key, 36, 36);
+  }
+  graphics.destroy();
+}
+
 function getAppearanceTint(serialized) {
   const tints = {
     turquesa: 0xb0f4df,
@@ -131,15 +168,29 @@ class WorldScene extends Phaser.Scene {
     super("WorldScene");
   }
 
+  init({ mapId = currentMapId } = {}) {
+    this.mapData = mapsById.get(mapId);
+    if (!this.mapData) throw new Error(`Mapa desconhecido: ${mapId}`);
+  }
+
+  preload() {
+    const key = `mapa-fundo-${this.mapData.id}`;
+    if (!this.textures.exists(key)) {
+      this.load.image(key, `/assets/mapas/${this.mapData.id}.png`);
+    }
+  }
+
   create({ mapId = currentMapId, spawn = null } = {}) {
     this.mapData = mapsById.get(mapId);
     if (!this.mapData) throw new Error(`Mapa desconhecido: ${mapId}`);
 
     currentMapId = this.mapData.id;
     worldScene = this;
-    this.worldWidth = this.mapData.tamanho.largura * TILE_SIZE;
-    this.worldHeight = this.mapData.tamanho.altura * TILE_SIZE;
+    this.worldWidth = this.mapData.tamanho.largura * TILE;
+    this.worldHeight = this.mapData.tamanho.altura * TILE;
     this.remotePlayers = new Map();
+    this.monsters = new Map();
+    this.dropObjects = new Map();
     this.lastMovementAt = 0;
     this.transitioning = false;
     this.portalEnabledAt = this.time.now + 250;
@@ -158,8 +209,8 @@ class WorldScene extends Phaser.Scene {
       y: this.mapData.tamanho.altura / 2 - 0.5,
     };
     this.player = this.physics.add.sprite(
-      (start.x + 0.5) * TILE_SIZE,
-      (start.y + 0.5) * TILE_SIZE,
+      (start.x + 0.5) * TILE,
+      (start.y + 0.5) * TILE,
       "ressonante-player",
     );
     this.player.setCollideWorldBounds(true);
@@ -180,6 +231,8 @@ class WorldScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(21);
     this.syncRemotePlayers(room?.state?.players);
+    this.syncMonsters(room?.state?.monsters);
+    this.syncDrops();
 
     this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
@@ -213,6 +266,12 @@ class WorldScene extends Phaser.Scene {
   }
 
   drawTerrain() {
+    const backgroundKey = `mapa-fundo-${this.mapData.id}`;
+    if (this.textures.exists(backgroundKey)) {
+      this.add.image(0, 0, backgroundKey).setOrigin(0).setDepth(0);
+      return;
+    }
+
     const ground = this.add.graphics().setDepth(0);
     const base = Phaser.Display.Color.HexStringToColor(this.mapData.chao.cor);
 
@@ -225,7 +284,7 @@ class WorldScene extends Phaser.Scene {
           Phaser.Math.Clamp(base.blue + shade, 0, 255),
         );
         ground.fillStyle(color);
-        ground.fillRect(tileX * TILE_SIZE, tileY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        ground.fillRect(tileX * TILE, tileY * TILE, TILE, TILE);
       }
     }
 
@@ -239,13 +298,13 @@ class WorldScene extends Phaser.Scene {
     ground.fillStyle(pathColor, 0.32);
     for (const connection of this.mapData.conexoes) {
       if (connection.borda === "norte") {
-        ground.fillRect(centerX - TILE_SIZE * 2.5, 0, TILE_SIZE * 5, centerY);
+        ground.fillRect(centerX - TILE * 2.5, 0, TILE * 5, centerY);
       } else if (connection.borda === "sul") {
-        ground.fillRect(centerX - TILE_SIZE * 2.5, centerY, TILE_SIZE * 5, centerY);
+        ground.fillRect(centerX - TILE * 2.5, centerY, TILE * 5, centerY);
       } else if (connection.borda === "oeste") {
-        ground.fillRect(0, centerY - TILE_SIZE * 2.5, centerX, TILE_SIZE * 5);
+        ground.fillRect(0, centerY - TILE * 2.5, centerX, TILE * 5);
       } else if (connection.borda === "leste") {
-        ground.fillRect(centerX, centerY - TILE_SIZE * 2.5, centerX, TILE_SIZE * 5);
+        ground.fillRect(centerX, centerY - TILE * 2.5, centerX, TILE * 5);
       }
     }
   }
@@ -254,10 +313,10 @@ class WorldScene extends Phaser.Scene {
     const scenery = this.add.graphics().setDepth(2);
 
     for (const obstacle of this.mapData.obstaculos) {
-      const x = obstacle.x * TILE_SIZE;
-      const y = obstacle.y * TILE_SIZE;
-      const width = obstacle.largura * TILE_SIZE;
-      const height = obstacle.altura * TILE_SIZE;
+      const x = obstacle.x * TILE;
+      const y = obstacle.y * TILE;
+      const width = obstacle.largura * TILE;
+      const height = obstacle.altura * TILE;
 
       if (obstacle.tipo === "arvore") {
         drawTree(scenery, x + width / 2, y + height - 8, Math.max(width, height) / 48);
@@ -301,8 +360,8 @@ class WorldScene extends Phaser.Scene {
 
     for (const connection of this.mapData.conexoes) {
       const horizontal = connection.borda === "norte" || connection.borda === "sul";
-      const width = horizontal ? TILE_SIZE * 5 : PORTAL_SIZE;
-      const height = horizontal ? PORTAL_SIZE : TILE_SIZE * 5;
+      const width = horizontal ? TILE * 5 : PORTAL_SIZE;
+      const height = horizontal ? PORTAL_SIZE : TILE * 5;
       const x = connection.borda === "leste"
         ? this.worldWidth - PORTAL_SIZE
         : horizontal ? centerX - width / 2 : 0;
@@ -365,7 +424,7 @@ class WorldScene extends Phaser.Scene {
     if (state.mapId !== this.mapData.id) {
       this.scene.restart({
         mapId: state.mapId,
-        spawn: { x: state.x / TILE_SIZE - 0.5, y: state.y / TILE_SIZE - 0.5 },
+        spawn: { x: state.x / TILE - 0.5, y: state.y / TILE - 0.5 },
       });
       return;
     }
@@ -427,6 +486,128 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  syncMonsters(monsters) {
+    if (!this.monsters) return;
+    const visible = new Set();
+    if (monsters && room) {
+      monsters.forEach((state, id) => {
+        if (state.mapId !== this.mapData.id || !state.alive) return;
+        visible.add(id);
+        let monster = this.monsters.get(id);
+        if (!monster) {
+          const training = state.speciesId === "eco_de_treino";
+          const texture = training ? "training-placeholder" : "monster-placeholder";
+          createGameplayTexture(this, texture, training ? "training" : "monster");
+          const sprite = this.add.sprite(state.x, state.y, texture).setDepth(15);
+          if (state.rank === "chefe") sprite.setScale(1.65);
+          const tint = Phaser.Display.Color.HSLToColor(((state.level * 37) % 360) / 360, 0.45, 0.72).color;
+          if (!training) sprite.setTint(tint);
+          const label = this.add.text(state.x, state.y - 34, `${state.name} · Nv. ${state.level}`, {
+            color: "#f1e8ff",
+            backgroundColor: "#241e35cc",
+            fontFamily: "Segoe UI, sans-serif",
+            fontSize: "9px",
+            padding: { x: 4, y: 2 },
+          }).setOrigin(0.5).setDepth(21);
+          const hpBackground = this.add.rectangle(state.x, state.y - 23, 42, 4, 0x14201d).setDepth(21);
+          const hpFill = this.add.rectangle(state.x - 21, state.y - 23, 42, 4, 0x72c68a).setOrigin(0, 0.5).setDepth(22);
+          sprite.setInteractive({ useHandCursor: true });
+          sprite.on("pointerdown", (pointer) => {
+            pointer.event?.stopPropagation();
+            room?.send("target", { targetId: id });
+            hud.setTarget(`${state.name} · Nv. ${state.level}`);
+          });
+          monster = { sprite, label, hpBackground, hpFill, targetX: state.x, targetY: state.y, state };
+          this.monsters.set(id, monster);
+        }
+        monster.state = state;
+        monster.targetX = state.x;
+        monster.targetY = state.y;
+        monster.hpFill.width = 42 * Math.max(0, state.health / state.maxHealth);
+        monster.label.setColor(ownPlayerState?.targetId === id ? "#ffe49a" : "#f1e8ff");
+      });
+    }
+    for (const [id, monster] of this.monsters) {
+      if (visible.has(id)) continue;
+      monster.sprite.destroy();
+      monster.label.destroy();
+      monster.hpBackground.destroy();
+      monster.hpFill.destroy();
+      this.monsters.delete(id);
+    }
+  }
+
+  updateMonsters() {
+    for (const monster of this.monsters.values()) {
+      monster.sprite.x = Phaser.Math.Linear(monster.sprite.x, monster.targetX, 0.25);
+      monster.sprite.y = Phaser.Math.Linear(monster.sprite.y, monster.targetY, 0.25);
+      monster.label.setPosition(monster.sprite.x, monster.sprite.y - 34);
+      monster.hpBackground.setPosition(monster.sprite.x, monster.sprite.y - 23);
+      monster.hpFill.setPosition(monster.sprite.x - 21, monster.sprite.y - 23);
+    }
+  }
+
+  syncDrops() {
+    if (!this.dropObjects) return;
+    const visible = new Set();
+    for (const [id, drop] of worldDrops) {
+      if (drop.mapId !== this.mapData.id) continue;
+      visible.add(id);
+      if (this.dropObjects.has(id)) continue;
+      createGameplayTexture(this, "drop-placeholder", "drop");
+      const sprite = this.add.sprite(drop.x, drop.y, "drop-placeholder").setDepth(14).setInteractive({ useHandCursor: true });
+      const label = this.add.text(drop.x, drop.y - 18, drop.item.name, {
+        color: "#fff0b5",
+        backgroundColor: "#302818cc",
+        fontFamily: "Segoe UI, sans-serif",
+        fontSize: "8px",
+        padding: { x: 3, y: 2 },
+      }).setOrigin(0.5).setDepth(21);
+      sprite.on("pointerdown", (pointer) => {
+        pointer.event.stopPropagation();
+        room?.send("collect", { dropId: id });
+      });
+      this.dropObjects.set(id, { sprite, label });
+    }
+    for (const [id, drop] of this.dropObjects) {
+      if (visible.has(id)) continue;
+      drop.sprite.destroy();
+      drop.label.destroy();
+      this.dropObjects.delete(id);
+    }
+  }
+
+  showCombat(event) {
+    if (event.mapId !== this.mapData.id) return;
+    let x = this.player.x;
+    let y = this.player.y;
+    if (this.monsters.has(event.targetId)) {
+      const target = this.monsters.get(event.targetId);
+      x = target.sprite.x;
+      y = target.sprite.y;
+    } else if (this.remotePlayers.has(event.targetId)) {
+      const target = this.remotePlayers.get(event.targetId);
+      x = target.sprite.x;
+      y = target.sprite.y;
+    }
+    const text = event.training ? "+10 XP" : !event.hit ? "Erro" : `${event.critical ? "Crítico " : ""}-${event.damage}`;
+    const damageText = this.add.text(x, y - 30, text, {
+      color: event.critical ? "#ffe07d" : event.training ? "#8ff3d7" : "#ffffff",
+      fontFamily: "Segoe UI, sans-serif",
+      fontSize: "13px",
+      fontStyle: "bold",
+      stroke: "#14201d",
+      strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(30);
+    this.tweens.add({
+      targets: damageText,
+      y: y - 62,
+      alpha: 0,
+      duration: 850,
+      onComplete: () => damageText.destroy(),
+    });
+  }
+
   sendMovement(time) {
     if (!room || shouldApplyServerSpawn || time - this.lastMovementAt < 100) return;
 
@@ -458,10 +639,11 @@ class WorldScene extends Phaser.Scene {
     this.transitioning = true;
     this.player.setVelocity(0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.restart({
-        mapId: connection.destino,
-        spawn: connection.ponto_chegada,
-      });
+      if (room) room.send("travel", { destination: connection.destino });
+      else {
+        this.transitioning = false;
+        this.cameras.main.resetFX();
+      }
     });
     this.cameras.main.fadeOut(180, 0, 0, 0);
   }
@@ -483,13 +665,6 @@ class WorldScene extends Phaser.Scene {
         4,
       );
     }
-
-    const echo = this.add.graphics().setDepth(5);
-    echo.fillStyle(0x92f5dc, 0.3);
-    echo.fillTriangle(640, 520, 658, 550, 640, 584);
-    echo.fillTriangle(640, 520, 622, 550, 640, 584);
-    echo.lineStyle(2, 0xc4ffec, 0.8);
-    echo.strokeTriangle(640, 520, 658, 550, 640, 584);
 
     this.add
       .text(640, 453, "CÍRCULO DE RESSONÂNCIA", {
@@ -526,6 +701,11 @@ class WorldScene extends Phaser.Scene {
   update(time) {
     if (!this.player || !this.keys) return;
     this.updateRemotePlayers();
+    this.updateMonsters();
+    if (!room) {
+      this.player.setVelocity(0, 0);
+      return;
+    }
     if (this.transitioning) {
       this.player.setVelocity(0, 0);
       return;
@@ -565,17 +745,18 @@ class WorldScene extends Phaser.Scene {
     const isNearTraining = this.hasTraining && distance < 115;
 
     if (isNearTraining && Phaser.Input.Keyboard.JustDown(this.keys.E)) {
-      this.messageUntil = time + 5000;
+      if (playerLevel < 5 && room) {
+        room.send("target", { targetId: "eco_de_treino" });
+        room.send("toggleAutoAttack", { enabled: true });
+        hud.message("Treino automático ativado.");
+      }
     }
 
     let hint = "Toque em uma faixa de portal nas bordas para viajar.";
     if (this.hasTraining && !isNearTraining) {
-      hint = "Encontre o Círculo de Ressonância ou atravesse um portal.";
+      hint = playerLevel < 5 ? "Encontre o Círculo de Ressonância ou atravesse um portal." : "Atravesse um portal para iniciar uma caçada.";
     }
-    if (isNearTraining) hint = "Pressione E para conhecer o Círculo de Ressonância.";
-    if (time < this.messageUntil) {
-      hint = "O treino até o nível 5 será conectado ao combate em uma próxima etapa.";
-    }
+    if (isNearTraining) hint = playerLevel < 5 ? "Pressione E para treinar até o nível 5." : "Treino concluído. Siga para o Bosque dos Sussurros.";
 
     if (hint !== this.currentHint) {
       this.currentHint = hint;
@@ -588,7 +769,7 @@ function updatePlayerCount(count = 0) {
   const online = Boolean(room);
   connectionStatusElement.textContent = online
     ? `Online · ${count} ${count === 1 ? "jogador" : "jogadores"}`
-    : "Modo offline";
+    : "Servidor desconectado";
   connectionStatusElement.parentElement.classList.toggle("online", online);
   gameElement.dataset.players = online ? String(count) : "0";
 }
@@ -607,6 +788,31 @@ function addChatMessage(name, text, own = false) {
   chatMessagesElement.scrollTop = chatMessagesElement.scrollHeight;
 }
 
+function applyServerMapChange({ mapId, x, y }) {
+  currentMapId = mapId;
+  if (!worldScene) return;
+  if (worldScene.mapData.id === mapId) {
+    worldScene.player.setPosition(x, y);
+    worldScene.transitioning = false;
+    worldScene.cameras.main.resetFX();
+    worldScene.cameras.main.fadeIn(180, 0, 0, 0);
+    return;
+  }
+  worldScene.scene.restart({
+    mapId,
+    spawn: { x: x / TILE - 0.5, y: y / TILE - 0.5 },
+  });
+}
+
+function rejectTransition(message) {
+  hud.message(message);
+  if (worldScene) {
+    worldScene.transitioning = false;
+    worldScene.cameras.main.resetFX();
+    worldScene.cameras.main.fadeIn(180, 0, 0, 0);
+  }
+}
+
 async function connectMultiplayer(character) {
   connectionStatusElement.textContent = "Conectando...";
   shouldApplyServerSpawn = true;
@@ -619,28 +825,60 @@ async function connectMultiplayer(character) {
 
     let announced = false;
     joinedRoom.onStateChange((state) => {
+      ownPlayerState = state.players.get(joinedRoom.sessionId) ?? null;
+      if (ownPlayerState) {
+        playerLevel = ownPlayerState.level;
+        hud.updatePlayer(ownPlayerState);
+        const target = ownPlayerState.targetId ? state.monsters.get(ownPlayerState.targetId) : null;
+        hud.setTarget(target ? `${target.name} · Nv. ${target.level}` : "Sem alvo");
+      }
       worldScene?.syncRemotePlayers(state.players);
+      worldScene?.syncMonsters(state.monsters);
+      worldScene?.updateHud();
       updatePlayerCount(state.players.size);
-      const ownPlayer = state.players.get(joinedRoom.sessionId);
-      if (!announced && ownPlayer) {
+      if (!announced && ownPlayerState) {
         announced = true;
-        addChatMessage("Sistema", `Conectado como ${ownPlayer.name}.`);
+        addChatMessage("Sistema", `Conectado como ${ownPlayerState.name}.`);
       }
     });
     joinedRoom.onMessage("chat", (message) => {
       addChatMessage(message.name, message.text, message.playerId === joinedRoom.sessionId);
     });
+    joinedRoom.onMessage("mapChange", applyServerMapChange);
+    joinedRoom.onMessage("positionCorrection", ({ x, y, mapId }) => {
+      if (worldScene?.mapData.id === mapId) worldScene.player.setPosition(x, y);
+    });
+    joinedRoom.onMessage("combat", (event) => worldScene?.showCombat(event));
+    joinedRoom.onMessage("xp", ({ amount, levels }) => {
+      hud.message(`+${amount} XP${levels ? ` · ${levels} nível(is) alcançado(s)` : ""}`);
+    });
+    joinedRoom.onMessage("inventory", (inventory) => hud.setInventory(inventory));
+    joinedRoom.onMessage("dropSpawn", (drop) => {
+      worldDrops.set(drop.id, drop);
+      worldScene?.syncDrops();
+    });
+    joinedRoom.onMessage("dropRemove", ({ dropId }) => {
+      worldDrops.delete(dropId);
+      worldScene?.syncDrops();
+    });
+    joinedRoom.onMessage("loot", ({ item, quantity }) => {
+      hud.message(`Coletado: ${item.name} × ${quantity}`);
+    });
+    joinedRoom.onMessage("restReport", (report) => hud.showRest(report));
+    joinedRoom.onMessage("playerDeath", () => hud.message("Você foi derrotado. Retorno ao mapa seguro em 10 segundos."));
+    joinedRoom.onMessage("actionError", ({ message }) => rejectTransition(message));
     joinedRoom.onLeave(() => {
       room = null;
       updatePlayerCount();
       worldScene?.syncRemotePlayers(new Map());
-      addChatMessage("Sistema", "Conexão encerrada; o jogo continua offline.");
+      addChatMessage("Sistema", "Conexão encerrada. Reabrir o personagem para reconectar.");
+      hud.message("Servidor desconectado. O progresso confirmado foi salvo.");
     });
 
     connectionStatusElement.textContent = "Online · sincronizando...";
   } catch (error) {
     updatePlayerCount();
-    addChatMessage("Sistema", "Servidor indisponível; o jogo continua offline.");
+    addChatMessage("Sistema", "Servidor indisponível. Tente entrar novamente em instantes.");
     console.warn("Falha ao conectar no servidor Colyseus:", error.message);
     throw error;
   }

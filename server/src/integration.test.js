@@ -1,0 +1,203 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { Client } from "@colyseus/sdk";
+
+const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+async function waitFor(predicate, message, timeout = 8000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const value = predicate();
+    if (value) return value;
+    await delay(40);
+  }
+  throw new Error(`Tempo esgotado: ${message}`);
+}
+
+async function api(base, route, { method = "GET", token = null, body = null } = {}) {
+  const response = await fetch(`${base}${route}`, {
+    method,
+    headers: {
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json();
+  assert.ok(response.ok, `${route}: ${data.error ?? response.status}`);
+  return data;
+}
+
+async function createAccount(base, username, characterName) {
+  const registration = await api(base, "/api/register", {
+    method: "POST",
+    body: { username, password: "senha-segura" },
+  });
+  const created = await api(base, "/api/characters", {
+    method: "POST",
+    token: registration.token,
+    body: { name: characterName, appearance: {} },
+  });
+  return { token: registration.token, character: created.character };
+}
+
+function ownPlayer(room) {
+  return room.state?.players?.get(room.sessionId);
+}
+
+test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }, async () => {
+  const port = 27000 + Math.floor(Math.random() * 1000);
+  const base = `http://127.0.0.1:${port}`;
+  const testDirectory = path.resolve("data", `.integration-${process.pid}-${Date.now()}`);
+  mkdirSync(testDirectory, { recursive: true });
+  const databasePath = path.join(testDirectory, "jogo.sqlite");
+  const server = spawn(process.execPath, ["src/index.js"], {
+    cwd: path.resolve("."),
+    env: { ...process.env, PORT: String(port), DATABASE_PATH: databasePath },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let serverErrors = "";
+  server.stdout.on("data", (chunk) => { serverErrors += chunk.toString(); });
+  server.stderr.on("data", (chunk) => { serverErrors += chunk.toString(); });
+  const rooms = [];
+  let database;
+  try {
+    await waitFor(() => server.exitCode !== null ? false : true, "processo iniciado");
+    await waitFor(() => serverErrors.includes("Servidor Colyseus rodando"), "servidor ouvindo");
+    assert.equal(server.exitCode, null, serverErrors);
+
+    const trainingAccount = await createAccount(base, `treino${Date.now()}`.slice(0, 16), "Treinador Teste");
+    const trainingClient = new Client(`ws://127.0.0.1:${port}`);
+    const trainingRoom = await trainingClient.joinOrCreate("mundo", {
+      sessionToken: trainingAccount.token,
+      characterId: trainingAccount.character.id,
+    });
+    rooms.push(trainingRoom);
+    for (const type of ["inventory", "xp", "combat"]) trainingRoom.onMessage(type, () => {});
+    await waitFor(() => ownPlayer(trainingRoom), "estado inicial do treinador");
+    assert.equal(ownPlayer(trainingRoom).level, 1);
+    await delay(300);
+    trainingRoom.send("move", { mapId: "vilarejo_raiz_serena", x: 640, y: 528, flipX: false });
+    await waitFor(() => ownPlayer(trainingRoom).y === 528, "movimento até o treino");
+    trainingRoom.send("target", { targetId: "eco_de_treino" });
+    trainingRoom.send("toggleAutoAttack", { enabled: true });
+    await waitFor(() => ownPlayer(trainingRoom).experienceTotal >= 10, "XP do Eco de Treino");
+    trainingRoom.send("toggleAutoAttack", { enabled: false });
+    assert.equal(ownPlayer(trainingRoom).mapId, "vilarejo_raiz_serena");
+
+    const combatAccount = await createAccount(base, `combate${Date.now()}`.slice(0, 16), "Combatente Teste");
+    database = new DatabaseSync(databasePath);
+    database.exec("PRAGMA busy_timeout = 5000");
+    database.prepare(`
+      UPDATE characters SET level = 5, experience_total = 2000,
+        attributes_json = ?, health = 500, energy = 200,
+        map_id = 'bosque_dos_sussurros', last_common_map_id = 'bosque_dos_sussurros', x = 112, y = 784
+      WHERE id = ?
+    `).run(JSON.stringify({ forca: 100, agilidade: 5, intelecto: 5, vitalidade: 100 }), combatAccount.character.id);
+    database.prepare(`
+      INSERT INTO inventory_items(instance_id, character_id, item_id, item_type, name, quantity,
+        item_level, rarity, slot, bonuses_json, equipped_slot, created_at, updated_at)
+      VALUES ('item-integracao', ?, 'lamina_ressonante', 'equipment', 'Lâmina Ressonante', 1,
+        5, 'comum', 'arma', '{"ataque_fisico":100,"ataque_arcano":100}', NULL, 1, 1)
+    `).run(combatAccount.character.id);
+
+    const combatClient = new Client(`ws://127.0.0.1:${port}`);
+    const combatRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(combatRoom);
+    const inventories = [];
+    const restReports = [];
+    combatRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    combatRoom.onMessage("restReport", (report) => restReports.push(report));
+    for (const type of ["combat", "xp", "dropSpawn", "actionError", "positionCorrection", "mapChange"]) combatRoom.onMessage(type, () => {});
+    await waitFor(() => ownPlayer(combatRoom), "estado inicial do combatente");
+    assert.equal(ownPlayer(combatRoom).x, 112);
+    assert.equal(ownPlayer(combatRoom).y, 784);
+    await waitFor(() => trainingRoom.state.players.get(combatRoom.sessionId)?.mapId === "bosque_dos_sussurros", "segundo cliente visível no multiplayer");
+    const attackBefore = ownPlayer(combatRoom).attackPhysical;
+    combatRoom.send("equip", { instanceId: "item-integracao" });
+    await waitFor(() => ownPlayer(combatRoom).attackPhysical > attackBefore, "bônus do equipamento");
+    assert.ok(inventories.at(-1).items.find((item) => item.instanceId === "item-integracao").equippedSlot);
+
+    combatRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
+    combatRoom.send("toggleAutoAttack", { enabled: true });
+    await waitFor(() => ownPlayer(combatRoom).experienceTotal > 2000, "XP de monstro comum");
+    assert.equal(combatRoom.state.monsters.get("surgimento_raposa_de_bruma_1").alive, false);
+    combatRoom.send("travel", { destination: "clareira_ancestral" });
+    await delay(200);
+    assert.equal(ownPlayer(combatRoom).mapId, "bosque_dos_sussurros");
+    await delay(600);
+    combatRoom.send("move", { mapId: "bosque_dos_sussurros", x: 32, y: 672, flipX: false });
+    await waitFor(() => ownPlayer(combatRoom).x === 32 && ownPlayer(combatRoom).y === 672, "movimento até o portal");
+    combatRoom.send("travel", { destination: "vilarejo_raiz_serena" });
+    await waitFor(() => ownPlayer(combatRoom).mapId === "vilarejo_raiz_serena", "viagem validada pelo servidor");
+
+    await combatRoom.leave();
+    rooms.splice(rooms.indexOf(combatRoom), 1);
+    database.prepare("UPDATE characters SET disconnected_at = ?, activity_reference_json = ? WHERE id = ?").run(
+      Date.now() - 3600_000,
+      JSON.stringify({ activity: "combat", mapId: "bosque_dos_sussurros", recentKills: [], recentTraining: [], windowSeconds: 0 }),
+      combatAccount.character.id,
+    );
+    const experienceBeforeRest = database.prepare("SELECT experience_total FROM characters WHERE id = ?").get(combatAccount.character.id).experience_total;
+    const restedRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(restedRoom);
+    restedRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    restedRoom.onMessage("restReport", (report) => restReports.push(report));
+    await waitFor(() => restReports.length > 0, "relatório do Descanso");
+    await waitFor(() => ownPlayer(restedRoom)?.experienceTotal > experienceBeforeRest, "XP offline aplicado");
+    const experienceAfterRest = ownPlayer(restedRoom).experienceTotal;
+    restedRoom.send("ackRest", {});
+    await waitFor(() => !database.prepare("SELECT rest_report_json FROM characters WHERE id = ?").get(combatAccount.character.id).rest_report_json, "relatório confirmado");
+    assert.ok(ownPlayer(restedRoom).level > 5);
+    assert.ok(experienceAfterRest > experienceBeforeRest);
+    await restedRoom.leave();
+    rooms.splice(rooms.indexOf(restedRoom), 1);
+
+    database.prepare(`
+      UPDATE characters SET level = 62, experience_total = ?, attributes_json = ?, health = 5000,
+        map_id = 'fortaleza_do_trovao', last_common_map_id = 'fortaleza_do_trovao', x = 752, y = 912
+      WHERE id = ?
+    `).run(
+      Math.floor(50 * 62 * (62 ** 2 - 1) / 3),
+      JSON.stringify({ forca: 11000, agilidade: 5, intelecto: 5, vitalidade: 100 }),
+      combatAccount.character.id,
+    );
+    const bossRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(bossRoom);
+    bossRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    for (const type of ["combat", "xp", "dropSpawn", "dropRemove", "loot", "actionError", "positionCorrection", "mapChange"]) bossRoom.onMessage(type, () => {});
+    await waitFor(() => ownPlayer(bossRoom), "estado antes do chefe");
+    bossRoom.send("toggleAutoCollect", { enabled: true });
+    bossRoom.send("target", { targetId: "surgimento_arconte_do_trovao_1" });
+    bossRoom.send("toggleAutoAttack", { enabled: true });
+    await waitFor(() => inventories.at(-1)?.items.some((item) => item.itemId === "nucleo_do_trovao"), "coleta automática dos drops garantidos");
+    await waitFor(() => bossRoom.state.monsters.get("surgimento_arconte_do_trovao_1").alive === false, "morte do chefe sincronizada");
+    assert.ok(database.prepare("SELECT boss_id FROM boss_defeats WHERE character_id = ? AND boss_id = 'arconte_do_trovao'").get(combatAccount.character.id));
+    await trainingRoom.leave();
+    rooms.splice(rooms.indexOf(trainingRoom), 1);
+    await bossRoom.leave();
+    rooms.splice(rooms.indexOf(bossRoom), 1);
+  } finally {
+    for (const room of rooms) {
+      try { await room.leave(); } catch { /* já desconectado */ }
+    }
+    if (database) database.close();
+    server.kill();
+    await delay(150);
+    if (server.exitCode === null) server.kill("SIGKILL");
+    rmSync(testDirectory, { recursive: true, force: true });
+    assert.equal(serverErrors.includes("Uncaught"), false, serverErrors);
+  }
+});

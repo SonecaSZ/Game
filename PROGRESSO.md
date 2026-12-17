@@ -1,29 +1,14 @@
 # Progresso do Design — Ecos de Aethelgard
 
-**Última atualização:** 16/12/2026
-**Etapa atual:** etapas 2–4 do `PLANO.md` concluídas; próxima implementação na etapa 5, monstros, combate, EXP e níveis.
+**Última atualização:** 17/12/2026
+**Etapa atual:** corte jogável das etapas 5–7 concluído; próxima implementação na etapa 8, skills e atributos.
 
 ## Concluído
-
-### Ferramenta local de arte
-
-- Criados gerador Node, presets SDXL sem LoRA, finalizador com moda/vizinho mais próximo, chroma key, paleta de 32 cores, registro e guia de uso.
-- Sintaxe e processamento em memória validados; Pillow 13 instalado apenas em `scripts/arte/.venv`.
-- Testes de `pocao_de_vida` e `raposa_de_bruma` não produziram arquivos: o Forge em 127.0.0.1:7860 responde, mas `/sdapi/v1/sd-models` retorna 404 porque `--api` não está ativo.
-- Suposição: enquanto `docs/13-design-e-interface.md` não existir, fundos finais usam 1024×576 e elementos de UI, 256×256.
-
-### Mapas — Etapa 2 do PLANO.md
-
-- Criados `docs/04-mapas.md` e `data/mapas.json` com os seis primeiros mapas planejados, conteúdo e conexões recíprocas.
-- Cliente carrega todos os mapas do JSON e gera chãos, 59 obstáculos, colisões e portais sem sprites.
-- Viagens usam fade, chegadas fora dos portais, HUD com mapa atual e aviso de nível sem bloquear a entrada.
-- JSON e build validados; os 10 portais foram testados no navegador nas duas direções.
-- Suposição: tamanhos, cores, bordas, chegadas e funções de NPCs são placeholders da etapa 2; conexões externas aguardam os demais mapas.
 
 ### Multiplayer e chat — Etapa 3 do PLANO.md
 
 - Sala `mundo` no Colyseus sincroniza nome, mapa, posição e direção dos jogadores.
-- Cliente renderiza jogadores remotos somente no mesmo mapa e mantém o modo local quando o servidor está offline.
+- Cliente renderiza jogadores remotos somente no mesmo mapa e bloqueia o movimento quando o servidor está desconectado.
 - Chat global bidirecional limitado a 160 caracteres, sem persistência.
 - Build e servidor validados; duas abas se viram, trocaram mensagens e sincronizaram portais de ida e volta.
 - Suposição: nomes temporários `Ressonante N` e chat global volátil serão substituídos pela identidade e persistência das etapas seguintes.
@@ -35,6 +20,16 @@
 - Sala usa o personagem autenticado, permite uma sessão ativa por conta e salva mapa/posição a cada 5 segundos e na saída.
 - Testados com duas contas: criação, limite de slots, chat, portais e restauração do mapa/posição após reabrir a aba; build aprovado.
 - Suposição: usuário tem 3–16 letras minúsculas, números ou underscore; sem e-mail/OAuth, e aparência continua com placeholders até a arte final.
+
+### Corte jogável — Etapas 5–7 do PLANO.md
+
+- `docs/13-design-e-interface.md` define o corte: tiles de 32 px, servidor obrigatório, treino a 10 XP por golpe e combate automático sem deslocamento automático.
+- Servidor autoritativo para movimento, portais, monstros, combate básico, derrota/retorno, XP, níveis, atributos e equipamentos; recompensas e inventário persistem no SQLite.
+- Monstros comuns e chefes possuem surgimento, agressão, perseguição, retorno, morte e reaparecimento; habilidades especiais dos chefes continuam para a etapa 10.
+- Ataque/coleta automáticos, drops privados, inventário de 30 espaços, pilhas, seis espaços de equipamento e geração por raridade implementados.
+- Descanso Ressonante aplica 60%, atraso de 60 segundos, limite de 8 horas, referência online, taxa conservadora, drops agregados e relatório confirmável sem duplicar recompensas.
+- HUD dinâmico, alvo, dano, XP, atributos, inventário, equipamentos, automações e relatório offline conectados ao Colyseus.
+- `npm test` no servidor aprovou 10 testes unitários e o fluxo real de rede com dois clientes, treino, combate, viagem, equipamento, Descanso, chefe e coleta; build do cliente aprovado.
 
 ### 01 — Mundo e História
 
@@ -153,7 +148,7 @@
 
 - Índice geral atualizado em `docs/00-indice.md` com os documentos concluídos.
 - Documentos e arquivos de dados associados entre si; a numeração do design foi diferenciada das etapas de implementação do `PLANO.md`.
-- Cliente das etapas 2–4, servidor das etapas 3–4 e SQLite da etapa 4 implementados.
+- Cliente das etapas 2–7, servidor das etapas 3–7 e SQLite das etapas 4–7 implementados.
 
 ## Validação de coerência — 15/12/2026
 
@@ -178,14 +173,14 @@
 - Suposição resolvida pelos requisitos: a estimativa de 12–14 novos era insuficiente; foram necessários 19 para manter 3 comuns nas dez primeiras zonas e 8 no Abismo, ligando os níveis 70–74–78–82–86–90–94–98 sem salto maior que 4.
 - Nenhum ID, nível de monstro antigo ou parâmetro de `impacto_de_chefe` foi alterado; as cinco habilidades exclusivas foram adicionadas por `habilidade_adicional_id`.
 - Validação pontual em memória aprovada para JSON, cobertura de zonas 5–100, faixas, drops, acessos, 43 áreas dentro dos limites e fora de obstáculos, e 19 descrições pendentes.
-- `node scripts/validar-dados.mjs` foi tentado, mas o arquivo não existe (`MODULE_NOT_FOUND`); nenhum script foi criado porque esta tarefa permite somente alterações de dados e documentação.
+- Atualização de 17/12: `node scripts/validar-dados.mjs` existe e foi executado com aprovação.
 
 ## NPCs e missões — 16/12/2026
 
 - Validação pontual em memória aprovada para 17 NPCs e 27 missões: IDs únicos, referências, níveis, pré-requisitos sem ciclos, preços, chefes, portões, 11 capítulos, 12 missões de facção e três diárias.
 - Recompensas conferidas contra a economia proposta: nenhum atributo, diárias sem itens e total de 90 Eteritas/dia; campanha e facções são únicas.
-- `node scripts/validar-dados.mjs` foi tentado, mas o arquivo continua ausente (`MODULE_NOT_FOUND`); nenhum código foi criado, conforme a restrição da tarefa.
+- Atualização de 17/12: `node scripts/validar-dados.mjs` existe e foi executado com aprovação.
 
 ## Próxima tarefa
 
-Implementar a **etapa 5 do `PLANO.md` — Monstros, combate, EXP e níveis**, preservando login, persistência, mapas, multiplayer e chat.
+Implementar a **etapa 8 do `PLANO.md` — Skills e atributos**, preservando o corte jogável das etapas 5–7.

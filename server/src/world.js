@@ -1,0 +1,1095 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { MapSchema, Schema, type } from "@colyseus/schema";
+import { Room } from "colyseus";
+import {
+  BASIC_ATTACK_INTERVAL_MS,
+  INVENTORY_CAPACITY,
+  PLAYER_SPEED,
+  TILE_SIZE,
+  calculateDerivedStats,
+  calculateMonsterStats,
+  distanceInTiles,
+  experienceProgress,
+  generateEquipment,
+  levelForExperience,
+  resolveDamage,
+  xpTotalForLevel,
+} from "./game-rules.js";
+import { calculateOfflineRest, mergeRestReports } from "./rest.js";
+
+const loadData = (name) => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), "utf8"));
+const mapsData = loadData("mapas");
+const worldData = loadData("mundo");
+const monstersData = loadData("monstros");
+const inventoryData = loadData("inventario");
+const personagemData = loadData("personagem");
+const travelData = loadData("viagem");
+const mapsById = new Map(mapsData.mapas.map((map) => [map.id, map]));
+const worldMapsById = new Map(worldData.mapas.map((map) => [map.id, map]));
+const species = [...monstersData.catalogo.comuns, ...monstersData.catalogo.chefes];
+const speciesById = new Map(species.map((monster) => [monster.id, monster]));
+const initialMap = mapsData.mapas[0];
+const CHAT_LIMIT = 160;
+const TRAINING_POSITION = { x: 640, y: 560 };
+const EQUIPMENT_SLOTS = new Set(inventoryData.equipamento.slots);
+const ATTRIBUTE_IDS = new Set(["forca", "agilidade", "intelecto", "vitalidade"]);
+
+class Player extends Schema {
+  constructor() {
+    super();
+    this.name = "";
+    this.appearance = "";
+    this.mapId = "";
+    this.targetId = "";
+    this.x = 0;
+    this.y = 0;
+    this.flipX = false;
+    this.level = 1;
+    this.experienceTotal = 0;
+    this.experienceCurrent = 0;
+    this.experienceNext = 100;
+    this.health = 0;
+    this.maxHealth = 0;
+    this.energy = 0;
+    this.maxEnergy = 0;
+    this.pendingAttributePoints = 0;
+    this.autoAttack = false;
+    this.autoCollect = false;
+    this.dead = false;
+    this.inCombat = false;
+    this.respawnAt = 0;
+    this.protectionUntil = 0;
+    this.attackPhysical = 0;
+    this.attackArcane = 0;
+    this.defense = 0;
+    this.critical = 0;
+    this.dodge = 0;
+    this.forca = 5;
+    this.agilidade = 5;
+    this.intelecto = 5;
+    this.vitalidade = 5;
+  }
+}
+
+for (const field of ["name", "appearance", "mapId", "targetId"]) type("string")(Player.prototype, field);
+for (const field of [
+  "x", "y", "level", "experienceTotal", "experienceCurrent", "experienceNext",
+  "health", "maxHealth", "energy", "maxEnergy", "pendingAttributePoints",
+  "respawnAt", "protectionUntil", "attackPhysical", "attackArcane", "defense",
+  "critical", "dodge", "forca", "agilidade", "intelecto", "vitalidade",
+]) type("number")(Player.prototype, field);
+for (const field of ["flipX", "autoAttack", "autoCollect", "dead", "inCombat"]) type("boolean")(Player.prototype, field);
+
+class Monster extends Schema {
+  constructor() {
+    super();
+    this.speciesId = "";
+    this.name = "";
+    this.mapId = "";
+    this.x = 0;
+    this.y = 0;
+    this.spawnX = 0;
+    this.spawnY = 0;
+    this.health = 0;
+    this.maxHealth = 0;
+    this.level = 1;
+    this.rank = "comum";
+    this.alive = true;
+    this.respawnAt = 0;
+    this.targetId = "";
+  }
+}
+
+for (const field of ["speciesId", "name", "mapId", "rank", "targetId"]) type("string")(Monster.prototype, field);
+for (const field of ["x", "y", "spawnX", "spawnY", "health", "maxHealth", "level", "respawnAt"]) type("number")(Monster.prototype, field);
+type("boolean")(Monster.prototype, "alive");
+
+class WorldState extends Schema {
+  constructor() {
+    super();
+    this.players = new MapSchema();
+    this.monsters = new MapSchema();
+  }
+}
+type({ map: Player })(WorldState.prototype, "players");
+type({ map: Monster })(WorldState.prototype, "monsters");
+
+function parseJson(value, fallback = null) {
+  try { return value ? JSON.parse(value) : fallback; } catch { return fallback; }
+}
+
+function pointInsideObstacle(map, x, y, radius = 0) {
+  return map.obstaculos.some((obstacle) => (
+    x + radius > obstacle.x * TILE_SIZE
+    && x - radius < (obstacle.x + obstacle.largura) * TILE_SIZE
+    && y + radius > obstacle.y * TILE_SIZE
+    && y - radius < (obstacle.y + obstacle.altura) * TILE_SIZE
+  ));
+}
+
+function canOccupy(map, x, y, radius = 8) {
+  return Number.isFinite(x) && Number.isFinite(y)
+    && x - radius >= 0 && y - radius >= 0
+    && x + radius <= map.tamanho.largura * TILE_SIZE
+    && y + radius <= map.tamanho.altura * TILE_SIZE
+    && !pointInsideObstacle(map, x, y, radius);
+}
+
+function isNearPortal(map, connection, player) {
+  const horizontal = connection.borda === "norte" || connection.borda === "sul";
+  const width = horizontal ? TILE_SIZE * 5 : TILE_SIZE;
+  const height = horizontal ? TILE_SIZE : TILE_SIZE * 5;
+  const worldWidth = map.tamanho.largura * TILE_SIZE;
+  const worldHeight = map.tamanho.altura * TILE_SIZE;
+  const x = connection.borda === "leste" ? worldWidth - TILE_SIZE : horizontal ? worldWidth / 2 - width / 2 : 0;
+  const y = connection.borda === "sul" ? worldHeight - TILE_SIZE : !horizontal ? worldHeight / 2 - height / 2 : 0;
+  const tolerance = 36;
+  return player.x >= x - tolerance && player.x <= x + width + tolerance
+    && player.y >= y - tolerance && player.y <= y + height + tolerance;
+}
+
+function hasLineOfSight(map, first, second) {
+  const distance = Math.hypot(second.x - first.x, second.y - first.y);
+  const steps = Math.max(1, Math.ceil(distance / 16));
+  for (let index = 1; index < steps; index += 1) {
+    const ratio = index / steps;
+    const x = first.x + (second.x - first.x) * ratio;
+    const y = first.y + (second.y - first.y) * ratio;
+    if (pointInsideObstacle(map, x, y)) return false;
+  }
+  return true;
+}
+
+function rowToItem(row) {
+  return {
+    instanceId: row.instance_id,
+    itemId: row.item_id,
+    itemType: row.item_type,
+    name: row.name,
+    quantity: row.quantity,
+    itemLevel: row.item_level,
+    rarity: row.rarity,
+    slot: row.slot,
+    bonuses: parseJson(row.bonuses_json, {}),
+    equippedSlot: row.equipped_slot,
+  };
+}
+
+function publicItem(item) {
+  return {
+    instanceId: item.instanceId,
+    itemId: item.itemId,
+    itemType: item.itemType,
+    name: item.name,
+    quantity: item.quantity,
+    itemLevel: item.itemLevel,
+    rarity: item.rarity,
+    slot: item.slot,
+    bonuses: item.bonuses,
+    equippedSlot: item.equippedSlot,
+  };
+}
+
+export class WorldRoom extends Room {
+  onCreate(options) {
+    this.db = options.db;
+    this.getSessionAccount = options.getSessionAccount;
+    this.ensureGameplayTables();
+    this.activeAccounts = new Map();
+    this.characterSessions = new Map();
+    this.monsterRuntime = new Map();
+    this.drops = new Map();
+    this.setState(new WorldState());
+    this.setPatchRate(100);
+    this.spawnWorldMonsters();
+
+    this.clock.setInterval(() => this.tick(Date.now()), 100);
+    this.clock.setInterval(() => {
+      for (const sessionId of this.characterSessions.keys()) this.saveCharacter(sessionId);
+    }, 5000);
+
+    this.onMessage("move", (client, data) => this.handleMove(client.sessionId, data));
+    this.onMessage("travel", (client, data) => this.handleTravel(client.sessionId, data));
+    this.onMessage("target", (client, data) => this.handleTarget(client.sessionId, data));
+    this.onMessage("attack", (client, data) => this.tryPlayerAttack(client.sessionId, data?.targetId, false));
+    this.onMessage("toggleAutoAttack", (client, data) => this.toggleAutoAttack(client.sessionId, data));
+    this.onMessage("toggleAutoCollect", (client, data) => this.toggleAutoCollect(client.sessionId, data));
+    this.onMessage("allocateAttribute", (client, data) => this.allocateAttribute(client.sessionId, data));
+    this.onMessage("collect", (client, data) => this.collectDrop(client.sessionId, data?.dropId, false));
+    this.onMessage("equip", (client, data) => this.equipItem(client.sessionId, data?.instanceId));
+    this.onMessage("unequip", (client, data) => this.unequipItem(client.sessionId, data?.instanceId));
+    this.onMessage("ackRest", (client) => {
+      const session = this.characterSessions.get(client.sessionId);
+      if (!session) return;
+      this.db.prepare("UPDATE characters SET rest_report_json = NULL WHERE id = ?").run(session.characterId);
+    });
+    this.onMessage("chat", (client, text) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player || typeof text !== "string") return;
+      const message = text.trim().slice(0, CHAT_LIMIT);
+      if (!message) return;
+      this.broadcast("chat", { playerId: client.sessionId, name: player.name, text: message });
+    });
+  }
+
+  ensureGameplayTables() {
+    this.db.exec(`
+      PRAGMA busy_timeout = 5000;
+      CREATE TABLE IF NOT EXISTS inventory_items (
+        instance_id TEXT PRIMARY KEY,
+        character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        item_id TEXT NOT NULL,
+        item_type TEXT NOT NULL,
+        name TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        item_level INTEGER NOT NULL DEFAULT 0,
+        rarity TEXT NOT NULL DEFAULT 'comum',
+        slot TEXT,
+        bonuses_json TEXT NOT NULL DEFAULT '{}',
+        equipped_slot TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS inventory_character_idx ON inventory_items(character_id);
+      CREATE TABLE IF NOT EXISTS boss_defeats (
+        character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        boss_id TEXT NOT NULL,
+        defeated_at INTEGER NOT NULL,
+        PRIMARY KEY(character_id, boss_id)
+      );
+    `);
+  }
+
+  spawnWorldMonsters() {
+    const echo = new Monster();
+    echo.speciesId = "eco_de_treino";
+    echo.name = "Eco de Treino";
+    echo.mapId = initialMap.id;
+    echo.x = TRAINING_POSITION.x;
+    echo.y = TRAINING_POSITION.y;
+    echo.spawnX = echo.x;
+    echo.spawnY = echo.y;
+    echo.health = 1;
+    echo.maxHealth = 1;
+    echo.rank = "treino";
+    this.state.monsters.set(echo.speciesId, echo);
+    this.monsterRuntime.set(echo.speciesId, { species: null, nextAttackAt: 0, contributions: new Map(), returning: false });
+
+    for (const map of mapsData.mapas) {
+      for (const area of map.areas_surgimento) {
+        const monsterSpecies = speciesById.get(area.monstro_id);
+        if (!monsterSpecies) continue;
+        const count = monsterSpecies.rank === "comum" ? 4 : 1;
+        for (let index = 0; index < count; index += 1) {
+          const points = [
+            { x: 0.5, y: 0.5 },
+            { x: area.largura - 0.5, y: 0.5 },
+            { x: 0.5, y: area.altura - 0.5 },
+            { x: area.largura - 0.5, y: area.altura - 0.5 },
+          ];
+          const point = points[index % points.length];
+          const monster = new Monster();
+          const id = `${area.id}_${index + 1}`;
+          const stats = calculateMonsterStats(monsterSpecies, monstersData);
+          monster.speciesId = monsterSpecies.id;
+          monster.name = monsterSpecies.nome;
+          monster.mapId = map.id;
+          monster.x = (area.x + point.x) * TILE_SIZE;
+          monster.y = (area.y + point.y) * TILE_SIZE;
+          monster.spawnX = monster.x;
+          monster.spawnY = monster.y;
+          monster.health = stats.maxHealth;
+          monster.maxHealth = stats.maxHealth;
+          monster.level = monsterSpecies.nivel;
+          monster.rank = monsterSpecies.rank;
+          this.state.monsters.set(id, monster);
+          this.monsterRuntime.set(id, { species: monsterSpecies, nextAttackAt: 0, contributions: new Map(), returning: false });
+        }
+      }
+    }
+  }
+
+  async onJoin(client, options) {
+    const account = this.getSessionAccount(options?.sessionToken);
+    if (!account) throw new Error("Sessão inválida ou expirada.");
+    const character = this.db.prepare("SELECT * FROM characters WHERE id = ?").get(options?.characterId);
+    if (!character || character.account_id !== account.id) throw new Error("Personagem inválido.");
+    if (this.activeAccounts.has(account.id)) throw new Error("Esta conta já está conectada.");
+
+    const map = mapsById.get(character.map_id) ?? initialMap;
+    const player = new Player();
+    player.name = character.name;
+    player.appearance = character.appearance_json;
+    player.mapId = map.id;
+    player.x = character.x;
+    player.y = character.y;
+    if (!canOccupy(map, player.x, player.y)) {
+      player.x = map.tamanho.largura * TILE_SIZE / 2;
+      player.y = map.tamanho.altura * TILE_SIZE / 2;
+    }
+    player.level = character.level;
+    player.experienceTotal = character.experience_total;
+    player.pendingAttributePoints = character.pending_attribute_points;
+    player.autoAttack = Boolean(character.auto_attack);
+    player.autoCollect = Boolean(character.auto_collect);
+    player.health = character.health;
+    player.energy = character.energy;
+    player.protectionUntil = Date.now() + 3000;
+
+    const now = Date.now();
+    const session = {
+      accountId: account.id,
+      characterId: character.id,
+      client,
+      attributes: parseJson(character.attributes_json, { forca: 5, agilidade: 5, intelecto: 5, vitalidade: 5 }),
+      lastSafeMapId: character.last_safe_map_id,
+      lastCommonMapId: character.last_common_map_id,
+      lastMoveAt: now,
+      lastAttackAt: 0,
+      combatUntil: 0,
+      manualTargetId: null,
+      recentKills: [],
+      recentTraining: [],
+      activity: map.id === initialMap.id && player.level < 5 ? "training" : "combat",
+      activitySince: now,
+      nextRegenAt: now + 1000,
+      inventory: this.db.prepare("SELECT * FROM inventory_items WHERE character_id = ? ORDER BY created_at").all(character.id).map(rowToItem),
+      bosses: new Set(this.db.prepare("SELECT boss_id FROM boss_defeats WHERE character_id = ?").all(character.id).map((row) => row.boss_id)),
+    };
+    this.activeAccounts.set(account.id, client.sessionId);
+    this.characterSessions.set(client.sessionId, session);
+    this.state.players.set(client.sessionId, player);
+    this.recalculatePlayer(client.sessionId, false);
+
+    if (player.health <= 0) {
+      player.mapId = session.lastSafeMapId;
+      this.recalculatePlayer(client.sessionId, false);
+      player.health = player.maxHealth;
+      player.energy = player.maxEnergy;
+    } else {
+      player.health = Math.min(player.health, player.maxHealth);
+      player.energy = Math.min(player.energy, player.maxEnergy);
+    }
+
+    this.applyOfflineRest(client.sessionId, character);
+    this.clock.setTimeout(() => {
+      if (!this.characterSessions.has(client.sessionId)) return;
+      this.sendInventory(client.sessionId);
+      for (const drop of this.drops.values()) {
+        if (drop.ownerCharacterId !== character.id) continue;
+        client.send("dropSpawn", { id: drop.id, x: drop.x, y: drop.y, mapId: drop.mapId, item: publicItem(drop.item), expiresAt: drop.expiresAt });
+      }
+      const restReport = this.db.prepare("SELECT rest_report_json FROM characters WHERE id = ?").get(character.id).rest_report_json;
+      if (restReport) client.send("restReport", parseJson(restReport));
+    }, 150);
+    this.saveCharacter(client.sessionId);
+  }
+
+  saveCharacter(sessionId, disconnectedAt = null) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player) return;
+    const map = mapsById.get(player.mapId);
+    if (map?.tipo === "cidade") session.lastSafeMapId = map.id;
+    if (map?.tipo === "zona_combate") session.lastCommonMapId = map.id;
+    const activityReference = this.buildActivityReference(sessionId, disconnectedAt ?? Date.now());
+    this.db.prepare(`
+      UPDATE characters SET level = ?, experience_total = ?, attributes_json = ?,
+        pending_attribute_points = ?, health = ?, energy = ?, map_id = ?,
+        last_safe_map_id = ?, last_common_map_id = ?, x = ?, y = ?,
+        auto_attack = ?, auto_collect = ?, disconnected_at = ?, activity_reference_json = ?, updated_at = ?
+      WHERE id = ?
+    `).run(
+      player.level,
+      player.experienceTotal,
+      JSON.stringify(session.attributes),
+      player.pendingAttributePoints,
+      player.health,
+      player.energy,
+      player.mapId,
+      session.lastSafeMapId,
+      session.lastCommonMapId,
+      player.x,
+      player.y,
+      Number(player.autoAttack),
+      Number(player.autoCollect),
+      disconnectedAt,
+      activityReference ? JSON.stringify(activityReference) : null,
+      Date.now(),
+      session.characterId,
+    );
+  }
+
+  buildActivityReference(sessionId, now) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player?.autoAttack || player.dead) return null;
+    const cutoff = now - 300000;
+    session.recentKills = session.recentKills.filter((timestamp) => timestamp >= cutoff);
+    session.recentTraining = session.recentTraining.filter((timestamp) => timestamp >= cutoff);
+    return {
+      activity: session.activity,
+      mapId: session.activity === "training" ? initialMap.id : session.lastCommonMapId,
+      recentKills: session.recentKills,
+      recentTraining: session.recentTraining,
+      windowSeconds: Math.min(300, Math.max(0, (now - session.activitySince) / 1000)),
+    };
+  }
+
+  setActivity(sessionId, activity, now = Date.now()) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session || session.activity === activity) return;
+    session.activity = activity;
+    session.activitySince = now;
+  }
+
+  recalculatePlayer(sessionId, preserveResources = true) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player) return;
+    const oldHealth = player.health;
+    const oldEnergy = player.energy;
+    const stats = calculateDerivedStats(
+      player.level,
+      session.attributes,
+      session.inventory.filter((item) => item.equippedSlot),
+    );
+    Object.assign(player, stats);
+    Object.assign(player, session.attributes);
+    if (preserveResources) {
+      player.health = Math.min(oldHealth, stats.maxHealth);
+      player.energy = Math.min(oldEnergy, stats.maxEnergy);
+    }
+    const progress = experienceProgress(player.experienceTotal, player.level);
+    player.experienceCurrent = progress.current;
+    player.experienceNext = progress.next;
+  }
+
+  grantExperience(sessionId, amount, { training = false, silent = false } = {}) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || amount <= 0 || player.level >= 100) return { experience: 0, levels: 0 };
+    const cap = training ? xpTotalForLevel(5) : xpTotalForLevel(100);
+    const granted = Math.max(0, Math.min(Math.floor(amount), cap - player.experienceTotal));
+    if (!granted) return { experience: 0, levels: 0 };
+    const oldLevel = player.level;
+    player.experienceTotal += granted;
+    player.level = levelForExperience(player.experienceTotal);
+    const levels = player.level - oldLevel;
+    player.pendingAttributePoints += levels * 3;
+    this.recalculatePlayer(sessionId);
+    if (!silent) session.client.send("xp", { amount: granted, levels, level: player.level });
+    return { experience: granted, levels };
+  }
+
+  handleMove(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.dead || !data || data.mapId !== player.mapId) return;
+    const map = mapsById.get(player.mapId);
+    if (!map || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
+    const now = Date.now();
+    const elapsed = Math.max(0.05, Math.min(1, (now - session.lastMoveAt) / 1000));
+    const maximumDistance = PLAYER_SPEED * elapsed + 24;
+    const distance = Math.hypot(data.x - player.x, data.y - player.y);
+    session.lastMoveAt = now;
+    if (distance > maximumDistance || !canOccupy(map, data.x, data.y)) {
+      session.client.send("positionCorrection", { x: player.x, y: player.y, mapId: player.mapId });
+      return;
+    }
+    player.x = data.x;
+    player.y = data.y;
+    player.flipX = Boolean(data.flipX);
+  }
+
+  handleTravel(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.dead || !data) return;
+    const connection = mapsById.get(player.mapId)?.conexoes.find((candidate) => candidate.destino === data.destination);
+    const worldDestination = worldMapsById.get(data.destination);
+    if (!connection || !worldDestination) return session.client.send("actionError", { message: "Esta viagem não está disponível." });
+    if (!isNearPortal(mapsById.get(player.mapId), connection, player)) return session.client.send("actionError", { message: "Aproxime-se do portal para viajar." });
+    if (player.level < worldDestination.nivel_min) return session.client.send("actionError", { message: `Nível ${worldDestination.nivel_min} necessário.` });
+    const gate = travelData.portoes_progressao.find((candidate) => candidate.destino_mapa_id === data.destination);
+    if (gate && !session.bosses.has(gate.chefe_id)) return session.client.send("actionError", { message: "Derrote o chefe exigido antes de atravessar." });
+    this.changePlayerMap(sessionId, data.destination, {
+      x: (connection.ponto_chegada.x + 0.5) * TILE_SIZE,
+      y: (connection.ponto_chegada.y + 0.5) * TILE_SIZE,
+    });
+  }
+
+  changePlayerMap(sessionId, mapId, spawn = null) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const map = mapsById.get(mapId);
+    if (!session || !player || !map) return;
+    player.mapId = mapId;
+    player.x = spawn?.x ?? map.tamanho.largura * TILE_SIZE / 2;
+    player.y = spawn?.y ?? map.tamanho.altura * TILE_SIZE / 2;
+    player.targetId = "";
+    player.protectionUntil = Date.now() + 3000;
+    session.manualTargetId = null;
+    session.combatUntil = 0;
+    session.lastMoveAt = Date.now();
+    if (map.tipo === "cidade") session.lastSafeMapId = mapId;
+    if (map.tipo === "zona_combate") session.lastCommonMapId = mapId;
+    this.setActivity(sessionId, mapId === initialMap.id && player.level < 5 ? "training" : "combat");
+    session.client.send("mapChange", { mapId, x: player.x, y: player.y });
+    this.saveCharacter(sessionId);
+  }
+
+  canFightMonster(sessionId, monster) {
+    const player = this.state.players.get(sessionId);
+    const session = this.characterSessions.get(sessionId);
+    if (!player || !session || player.dead || !monster.alive) return false;
+    if (monster.speciesId === "eco_de_treino") return player.mapId === initialMap.id && player.level < 5;
+    const monsterSpecies = speciesById.get(monster.speciesId);
+    if (monsterSpecies?.rank !== "chefe") return true;
+    const access = travelData.acesso_chefes.find((candidate) => candidate.chefe_id === monsterSpecies.id);
+    return player.level >= access.nivel_minimo && (!access.chefe_exigido || session.bosses.has(access.chefe_exigido));
+  }
+
+  handleTarget(sessionId, data) {
+    const player = this.state.players.get(sessionId);
+    const session = this.characterSessions.get(sessionId);
+    const monster = this.state.monsters.get(data?.targetId);
+    if (!player || !session || !monster || monster.mapId !== player.mapId || !this.canFightMonster(sessionId, monster)) return;
+    if (distanceInTiles(player, monster) > 6) return session.client.send("actionError", { message: "Alvo fora do raio de seleção." });
+    session.manualTargetId = data.targetId;
+    player.targetId = data.targetId;
+  }
+
+  nearestTarget(sessionId) {
+    const player = this.state.players.get(sessionId);
+    const session = this.characterSessions.get(sessionId);
+    if (!player || !session) return null;
+    const manual = session.manualTargetId ? this.state.monsters.get(session.manualTargetId) : null;
+    if (manual && manual.mapId === player.mapId && distanceInTiles(player, manual) <= 6 && this.canFightMonster(sessionId, manual)) return { id: session.manualTargetId, monster: manual };
+    let nearest = null;
+    this.state.monsters.forEach((monster, id) => {
+      if (monster.mapId !== player.mapId || !this.canFightMonster(sessionId, monster)) return;
+      const distance = distanceInTiles(player, monster);
+      if (distance > 6 || (nearest && distance >= nearest.distance)) return;
+      nearest = { id, monster, distance };
+    });
+    return nearest;
+  }
+
+  tryPlayerAttack(sessionId, requestedTargetId = null, automatic = false) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.dead) return false;
+    const now = Date.now();
+    if (now - session.lastAttackAt < BASIC_ATTACK_INTERVAL_MS) return false;
+    const targetId = requestedTargetId ?? player.targetId ?? this.nearestTarget(sessionId)?.id;
+    const monster = targetId ? this.state.monsters.get(targetId) : null;
+    if (!monster || monster.mapId !== player.mapId || !this.canFightMonster(sessionId, monster)) return false;
+    if (distanceInTiles(player, monster) > 1.05 || !hasLineOfSight(mapsById.get(player.mapId), player, monster)) {
+      if (!automatic) session.client.send("actionError", { message: "Aproxime-se do alvo para atacar." });
+      return false;
+    }
+
+    session.lastAttackAt = now;
+    player.protectionUntil = 0;
+    if (monster.speciesId === "eco_de_treino") {
+      this.setActivity(sessionId, "training", now);
+      session.recentTraining.push(now);
+      this.grantExperience(sessionId, personagemData.treino_inicial.experiencia_por_golpe, { training: true });
+      this.broadcast("combat", { mapId: player.mapId, sourceId: sessionId, targetId, training: true, hit: true, damage: 0 });
+      if (player.level >= 5) {
+        player.autoAttack = false;
+        player.targetId = "";
+        session.manualTargetId = null;
+      }
+      this.saveCharacter(sessionId);
+      return true;
+    }
+
+    session.combatUntil = now + 5000;
+    player.inCombat = true;
+    const runtime = this.monsterRuntime.get(targetId);
+    const monsterSpecies = runtime.species;
+    const stats = calculateMonsterStats(monsterSpecies, monstersData);
+    if (!monster.targetId || monsterSpecies.agressao === "defensiva") monster.targetId = sessionId;
+    const result = resolveDamage({
+      attack: player.attackPhysical,
+      criticalChance: player.critical,
+      targetDefense: stats.defense,
+      targetDodge: stats.dodge,
+    });
+    let effective = 0;
+    if (result.hit) {
+      effective = Math.min(monster.health, result.damage);
+      monster.health -= effective;
+      const contribution = runtime.contributions.get(sessionId) ?? { damage: 0, firstAt: now };
+      contribution.damage += effective;
+      runtime.contributions.set(sessionId, contribution);
+    }
+    this.broadcast("combat", {
+      mapId: player.mapId,
+      sourceId: sessionId,
+      targetId,
+      hit: result.hit,
+      critical: result.critical,
+      damage: effective,
+    });
+    if (monster.health <= 0) this.killMonster(targetId, now);
+    return true;
+  }
+
+  killMonster(monsterId, now) {
+    const monster = this.state.monsters.get(monsterId);
+    const runtime = this.monsterRuntime.get(monsterId);
+    if (!monster?.alive || !runtime?.species) return;
+    monster.alive = false;
+    monster.health = 0;
+    monster.targetId = "";
+    monster.respawnAt = now + (runtime.species.rank === "comum" ? 20000 : 300000);
+    let winner = null;
+    for (const [sessionId, contribution] of runtime.contributions) {
+      if (!this.characterSessions.has(sessionId)) continue;
+      if (!winner || contribution.damage > winner.contribution.damage) winner = { sessionId, contribution };
+    }
+    if (winner) {
+      const session = this.characterSessions.get(winner.sessionId);
+      const stats = calculateMonsterStats(runtime.species, monstersData);
+      this.setActivity(winner.sessionId, "combat", now);
+      session.recentKills.push(now);
+      this.grantExperience(winner.sessionId, stats.experience);
+      this.rollDrops(winner.sessionId, runtime.species, monster.x, monster.y);
+      this.saveCharacter(winner.sessionId);
+    }
+    if (runtime.species.rank === "chefe") {
+      for (const [sessionId] of runtime.contributions) {
+        const session = this.characterSessions.get(sessionId);
+        const player = this.state.players.get(sessionId);
+        if (!session || !player || player.dead || player.mapId !== monster.mapId) continue;
+        this.db.prepare("INSERT OR IGNORE INTO boss_defeats(character_id, boss_id, defeated_at) VALUES (?, ?, ?)")
+          .run(session.characterId, runtime.species.id, now);
+        session.bosses.add(runtime.species.id);
+      }
+    }
+    runtime.contributions.clear();
+    this.state.players.forEach((player, sessionId) => {
+      const session = this.characterSessions.get(sessionId);
+      if (player.targetId === monsterId) player.targetId = "";
+      if (session?.manualTargetId === monsterId) session.manualTargetId = null;
+    });
+  }
+
+  rollDrops(sessionId, monsterSpecies, x, y) {
+    const commonTable = inventoryData.tabelas_drops.comuns.find((table) => table.id === monsterSpecies.tabela_drops_id);
+    if (monsterSpecies.rank === "comum") {
+      const roll = Math.random();
+      if (roll < 0.25) this.spawnMaterialDrop(sessionId, commonTable.material_id, x, y);
+      else if (roll < 0.30) this.spawnDrop(sessionId, generateEquipment(monsterSpecies.nivel, inventoryData), x, y);
+      return;
+    }
+    const bossTable = inventoryData.tabelas_drops.chefes.find((table) => table.id === monsterSpecies.tabela_drops_id);
+    this.spawnMaterialDrop(sessionId, bossTable.material_id, x, y);
+    this.spawnDrop(sessionId, generateEquipment(monsterSpecies.nivel, inventoryData, Math.random, "raro"), x + 12, y);
+  }
+
+  spawnMaterialDrop(sessionId, itemId, x, y) {
+    const material = [...inventoryData.materiais.comuns, ...inventoryData.materiais.chefes].find((item) => item.item_id === itemId);
+    if (!material) return;
+    this.spawnDrop(sessionId, {
+      itemId,
+      itemType: "material",
+      name: material.nome,
+      quantity: 1,
+      itemLevel: 0,
+      rarity: "comum",
+      slot: null,
+      bonuses: {},
+      equippedSlot: null,
+    }, x, y);
+  }
+
+  spawnDrop(sessionId, item, x, y) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const id = randomUUID();
+    const drop = { id, ownerCharacterId: session.characterId, mapId: this.state.players.get(sessionId).mapId, x, y, item, expiresAt: Date.now() + 120000 };
+    this.drops.set(id, drop);
+    session.client.send("dropSpawn", { id, x, y, mapId: drop.mapId, item: publicItem(item), expiresAt: drop.expiresAt });
+  }
+
+  saveItem(characterId, item) {
+    const now = Date.now();
+    this.db.prepare(`
+      INSERT INTO inventory_items(instance_id, character_id, item_id, item_type, name, quantity,
+        item_level, rarity, slot, bonuses_json, equipped_slot, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(instance_id) DO UPDATE SET quantity = excluded.quantity,
+        equipped_slot = excluded.equipped_slot, updated_at = excluded.updated_at
+    `).run(
+      item.instanceId, characterId, item.itemId, item.itemType, item.name, item.quantity,
+      item.itemLevel, item.rarity, item.slot, JSON.stringify(item.bonuses), item.equippedSlot, now, now,
+    );
+  }
+
+  inventoryUsed(session) {
+    return session.inventory.filter((item) => !item.equippedSlot).length;
+  }
+
+  addMaterial(session, material) {
+    let remaining = material.quantity;
+    const original = remaining;
+    for (const item of session.inventory.filter((candidate) => !candidate.equippedSlot && candidate.itemType === "material" && candidate.itemId === material.itemId && candidate.quantity < 99)) {
+      const added = Math.min(99 - item.quantity, remaining);
+      item.quantity += added;
+      remaining -= added;
+      this.saveItem(session.characterId, item);
+      if (!remaining) break;
+    }
+    while (remaining > 0 && this.inventoryUsed(session) < INVENTORY_CAPACITY) {
+      const item = { ...material, instanceId: randomUUID(), quantity: Math.min(99, remaining), equippedSlot: null };
+      session.inventory.push(item);
+      this.saveItem(session.characterId, item);
+      remaining -= item.quantity;
+    }
+    return { added: original - remaining, omitted: remaining };
+  }
+
+  addEquipment(session, equipment) {
+    if (this.inventoryUsed(session) >= INVENTORY_CAPACITY) return false;
+    const item = { ...equipment, instanceId: equipment.instanceId ?? randomUUID(), quantity: 1, equippedSlot: null };
+    session.inventory.push(item);
+    this.saveItem(session.characterId, item);
+    return true;
+  }
+
+  sendInventory(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    session.client.send("inventory", {
+      capacity: INVENTORY_CAPACITY,
+      used: this.inventoryUsed(session),
+      items: session.inventory.map(publicItem),
+    });
+  }
+
+  collectDrop(sessionId, dropId, automatic = false) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const drop = this.drops.get(dropId);
+    if (!session || !player || !drop || drop.ownerCharacterId !== session.characterId || drop.mapId !== player.mapId || player.dead) return;
+    if (distanceInTiles(player, drop) > 4) return;
+    let added = 0;
+    if (drop.item.itemType === "material") added = this.addMaterial(session, drop.item).added;
+    else added = Number(this.addEquipment(session, drop.item));
+    if (!added) {
+      if (!automatic) session.client.send("actionError", { message: "Inventário cheio." });
+      return;
+    }
+    this.drops.delete(dropId);
+    session.client.send("dropRemove", { dropId });
+    session.client.send("loot", { item: publicItem(drop.item), quantity: added });
+    this.sendInventory(sessionId);
+  }
+
+  equipItem(sessionId, instanceId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const item = session?.inventory.find((candidate) => candidate.instanceId === instanceId && candidate.itemType === "equipment");
+    if (!session || !player || !item || item.equippedSlot || Date.now() < session.combatUntil) return;
+    if (player.level < item.itemLevel || !EQUIPMENT_SLOTS.has(item.slot)) return session.client.send("actionError", { message: "Requisitos do equipamento não atendidos." });
+    const previous = session.inventory.find((candidate) => candidate.equippedSlot === item.slot);
+    if (previous) {
+      previous.equippedSlot = null;
+      this.saveItem(session.characterId, previous);
+    }
+    item.equippedSlot = item.slot;
+    this.saveItem(session.characterId, item);
+    this.recalculatePlayer(sessionId);
+    this.sendInventory(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  unequipItem(sessionId, instanceId) {
+    const session = this.characterSessions.get(sessionId);
+    const item = session?.inventory.find((candidate) => candidate.instanceId === instanceId && candidate.equippedSlot);
+    if (!session || !item || Date.now() < session.combatUntil) return;
+    if (this.inventoryUsed(session) >= INVENTORY_CAPACITY) return session.client.send("actionError", { message: "Inventário cheio." });
+    item.equippedSlot = null;
+    this.saveItem(session.characterId, item);
+    this.recalculatePlayer(sessionId);
+    this.sendInventory(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  toggleAutoAttack(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.dead) return;
+    player.autoAttack = typeof data?.enabled === "boolean" ? data.enabled : !player.autoAttack;
+    if (!player.autoAttack) {
+      player.targetId = "";
+      session.manualTargetId = null;
+    } else {
+      session.activitySince = Date.now();
+      this.setActivity(sessionId, player.mapId === initialMap.id && player.level < 5 ? "training" : "combat");
+    }
+    this.saveCharacter(sessionId);
+  }
+
+  toggleAutoCollect(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.dead) return;
+    player.autoCollect = typeof data?.enabled === "boolean" ? data.enabled : !player.autoCollect;
+    this.saveCharacter(sessionId);
+  }
+
+  allocateAttribute(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const points = data?.points ?? 1;
+    if (!session || !player || !ATTRIBUTE_IDS.has(data?.attribute) || !Number.isInteger(points) || points <= 0) return;
+    if (Date.now() < session.combatUntil) return session.client.send("actionError", { message: "Distribua atributos somente fora de combate." });
+    if (player.pendingAttributePoints < points) return;
+    session.attributes[data.attribute] += points;
+    player.pendingAttributePoints -= points;
+    this.recalculatePlayer(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  applyOfflineRest(sessionId, character) {
+    if (!character.disconnected_at) return;
+    const session = this.characterSessions.get(sessionId);
+    const reference = parseJson(character.activity_reference_json);
+    const now = Date.now();
+    const report = calculateOfflineRest({ character, reference, monstersData, inventoryData, now });
+    if (report.durationSeconds <= 0) {
+      this.db.prepare("UPDATE characters SET disconnected_at = NULL, activity_reference_json = NULL WHERE id = ?").run(character.id);
+      return;
+    }
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const granted = this.grantExperience(sessionId, report.experience, { training: report.activity === "training", silent: true });
+      report.experience = granted.experience;
+      report.levelsGained = granted.levels;
+      const received = [];
+      if (report.material?.quantity) {
+        const result = this.addMaterial(session, report.material);
+        report.omitted += result.omitted;
+        if (result.added) received.push({ itemId: report.material.itemId, name: report.material.name, quantity: result.added });
+      }
+      for (const equipment of report.equipment ?? []) {
+        if (this.addEquipment(session, equipment)) received.push({ itemId: equipment.itemId, name: equipment.name, quantity: 1 });
+        else report.omitted += 1;
+      }
+      report.items = received;
+      delete report.material;
+      delete report.equipment;
+      delete report.equivalent;
+      const previousReport = parseJson(character.rest_report_json);
+      const storedReport = mergeRestReports(previousReport, report);
+      this.db.prepare("UPDATE characters SET rest_report_json = ?, disconnected_at = NULL, activity_reference_json = NULL WHERE id = ?")
+        .run(JSON.stringify(storedReport), character.id);
+      this.db.exec("COMMIT");
+      session.recentKills = [];
+      session.recentTraining = [];
+      session.activitySince = now;
+      this.saveCharacter(sessionId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  tick(now) {
+    this.state.players.forEach((player, sessionId) => {
+      const session = this.characterSessions.get(sessionId);
+      if (!session) return;
+      player.inCombat = now < session.combatUntil;
+      if (player.dead) {
+        if (now >= player.respawnAt) this.respawnPlayer(sessionId, now);
+        return;
+      }
+      if (now >= session.nextRegenAt) {
+        session.nextRegenAt = now + 1000;
+        if (!player.inCombat) player.health = Math.min(player.maxHealth, player.health + Math.max(1, Math.floor(player.maxHealth * 0.05)));
+        player.energy = Math.min(player.maxEnergy, player.energy + 5);
+      }
+      if (player.autoAttack) {
+        const target = this.nearestTarget(sessionId);
+        player.targetId = target?.id ?? "";
+        if (target) this.tryPlayerAttack(sessionId, target.id, true);
+      }
+      if (player.autoCollect) {
+        for (const [dropId, drop] of this.drops) {
+          if (drop.ownerCharacterId === session.characterId && drop.mapId === player.mapId && distanceInTiles(player, drop) <= 4) this.collectDrop(sessionId, dropId, true);
+        }
+      }
+    });
+
+    this.state.monsters.forEach((monster, monsterId) => this.updateMonster(monsterId, monster, now));
+    for (const [dropId, drop] of this.drops) {
+      if (now < drop.expiresAt) continue;
+      this.drops.delete(dropId);
+      for (const [sessionId, session] of this.characterSessions) {
+        if (session.characterId === drop.ownerCharacterId) session.client.send("dropRemove", { dropId });
+      }
+    }
+  }
+
+  respawnPlayer(sessionId, now) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player) return;
+    player.dead = false;
+    player.respawnAt = 0;
+    this.recalculatePlayer(sessionId, false);
+    player.health = player.maxHealth;
+    player.energy = player.maxEnergy;
+    const map = mapsById.get(session.lastSafeMapId) ?? initialMap;
+    const spawn = map.ressonador
+      ? { x: (map.ressonador.x + 0.5) * TILE_SIZE, y: (map.ressonador.y + 0.5) * TILE_SIZE }
+      : null;
+    this.changePlayerMap(sessionId, map.id, spawn);
+    session.nextRegenAt = now + 1000;
+  }
+
+  updateMonster(monsterId, monster, now) {
+    const runtime = this.monsterRuntime.get(monsterId);
+    if (!runtime?.species) return;
+    if (!monster.alive) {
+      if (now < monster.respawnAt) return;
+      monster.alive = true;
+      monster.health = monster.maxHealth;
+      monster.x = monster.spawnX;
+      monster.y = monster.spawnY;
+      monster.targetId = "";
+      runtime.returning = false;
+      runtime.contributions.clear();
+      return;
+    }
+    const map = mapsById.get(monster.mapId);
+    const monsterSpecies = runtime.species;
+    let target = monster.targetId ? this.state.players.get(monster.targetId) : null;
+    const targetValid = target && !target.dead && target.mapId === monster.mapId && now >= target.protectionUntil;
+    if (!targetValid) {
+      monster.targetId = "";
+      target = null;
+    }
+    if (!target && monsterSpecies.agressao === "agressiva") {
+      let nearest = null;
+      this.state.players.forEach((player, sessionId) => {
+        if (player.dead || player.mapId !== monster.mapId || now < player.protectionUntil || !this.canFightMonster(sessionId, monster)) return;
+        const distance = distanceInTiles(monster, player);
+        if (distance > (monster.rank === "chefe" ? 6 : 4) || (nearest && distance >= nearest.distance)) return;
+        nearest = { sessionId, player, distance };
+      });
+      if (nearest) {
+        monster.targetId = nearest.sessionId;
+        target = nearest.player;
+      }
+    }
+    const originDistance = Math.hypot(monster.x - monster.spawnX, monster.y - monster.spawnY) / TILE_SIZE;
+    if (originDistance > 8 || (!target && originDistance > 0.1)) {
+      monster.targetId = "";
+      runtime.returning = true;
+      runtime.contributions.clear();
+    }
+    if (runtime.returning) {
+      const arrived = this.moveMonsterToward(monster, { x: monster.spawnX, y: monster.spawnY }, monsterSpecies, map);
+      if (arrived) {
+        monster.health = monster.maxHealth;
+        runtime.returning = false;
+      }
+      return;
+    }
+    if (!target) return;
+    const range = monsterSpecies.alcance_tiles;
+    const inRange = distanceInTiles(monster, target) <= range;
+    if (inRange && hasLineOfSight(map, monster, target)) {
+      if (now >= runtime.nextAttackAt) this.monsterAttack(monsterId, monster, target, now);
+    } else {
+      this.moveMonsterToward(monster, target, monsterSpecies, map);
+    }
+  }
+
+  moveMonsterToward(monster, target, monsterSpecies, map) {
+    const dx = target.x - monster.x;
+    const dy = target.y - monster.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 4) {
+      monster.x = target.x;
+      monster.y = target.y;
+      return true;
+    }
+    const speed = monsterSpecies.rank === "chefe" ? 80 : 64;
+    const step = Math.min(distance, speed * 0.1);
+    const nextX = monster.x + dx / distance * step;
+    const nextY = monster.y + dy / distance * step;
+    if (canOccupy(map, nextX, nextY, 6)) {
+      monster.x = nextX;
+      monster.y = nextY;
+    } else if (canOccupy(map, nextX, monster.y, 6)) monster.x = nextX;
+    else if (canOccupy(map, monster.x, nextY, 6)) monster.y = nextY;
+    return false;
+  }
+
+  monsterAttack(monsterId, monster, target, now) {
+    const runtime = this.monsterRuntime.get(monsterId);
+    const targetSession = this.characterSessions.get(monster.targetId);
+    if (!runtime || !targetSession) return;
+    const stats = calculateMonsterStats(runtime.species, monstersData);
+    runtime.nextAttackAt = now + (runtime.species.rank === "comum" ? 2500 : 2000);
+    const result = resolveDamage({
+      attack: stats.attack,
+      criticalChance: stats.critical,
+      targetDefense: target.defense,
+      targetDodge: target.dodge,
+    });
+    let effective = 0;
+    if (result.hit) {
+      effective = Math.min(target.health, result.damage);
+      target.health -= effective;
+    }
+    targetSession.combatUntil = now + 5000;
+    target.inCombat = true;
+    this.broadcast("combat", {
+      mapId: monster.mapId,
+      sourceId: monsterId,
+      targetId: monster.targetId,
+      hit: result.hit,
+      critical: result.critical,
+      damage: effective,
+    });
+    if (target.health <= 0) this.killPlayer(monster.targetId, now);
+  }
+
+  killPlayer(sessionId, now) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.dead) return;
+    player.dead = true;
+    player.health = 0;
+    player.respawnAt = now + 10000;
+    player.autoAttack = false;
+    player.autoCollect = false;
+    player.targetId = "";
+    player.inCombat = false;
+    session.manualTargetId = null;
+    session.combatUntil = 0;
+    this.saveCharacter(sessionId);
+    session.client.send("playerDeath", { respawnAt: player.respawnAt });
+  }
+
+  onLeave(client) {
+    this.saveCharacter(client.sessionId, Date.now());
+    const session = this.characterSessions.get(client.sessionId);
+    if (session && this.activeAccounts.get(session.accountId) === client.sessionId) this.activeAccounts.delete(session.accountId);
+    this.characterSessions.delete(client.sessionId);
+    this.state.players.delete(client.sessionId);
+    this.state.monsters.forEach((monster, monsterId) => {
+      if (monster.targetId === client.sessionId) monster.targetId = "";
+      this.monsterRuntime.get(monsterId)?.contributions.delete(client.sessionId);
+    });
+  }
+}

@@ -18,7 +18,7 @@
           <h2>Entrar no mundo</h2>
           <form id="login-form" class="auth-form">
             <label>Usuário<input id="auth-username" name="username" type="text" minlength="3" maxlength="16" autocomplete="username" required /></label>
-            <label>Senha<input id="auth-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required /></label>
+            <label>Senha<input id="auth-password" name="password" type="password" maxlength="72" autocomplete="current-password" required /></label>
             <button type="submit">Entrar</button>
             <button id="register-button" type="button" class="secondary-button">Criar conta</button>
           </form>
@@ -94,36 +94,53 @@
               </div>
             </div>
             <div class="resource">
-              <div><span>Vida</span><strong>170 / 170</strong></div>
-              <div class="resource-track"><i class="health-bar"></i></div>
+              <div><span>Vida</span><strong id="health-text">170 / 170</strong></div>
+              <div class="resource-track"><i id="health-fill" class="health-bar"></i></div>
             </div>
             <div class="resource">
-              <div><span>Energia</span><strong>77 / 77</strong></div>
-              <div class="resource-track"><i class="energy-bar"></i></div>
+              <div><span>Energia</span><strong id="energy-text">77 / 77</strong></div>
+              <div class="resource-track"><i id="energy-fill" class="energy-bar"></i></div>
             </div>
-            <div class="xp-line"><span>Experiência</span><strong>0 / 100</strong></div>
+            <div class="xp-line"><span>Experiência</span><strong id="xp-text">0 / 100</strong></div>
+            <div class="xp-line"><span>Pontos de atributo</span><strong id="pending-points">0</strong></div>
+          </section>
+
+          <section class="panel combat-panel">
+            <div class="panel-title"><h3>Combate</h3><span id="target-name">Sem alvo</span></div>
+            <div class="combat-actions">
+              <button id="attack-button" type="button">Atacar</button>
+              <button id="auto-attack-button" type="button">Ataque automático: off</button>
+              <button id="auto-collect-button" type="button">Coleta automática: off</button>
+            </div>
+            <p id="action-message" class="action-message" aria-live="polite"></p>
           </section>
 
           <section class="panel">
-            <div class="panel-title"><h3>Atributos</h3><span>Base</span></div>
+            <div class="panel-title"><h3>Atributos</h3><span>Fora de combate</span></div>
             <div class="attributes-grid">
-              <div><span>FOR</span><strong>5</strong><small>Força</small></div>
-              <div><span>AGI</span><strong>5</strong><small>Agilidade</small></div>
-              <div><span>INT</span><strong>5</strong><small>Intelecto</small></div>
-              <div><span>VIT</span><strong>5</strong><small>Vitalidade</small></div>
+              <div><span>FOR</span><strong id="attr-forca">5</strong><small>Força</small><button class="attribute-add" data-attribute="forca" type="button" aria-label="Adicionar Força">+</button></div>
+              <div><span>AGI</span><strong id="attr-agilidade">5</strong><small>Agilidade</small><button class="attribute-add" data-attribute="agilidade" type="button" aria-label="Adicionar Agilidade">+</button></div>
+              <div><span>INT</span><strong id="attr-intelecto">5</strong><small>Intelecto</small><button class="attribute-add" data-attribute="intelecto" type="button" aria-label="Adicionar Intelecto">+</button></div>
+              <div><span>VIT</span><strong id="attr-vitalidade">5</strong><small>Vitalidade</small><button class="attribute-add" data-attribute="vitalidade" type="button" aria-label="Adicionar Vitalidade">+</button></div>
             </div>
             <div class="derived-stats">
-              <div><span>Ataque físico</span><strong>25</strong></div>
-              <div><span>Ataque arcano</span><strong>20</strong></div>
-              <div><span>Defesa</span><strong>14</strong></div>
-              <div><span>Crítico / Esquiva</span><strong>6% / 0,5%</strong></div>
+              <div><span>Ataque físico</span><strong id="stat-attack-physical">25</strong></div>
+              <div><span>Ataque arcano</span><strong id="stat-attack-arcane">20</strong></div>
+              <div><span>Defesa</span><strong id="stat-defense">14</strong></div>
+              <div><span>Crítico / Esquiva</span><strong id="stat-critical-dodge">6% / 0,5%</strong></div>
             </div>
           </section>
 
+          <section class="panel inventory-panel">
+            <div class="panel-title"><h3>Inventário</h3><span id="inventory-capacity">0 / 30</span></div>
+            <div id="equipment-list" class="equipment-list"></div>
+            <div id="inventory-list" class="inventory-list"></div>
+          </section>
+
           <section class="panel skills-panel">
-            <div class="panel-title"><h3>Skills</h3><span>Catálogo</span></div>
+            <div class="panel-title"><h3>Skills</h3><span>Etapa 8</span></div>
             <ul class="skills-list">
-              <li class="available"><span class="skill-icon">✦</span><div><strong>Corte Ressonante</strong><small>Físico · 4 de energia</small></div><b>Nv. 1</b></li>
+              <li><span class="skill-icon">✦</span><div><strong>Corte Ressonante</strong><small>Físico · 4 de energia</small></div><b>Nv. 1</b></li>
               <li><span class="skill-icon">➶</span><div><strong>Seta Prismática</strong><small>Arcano · 8 de energia</small></div><b>Nv. 5</b></li>
               <li><span class="skill-icon">»</span><div><strong>Investida do Véu</strong><small>Físico · 12 de energia</small></div><b>Nv. 10</b></li>
               <li><span class="skill-icon">◉</span><div><strong>Pulso de Guarda</strong><small>Arcano · 16 de energia</small></div><b>Nv. 15</b></li>
@@ -142,18 +159,25 @@
           </section>
 
           <section class="prototype-note">
-            <strong>O que já dá para testar</strong>
-            <p>Seis mapas, portais, multiplayer e chat. Combate, drops e salvamento ainda não estão conectados.</p>
+            <strong>Corte jogável</strong>
+            <p>Treine com E no Círculo, alcance o nível 5 e siga para o Bosque. O combate automático exige posicionamento manual.</p>
           </section>
         </aside>
       </main>
 
       <footer class="page-footer">
         <span>Multiplayer local · chat sem persistência</span>
-        <span>Design 01–12 · Implementação inicial</span>
+        <span>Design 01–15 · Corte jogável das etapas 5–7</span>
       </footer>
     </div>
 
+    <div id="rest-modal" class="rest-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rest-title">
+      <section class="rest-card">
+        <h2 id="rest-title">Descanso Ressonante</h2>
+        <div id="rest-content"></div>
+        <button id="rest-close-button" type="button">Continuar</button>
+      </section>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -97,4 +97,4 @@ As três somam apenas **1.200 XP e 90 Eteritas por dia**. Esse valor é pequeno 
 ## 7. Validação
 
 - A validação pontual em memória confirmou IDs únicos, mapas, facções, monstros, itens, NPCs, preços, níveis, pré-requisitos sem ciclos, cinco chefes na campanha, 11 zonas, três missões por facção e o limite diário.
-- `node scripts/validar-dados.mjs` foi executado, mas o arquivo não existe (`MODULE_NOT_FOUND`). Nenhum script foi criado porque a tarefa proíbe código novo; a verificação pontual acima foi usada sem modificar os dados existentes.
+- Atualização de 17/12: `node scripts/validar-dados.mjs` existe e foi executado com aprovação, incluindo estas referências.
