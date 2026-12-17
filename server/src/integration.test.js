@@ -76,8 +76,28 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await waitFor(() => server.exitCode !== null ? false : true, "processo iniciado");
     await waitFor(() => serverErrors.includes("Servidor Colyseus rodando"), "servidor ouvindo");
     assert.equal(server.exitCode, null, serverErrors);
+    const health = await api(base, "/health");
+    assert.equal(health.status, "ok");
+    assert.equal(typeof health.version, "string");
+    assert.deepEqual(Object.keys(health).sort(), ["status", "version"]);
+    const allowedOrigin = await fetch(`${base}/api/characters`, { method: "OPTIONS", headers: { Origin: "http://localhost:5173" } });
+    assert.equal(allowedOrigin.status, 204);
+    assert.equal(allowedOrigin.headers.get("access-control-allow-origin"), "http://localhost:5173");
+    const rejectedOrigin = await fetch(`${base}/api/characters`, { headers: { Origin: "https://origem.invalid" } });
+    assert.equal(rejectedOrigin.status, 403);
+    const malformedJson = await fetch(`${base}/api/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{" });
+    assert.equal(malformedJson.status, 400);
+    assert.ok(!(await malformedJson.text()).includes("at "));
 
-    const trainingAccount = await createAccount(base, `treino${Date.now()}`.slice(0, 16), "Treinador Teste");
+    const trainingUsername = `treino${Date.now()}`.slice(0, 16);
+    const trainingAccount = await createAccount(base, trainingUsername, "Treinador Teste");
+    const previousToken = trainingAccount.token;
+    const replacementLogin = await api(base, "/api/login", { method: "POST", body: { username: trainingUsername, password: "senha-segura" } });
+    trainingAccount.token = replacementLogin.token;
+    const previousSession = await fetch(`${base}/api/characters`, { headers: { Authorization: `Bearer ${previousToken}` } });
+    assert.equal(previousSession.status, 401);
+    const currentSession = await fetch(`${base}/api/characters`, { headers: { Authorization: `Bearer ${trainingAccount.token}` } });
+    assert.equal(currentSession.status, 200);
     const trainingClient = new Client(`ws://127.0.0.1:${port}`);
     const trainingRoom = await trainingClient.joinOrCreate("mundo", {
       sessionToken: trainingAccount.token,
@@ -99,6 +119,8 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     const combatAccount = await createAccount(base, `combate${Date.now()}`.slice(0, 16), "Combatente Teste");
     database = new DatabaseSync(databasePath);
     database.exec("PRAGMA busy_timeout = 5000");
+    assert.equal(database.prepare("PRAGMA user_version").get().user_version, 1);
+    assert.equal(database.prepare("PRAGMA journal_mode").get().journal_mode, "wal");
     database.prepare(`
       UPDATE characters SET level = 5, experience_total = 2000,
         attributes_json = ?, health = 500, energy = 200,
