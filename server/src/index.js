@@ -1,10 +1,12 @@
-import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { Server } from "colyseus";
 import express from "express";
 import { TILE_SIZE } from "./game-rules.js";
+import { createBackup } from "./backup.js";
 import { WorldRoom } from "./world.js";
 
 const mapsData = JSON.parse(readFileSync(new URL("../../data/mapas.json", import.meta.url), "utf8"));
@@ -12,6 +14,14 @@ const personagemData = JSON.parse(readFileSync(new URL("../../data/personagem.js
 const appearanceCatalog = personagemData.personagem.aparencia.catalogo;
 const initialMap = mapsData.mapas[0];
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+const BACKUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const version = process.env.APP_VERSION || "0.1.0";
+const allowedOrigins = new Set((process.env.PUBLIC_ORIGIN || "http://localhost:5173,http://127.0.0.1:5173")
+  .split(",").map((origin) => origin.trim()).filter(Boolean));
+if (process.env.NODE_ENV === "production" && (!process.env.PUBLIC_ORIGIN || (process.env.SESSION_SECRET?.length ?? 0) < 32)) {
+  throw new Error("Produção exige PUBLIC_ORIGIN e SESSION_SECRET com pelo menos 32 caracteres.");
+}
+const backupDirectory = process.env.BACKUP_DIR || fileURLToPath(new URL("../data/backups/", import.meta.url));
 
 const dataDirectory = new URL("../data/", import.meta.url);
 mkdirSync(dataDirectory, { recursive: true });
@@ -21,6 +31,7 @@ const db = process.env.DATABASE_PATH === ":memory:"
 db.exec(`
   PRAGMA foreign_keys = ON;
   PRAGMA journal_mode = WAL;
+  PRAGMA busy_timeout = 5000;
   CREATE TABLE IF NOT EXISTS accounts (
     id TEXT PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
@@ -62,6 +73,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS characters_account_idx ON characters(account_id);
   CREATE INDEX IF NOT EXISTS sessions_account_idx ON sessions(account_id);
 `);
+if (db.prepare("PRAGMA user_version").get().user_version < 1) db.exec("PRAGMA user_version = 1");
 
 function apiError(response, status, message) {
   return response.status(status).json({ error: message });
@@ -89,16 +101,25 @@ function normalizeAppearance(value) {
 }
 
 function hashToken(token) {
-  return createHash("sha256").update(token).digest("hex");
+  return process.env.SESSION_SECRET
+    ? createHmac("sha256", process.env.SESSION_SECRET).update(token).digest("hex")
+    : createHash("sha256").update(token).digest("hex");
 }
 
 function createSession(accountId) {
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
-  db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now);
-  db.prepare("INSERT INTO sessions (token_hash, account_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
-    .run(hashToken(token), accountId, now + SESSION_DURATION_MS, now);
-  return token;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare("DELETE FROM sessions WHERE expires_at <= ? OR account_id = ?").run(now, accountId);
+    db.prepare("INSERT INTO sessions (token_hash, account_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
+      .run(hashToken(token), accountId, now + SESSION_DURATION_MS, now);
+    db.exec("COMMIT");
+    return token;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 function getSessionAccount(token) {
@@ -172,10 +193,18 @@ function createCharacter(accountId, name, appearance) {
 
 const port = Number(process.env.PORT || 2567);
 
-const transport = new WebSocketTransport();
+const transport = new WebSocketTransport({
+  beforeUpgrade(request) {
+    const origin = request.headers.get("origin");
+    if (origin && !allowedOrigins.has(origin)) return new Response(null, { status: 403 });
+  },
+});
 const app = transport.getExpressApp();
 app.use((request, response, next) => {
-  response.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = request.headers.origin;
+  response.setHeader("Vary", "Origin");
+  if (origin && !allowedOrigins.has(origin)) return apiError(response, 403, "Origem não permitida.");
+  if (origin) response.setHeader("Access-Control-Allow-Origin", origin);
   response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   if (request.method === "OPTIONS") {
@@ -185,6 +214,14 @@ app.use((request, response, next) => {
   next();
 });
 app.use(express.json({ limit: "16kb" }));
+app.get("/health", (request, response) => {
+  try {
+    const healthy = db.prepare("PRAGMA quick_check").get().quick_check === "ok";
+    response.status(healthy ? 200 : 503).json({ status: healthy ? "ok" : "error", version });
+  } catch {
+    response.status(503).json({ status: "error", version });
+  }
+});
 
 app.post("/api/register", (request, response) => {
   const username = normalizeUsername(request.body?.username);
@@ -256,8 +293,32 @@ app.post("/api/characters", requireAuth, (request, response) => {
     apiError(response, 409, "Não foi possível criar este personagem.");
   }
 });
+app.use((error, request, response, next) => {
+  if (response.headersSent) return next(error);
+  if (error?.type === "entity.parse.failed" || error instanceof SyntaxError) return apiError(response, 400, "JSON inválido.");
+  return apiError(response, 500, "Não foi possível concluir a solicitação.");
+});
 
 const gameServer = new Server({ transport });
 gameServer.define("mundo", WorldRoom, { db, getSessionAccount });
 await gameServer.listen(port);
 console.log(`Servidor Colyseus rodando em ws://localhost:${port}`);
+const backupTimer = setInterval(() => {
+  try {
+    createBackup(db, backupDirectory);
+  } catch {
+    console.error(JSON.stringify({ timestamp: new Date().toISOString(), environment: process.env.NODE_ENV || "development", version, event: "backup_failed" }));
+  }
+}, BACKUP_INTERVAL_MS);
+backupTimer.unref();
+let shuttingDown = false;
+async function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  clearInterval(backupTimer);
+  await gameServer.gracefullyShutdown(false);
+  db.close();
+  process.exit(0);
+}
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

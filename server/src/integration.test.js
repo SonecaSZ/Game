@@ -57,7 +57,14 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
   const databasePath = path.join(testDirectory, "jogo.sqlite");
   const server = spawn(process.execPath, ["src/index.js"], {
     cwd: path.resolve("."),
-    env: { ...process.env, PORT: String(port), DATABASE_PATH: databasePath },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      DATABASE_PATH: databasePath,
+      BACKUP_DIR: path.join(testDirectory, "backups"),
+      PUBLIC_ORIGIN: "http://localhost:5173",
+      SESSION_SECRET: "integration-secret-with-at-least-32-characters",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let serverErrors = "";
