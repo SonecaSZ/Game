@@ -379,6 +379,11 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await delay(150);
     assert.equal(ownPlayer(shopRoom).eteritas, balanceBeforeRejectedPurchase);
     assert.equal(inventories.at(-1).used, 30);
+    const soldItem = inventories.at(-1).items.find((item) => item.itemId === "lamina_ressonante" && !item.equippedSlot);
+    const balanceBeforeSale = ownPlayer(shopRoom).eteritas;
+    shopRoom.send("shopSell", { npcId: "mercador_vilarejo", instanceId: soldItem.instanceId, quantity: 1 });
+    await waitFor(() => inventories.at(-1)?.used === 29 && ownPlayer(shopRoom).eteritas === balanceBeforeSale + 1, "venda de equipamento ao NPC");
+    assert.ok(!inventories.at(-1).items.some((item) => item.instanceId === soldItem.instanceId));
     await shopRoom.leave();
     rooms.splice(rooms.indexOf(shopRoom), 1);
   } finally {

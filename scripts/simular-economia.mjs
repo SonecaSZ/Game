@@ -10,7 +10,7 @@ const dados = Object.fromEntries(await Promise.all(arquivos.map(async (nome) => 
   JSON.parse(await readFile(path.join(raiz, 'data', `${nome}.json`), 'utf8')),
 ])));
 
-// Premissas propostas, deliberadamente separadas dos dados atuais.
+// Premissas da economia aplicada; os campos "proposto" preservam o comparativo histórico.
 const ABATES_POR_HORA = 300; // 12 s por abate, incluindo combate, deslocamento e respawn.
 const GOLPES_TREINO_POR_HORA = 1800;
 const XP_TREINO_POR_GOLPE = 10;
@@ -25,20 +25,14 @@ const probabilidadeMaterial = regraComum.resultados.find((r) => r.resultado === 
 const probabilidadeEquipamento = regraComum.resultados.find((r) => r.resultado === 'equipamento_aleatorio').probabilidade / 100;
 const pesoRaridades = dados.inventario.raridades.reduce((total, raridade) => total + raridade.peso, 0);
 
-const nivelReferenciaMapa = new Map();
-for (const monstro of comuns) {
-  nivelReferenciaMapa.set(monstro.mapa_id, Math.max(nivelReferenciaMapa.get(monstro.mapa_id) ?? 0, monstro.nivel));
-}
-
 function xpProximoNivel(nivel) {
   if (nivel >= dados.personagem.experiencia.nivel_max) return null;
+  if (nivel >= 60) return 183000 + 3000 * (nivel - 60);
   return 50 * nivel ** 2 + 50 * nivel;
 }
 
 function xpProximoNivelProposto(nivel) {
-  const atual = xpProximoNivel(nivel);
-  if (atual === null || nivel < 60) return atual;
-  return 183000 + 3000 * (nivel - 60);
+  return xpProximoNivel(nivel);
 }
 
 function xpMonstroComum(nivel) {
@@ -53,14 +47,14 @@ function escolherMonstro(nivelPersonagem) {
 
 function precoMaterialComum(itemId) {
   const material = dados.inventario.materiais.comuns.find((item) => item.item_id === itemId);
-  if (!material) throw new Error(`Material comum desconhecido: ${itemId}`);
-  return Math.max(1, Math.floor(nivelReferenciaMapa.get(material.mapa_id) / 3));
+  if (!Number.isInteger(material?.valor_compra_npc)) throw new Error(`Preço de material comum desconhecido: ${itemId}`);
+  return material.valor_compra_npc;
 }
 
 function precoMaterialChefe(monstroId) {
   const chefe = dados.monstros.catalogo.chefes.find((monstro) => monstro.id === monstroId);
   if (!chefe) throw new Error(`Chefe desconhecido: ${monstroId}`);
-  return 20 * chefe.nivel;
+  return dados.inventario.compra_por_npcs.multiplicador_material_chefe * chefe.nivel;
 }
 
 function precoEquipamentoNpc(nivelItem, multiplicador = 1) {
@@ -147,7 +141,7 @@ function simularRefino(nivelPersonagem) {
   return dados.refino.refino.chances_por_refino_destino.slice(0, 5).map(({ destino, chance_percentual }) => {
     const tentativas = 1 / (chance_percentual / 100);
     const materiais = 2 * destino * tentativas;
-    const custoAtual = 100 * NIVEL_ITEM_REFINO * destino * tentativas;
+    const custoAtual = (destino <= 5 ? 50 * NIVEL_ITEM_REFINO : 100 * NIVEL_ITEM_REFINO * destino) * tentativas;
     const custoProposto = 50 * NIVEL_ITEM_REFINO * tentativas;
     const custoMateriaisReservados = materiais * receita.preco_material;
     return {

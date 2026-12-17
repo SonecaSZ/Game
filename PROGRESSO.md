@@ -1,9 +1,16 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–13 e documento 15 concluídos; próxima revisão de economia e publicação.
+**Etapa atual:** etapas 5–13 e documentos 14–15 concluídos; próxima revisão de segurança e publicação.
 
 ## Concluído
+
+### Economia e balanceamento — Documento 14
+
+- Curva de XP mantida até o nível 59 e suavizada de 60 a 99; total do nível 100 agora é 13.259.000 XP.
+- NPCs compram equipamentos, materiais com preço definido, materiais de chefes e gemas; refino +1 a +5 custa `50 × nível do item` por tentativa.
+- Decisão: a proposta foi aplicada por ser a pendência desta rodada; dados, servidor, HUD funcional, simulação e documentos ficaram coerentes.
+- Validação de dados, simulação, 22 testes e build do cliente aprovados.
 
 ### Correção de compras — 17/12/2026
 
@@ -241,4 +248,4 @@
 
 ## Próxima tarefa
 
-Revisar **economia, balanceamento, segurança e publicação**, concluindo as pendências restantes.
+Revisar **segurança e publicação**, concluindo as pendências restantes.
