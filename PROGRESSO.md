@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–9 concluídas; próxima implementação na etapa 10, mapas, viagem e chefes.
+**Etapa atual:** etapas 5–10 concluídas; próxima implementação na etapa 11, grupos, mercado e correio.
 
 ## Concluído
 
@@ -45,6 +45,14 @@
 - Descanso de coleta usa referência/taxa conservadora, 60%, recursos comuns e XP de profissão, sem recursos raros.
 - Decisão: combate automático e coleta de recursos automática são alternados entre si para manter uma única atividade principal.
 - Testes de fórmulas, coleta online, aprimoramento e regressão completa aprovados.
+
+### Mapas, viagem e chefes — Etapa 10 do PLANO.md
+
+- Quinze mapas com obstáculos funcionais, portais próximos, nível e portões por primeira derrota validados pelo servidor.
+- Sintonia persistente, viagem rápida com canal/recarga, proteção de chegada e cancelamento por ações ou dano.
+- Chefes com impacto compartilhado, telegráficos e cinco habilidades especiais: enraizamento, empurrão, lentidão, cadeia e atração.
+- Decisão: a cadeia de relâmpagos procura cada salto em até 6 tiles do alvo anterior.
+- Testes reais de viagem rápida, telegráfico, execução de habilidade, chefe e regressão aprovados.
 
 ### 01 — Mundo e História
 
@@ -198,4 +206,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 10 do `PLANO.md` — Mais mapas, viagem e chefes**, preservando as etapas 5–9.
+Implementar a **etapa 11 do `PLANO.md` — Grupo, mercado e correio**, preservando as etapas 5–10.

@@ -6,14 +6,14 @@
 - [x] Interface funcional e decisões do documento 13, sem arte final.
 
 ## Em execução
-- [ ] Etapa 10: viagem rápida, sintonia, proteção, chefes com habilidades, portões e conteúdo restante dos mapas.
+- [ ] Etapa 11: Eteritas, grupos, mercado e correio com transações seguras.
 
 ## Concluído nesta sequência
 - [x] Etapa 8: seis skills do Aventureiro, energia, recargas, área, escudo, cura, investida, automação, interface e testes.
 - [x] Etapa 9: profissões, pontos de coleta, ferramentas, recursos, automação e Descanso de coleta.
+- [x] Etapa 10: viagem rápida, sintonia, proteção, chefes com habilidades, portões e conteúdo restante dos mapas.
 
 ## Pendentes
-- [ ] Etapa 11: Eteritas, grupos, mercado e correio com transações seguras.
 - [ ] Etapa 12: refino, gemas, fusão e recompensas diárias.
 - [ ] Etapa 13: clãs, classes e nove skills de classe.
 - [ ] NPCs, consumíveis, lojas, tutorial, campanha, facções e missões diárias do documento 15.
