@@ -304,13 +304,21 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     toolRoom.send("chooseClass", { classId: "caminhante_prismatico" });
     await waitFor(() => database.prepare("SELECT class_id FROM characters WHERE id = ?").get(combatAccount.character.id).class_id === "caminhante_prismatico", `escolha de classe: ${actionErrors.at(-1)?.message ?? ""}`);
     assert.ok(skillStates.some((state) => state.classId === "caminhante_prismatico"));
-    toolRoom.send("fastTravel", { destination: "bosque_dos_sussurros" });
-    await waitFor(() => ownPlayer(toolRoom).mapId === "bosque_dos_sussurros", `viagem para skill de classe: ${actionErrors.at(-1)?.message ?? ""}`, 8000);
-    toolRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
-    toolRoom.send("skill", { skillId: "tiro_de_horizonte", targetId: "surgimento_raposa_de_bruma_1" });
-    await waitFor(() => skillStates.at(-1)?.cooldowns.tiro_de_horizonte > Date.now(), "skill de classe");
     await toolRoom.leave();
     rooms.splice(rooms.indexOf(toolRoom), 1);
+    database.prepare("UPDATE characters SET map_id = 'bosque_dos_sussurros', x = 112, y = 784 WHERE id = ?").run(combatAccount.character.id);
+    const classRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(classRoom);
+    classRoom.onMessage("skillState", (state) => skillStates.push(state));
+    await waitFor(() => ownPlayer(classRoom), "estado da classe no Bosque");
+    classRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
+    classRoom.send("skill", { skillId: "tiro_de_horizonte", targetId: "surgimento_raposa_de_bruma_1" });
+    await waitFor(() => skillStates.at(-1)?.cooldowns.tiro_de_horizonte > Date.now(), "skill de classe");
+    await classRoom.leave();
+    rooms.splice(rooms.indexOf(classRoom), 1);
   } finally {
     for (const room of rooms) {
       try { await room.leave(); } catch { /* já desconectado */ }

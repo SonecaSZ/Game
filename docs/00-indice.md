@@ -37,6 +37,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 10 | [Viagem e Chefes](08-viagem-e-chefes.md) | [`viagem.json`](../data/viagem.json) | Sintonia, viagem rápida, portões e habilidades dos cinco chefes. |
 | 11 | [Grupo, Mercado e Correio](09-grupo-mercado-e-correio.md) | [`social.json`](../data/social.json) | Grupos, Eteritas, mercado com custódia e correio com anexos. |
 | 12 | [Refino, Gemas e Recompensas Diárias](10-refino-gemas-e-recompensas.md) | [`refino.json`](../data/refino.json) | Refino, encaixes, fusão de gemas e ciclo diário. |
+| 13 | [Clãs e Classes](11-clans-e-classes.md) | [`clans.json`](../data/clans.json) | Clãs, cargos, três classes e nove skills adicionais. |
 
 ## Ferramentas de arte
 
@@ -44,7 +45,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 
 ## Próxima etapa
 
-As etapas 2–12 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é a **etapa 13 do [`PLANO.md`](../PLANO.md): clãs e classes**.
+As etapas 2–13 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é **NPCs, consumíveis, lojas e missões do documento 15**.
 
 ## Ordem de trabalho
 

@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–12 concluídas; próxima implementação na etapa 13, clãs e classes.
+**Etapa atual:** etapas 5–13 concluídas; próxima implementação de NPCs e missões do documento 15.
 
 ## Concluído
 
@@ -68,6 +68,13 @@
 - Encaixes por raridade, cinco tipos de gemas, remoção com devolução e fusão garantida em três tiers.
 - Ciclo diário de sete dias com moeda, gemas, retirada manual e pendências preservadas por falta de espaço.
 - Testes de fórmulas e fluxo real de refino, encaixe, remoção, fusão e diária aprovados.
+
+### Clãs e classes — Etapa 13 do PLANO.md
+
+- Clãs de até 50 com criação paga, cargos, convites, administração e auditoria limitada a 50 registros.
+- Três classes após o nível 30, primeira escolha gratuita, troca com custo/recarga e preservação de progresso.
+- Nove skills de classe integradas ao combate manual/automático, incluindo escudo, áreas, deslocamento e longo alcance.
+- Testes de fórmulas, criação de clã, escolha de classe e Tiro de Horizonte aprovados.
 
 ### 01 — Mundo e História
 
@@ -221,4 +228,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 13 do `PLANO.md` — Clãs e classes**, preservando as etapas 5–12.
+Implementar **NPCs, consumíveis, lojas e missões do documento 15**, seguidos da revisão de economia e publicação.

@@ -6,7 +6,7 @@
 - [x] Interface funcional e decisões do documento 13, sem arte final.
 
 ## Em execução
-- [ ] Etapa 13: clãs, classes e nove skills de classe.
+- [ ] NPCs, consumíveis, lojas, tutorial, campanha, facções e missões diárias do documento 15.
 
 ## Concluído nesta sequência
 - [x] Etapa 8: seis skills do Aventureiro, energia, recargas, área, escudo, cura, investida, automação, interface e testes.
@@ -14,9 +14,9 @@
 - [x] Etapa 10: viagem rápida, sintonia, proteção, chefes com habilidades, portões e conteúdo restante dos mapas.
 - [x] Etapa 11: Eteritas, grupos, mercado e correio com transações seguras.
 - [x] Etapa 12: refino, gemas, fusão e recompensas diárias.
+- [x] Etapa 13: clãs, classes e nove skills de classe.
 
 ## Pendentes
-- [ ] NPCs, consumíveis, lojas, tutorial, campanha, facções e missões diárias do documento 15.
 - [ ] Economia e balanceamento final entre documentos e dados.
 - [ ] Regressão completa dos fluxos, segurança de publicação, health check, configuração e backups.
 - [ ] Revisão final, `FIM.txt` e commit final quando tudo estiver concluído ou bloqueado.
