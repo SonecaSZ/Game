@@ -34,6 +34,7 @@ Este documento define requisitos de lançamento; não declara que a implementaç
 - Sessões expiram e são invalidadas no login substituto, mantendo uma única sessão ativa por conta. Toda autoridade de combate, economia e recompensas permanece no servidor.
 - SQLite usa `foreign_keys=ON`, modo WAL, `busy_timeout=5000` e transações para operações com múltiplas escritas. Consultas usam parâmetros, nunca concatenação de entrada do usuário.
 - Migrações são versionadas, compatíveis com a versão anterior durante a implantação e testadas sobre cópia do banco.
+- Implementação local: `PUBLIC_ORIGIN` restringe HTTP e WebSocket, `SESSION_SECRET` assina os hashes das sessões, um novo login invalida a sessão anterior e `busy_timeout=5000` é aplicado na abertura do banco.
 - Dependências passam por auditoria; falhas altas ou críticas bloqueiam a publicação.
 
 ## 5. Testes Obrigatórios
@@ -52,6 +53,7 @@ Testes de fórmulas incluem limites, múltiplos níveis, valores máximos, proba
 ## 6. Backups e Observabilidade
 
 - Backup automático do SQLite a cada 6 horas, retenção diária de 7 dias e semanal de 4 semanas, com cópia fora do servidor e teste de restauração mensal.
+- Implementação local: `BACKUP_DIR` define o destino, `VACUUM INTO` gera o arquivo consistente e o teste automatizado abre o backup e valida dados e integridade. Cópia externa, alertas e restauração mensal continuam sendo procedimentos de operação.
 - Logs estruturados contêm timestamp, ambiente, versão e ID de correlação, sem senhas, tokens ou conteúdo privado de mensagens.
 - Métricas mínimas: conexões, duração de ticks, latência de ações, erros, memória, disco, escritas SQLite, falhas de transação e duração dos Descansos.
 - Alertas: p95 do tick acima de 150 ms por 5 minutos, erros acima de 2% por 5 minutos, disco acima de 80% ou falha de backup.
@@ -63,7 +65,7 @@ Ambiente de referência: Node.js 22 LTS, dependências instaladas pelos lockfile
 
 1. Em `client/`, executar `npm ci` e `npm run build`; publicar `client/dist/` em hospedagem estática com HTTPS e cache versionado.
 2. Em `server/`, executar `npm ci`; validar a inicialização com `npm start` em homologação antes da produção.
-3. Configurar `DATABASE_PATH`, `PUBLIC_ORIGIN` e `SESSION_SECRET` pelo ambiente, sem gravar valores reais no repositório.
+3. Configurar `DATABASE_PATH`, `PUBLIC_ORIGIN` e `SESSION_SECRET` pelo ambiente, sem gravar valores reais no repositório. `BACKUP_DIR` e `APP_VERSION` são opcionais; produção exige segredo de sessão com pelo menos 32 caracteres.
 4. Executar testes, validação de JSON, migrações e smoke tests em homologação; liberar produção somente com todos os critérios aprovados.
 5. Fazer backup, implantar o servidor compatível, verificar `/health`, publicar o cliente e repetir os smoke tests com duas sessões.
 6. Em falha, interromper o rollout e restaurar o artefato anterior e o backup compatível, preservando registros e evitando migrações destrutivas.

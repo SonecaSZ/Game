@@ -3,7 +3,7 @@
   "jogo_id": "ecos_de_aethelgard",
   "documento": "docs/12-polimento-e-publicacao.md",
   "versao_dados": "1.0.0",
-  "status": "planejado",
+  "status": "implementacao_local",
   "criterio_prontidao": {
     "testes_obrigatorios_aprovados": true,
     "backup_e_restauracao_verificados": true,
@@ -80,7 +80,10 @@
     "retencao_diaria_dias": 7,
     "retencao_semanal_semanas": 4,
     "copia_fora_do_servidor": true,
-    "teste_restauracao": "mensal"
+    "teste_restauracao": "mensal",
+    "automatico_local": true,
+    "restauracao_automatizada_validada": true,
+    "destino_variavel_ambiente": "BACKUP_DIR"
   },
   "observabilidade": {
     "logs_estruturados": true,
@@ -109,6 +112,7 @@
       "inicializacao": "npm start"
     },
     "variaveis_ambiente": ["DATABASE_PATH", "PUBLIC_ORIGIN", "SESSION_SECRET"],
+    "variaveis_ambiente_opcionais": ["BACKUP_DIR", "APP_VERSION"],
     "segredos_no_repositorio": false,
     "ambientes_separados": ["desenvolvimento", "homologacao", "producao"]
   },

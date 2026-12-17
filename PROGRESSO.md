@@ -1,9 +1,16 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–13 e documentos 14–15 concluídos; próxima revisão de segurança e publicação.
+**Etapa atual:** implementação local das etapas 5–14 e documentos 14–15 concluída; homologação manual de publicação pendente.
 
 ## Concluído
+
+### Segurança e publicação local — Etapa 14
+
+- `/health` valida o SQLite e expõe somente estado/versão; HTTP e WebSocket usam allowlist por `PUBLIC_ORIGIN` e erros de API não exibem stack traces.
+- Login substituto invalida a sessão anterior, `SESSION_SECRET` assina os hashes, banco tem timeout e versão inicial de migração, e o encerramento é gracioso.
+- Backup local a cada 6 horas com retenção e restauração validada em teste; diretório configurável por `BACKUP_DIR`.
+- Regressão real, 23 testes e build aprovados; auditoria: zero vulnerabilidades no cliente e nenhuma alta/crítica no servidor (16 moderadas e 2 baixas transitivas, sem correção não destrutiva disponível).
 
 ### Economia e balanceamento — Documento 14
 
@@ -248,4 +255,4 @@
 
 ## Próxima tarefa
 
-Revisar **segurança e publicação**, concluindo as pendências restantes.
+Eliminar avisos do cliente de teste, separar o bundle e registrar a homologação manual restante.

@@ -6,9 +6,10 @@
 - [x] Interface funcional e decisões do documento 13, sem arte final.
 
 ## Em execução
-- [ ] Regressão completa dos fluxos, segurança de publicação, health check, configuração e backups.
+- Nenhuma tarefa de código em andamento.
 
 ## Concluído nesta sequência
+- [x] Regressão real, allowlist HTTP/WebSocket, sessão única, health check, migração inicial, encerramento seguro e backup restaurável com retenção; auditoria sem vulnerabilidades altas ou críticas.
 - [x] Economia do documento 14 aplicada: XP 60–99, preços de venda a NPCs e refino +1 a +5, sem alterar XP 1–59; testes e simulação aprovados.
 - [x] Loja rejeita compra sem espaço antes de debitar, com regressão real de inventário cheio.
 - [x] Etapa 8: seis skills do Aventureiro, energia, recargas, área, escudo, cura, investida, automação, interface e testes.
