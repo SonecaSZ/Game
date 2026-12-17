@@ -7,3 +7,5 @@ server/data/backups/
 arte-gerada/rascunhos/
 scripts/arte/.venv/
 scripts/arte/__pycache__/
+
+log-noite.txt
