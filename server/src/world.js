@@ -78,6 +78,9 @@ class Player extends Schema {
     this.vitalidade = 5;
     this.shield = 0;
     this.shieldUntil = 0;
+    this.rootedUntil = 0;
+    this.slowedUntil = 0;
+    this.slowPercent = 0;
   }
 }
 
@@ -87,6 +90,7 @@ for (const field of [
   "health", "maxHealth", "energy", "maxEnergy", "pendingAttributePoints",
   "respawnAt", "protectionUntil", "attackPhysical", "attackArcane", "defense",
   "critical", "dodge", "forca", "agilidade", "intelecto", "vitalidade", "shield", "shieldUntil",
+  "rootedUntil", "slowedUntil", "slowPercent",
 ]) type("number")(Player.prototype, field);
 for (const field of ["flipX", "autoAttack", "autoCollect", "autoGather", "dead", "inCombat"]) type("boolean")(Player.prototype, field);
 
@@ -107,11 +111,13 @@ class Monster extends Schema {
     this.alive = true;
     this.respawnAt = 0;
     this.targetId = "";
+    this.abilityId = "";
+    this.abilityUntil = 0;
   }
 }
 
-for (const field of ["speciesId", "name", "mapId", "rank", "targetId"]) type("string")(Monster.prototype, field);
-for (const field of ["x", "y", "spawnX", "spawnY", "health", "maxHealth", "level", "respawnAt"]) type("number")(Monster.prototype, field);
+for (const field of ["speciesId", "name", "mapId", "rank", "targetId", "abilityId"]) type("string")(Monster.prototype, field);
+for (const field of ["x", "y", "spawnX", "spawnY", "health", "maxHealth", "level", "respawnAt", "abilityUntil"]) type("number")(Monster.prototype, field);
 type("boolean")(Monster.prototype, "alive");
 
 class GatheringNode extends Schema {
@@ -238,6 +244,7 @@ export class WorldRoom extends Room {
 
     this.onMessage("move", (client, data) => this.handleMove(client.sessionId, data));
     this.onMessage("travel", (client, data) => this.handleTravel(client.sessionId, data));
+    this.onMessage("fastTravel", (client, data) => this.startFastTravel(client.sessionId, data?.destination));
     this.onMessage("target", (client, data) => this.handleTarget(client.sessionId, data));
     this.onMessage("attack", (client, data) => this.tryPlayerAttack(client.sessionId, data?.targetId, false));
     this.onMessage("skill", (client, data) => this.trySkill(client.sessionId, data?.skillId, { targetId: data?.targetId }));
@@ -290,6 +297,12 @@ export class WorldRoom extends Room {
         defeated_at INTEGER NOT NULL,
         PRIMARY KEY(character_id, boss_id)
       );
+      CREATE TABLE IF NOT EXISTS character_map_attunements (
+        character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        map_id TEXT NOT NULL,
+        attuned_at INTEGER NOT NULL,
+        PRIMARY KEY(character_id, map_id)
+      );
       CREATE TABLE IF NOT EXISTS character_professions (
         character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
         profession_id TEXT NOT NULL,
@@ -307,6 +320,7 @@ export class WorldRoom extends Room {
       auto_gather: "INTEGER NOT NULL DEFAULT 0",
       selected_profession_id: "TEXT NOT NULL DEFAULT 'herborismo'",
       selected_node_id: "TEXT",
+      travel_cooldown_until: "INTEGER NOT NULL DEFAULT 0",
     };
     for (const [name, definition] of Object.entries(newColumns)) {
       if (!characterColumns.has(name)) this.db.exec(`ALTER TABLE characters ADD COLUMN ${name} ${definition}`);
@@ -370,7 +384,15 @@ export class WorldRoom extends Room {
           monster.level = monsterSpecies.nivel;
           monster.rank = monsterSpecies.rank;
           this.state.monsters.set(id, monster);
-          this.monsterRuntime.set(id, { species: monsterSpecies, nextAttackAt: 0, contributions: new Map(), returning: false });
+          this.monsterRuntime.set(id, {
+            species: monsterSpecies,
+            nextAttackAt: 0,
+            nextImpactAt: Date.now() + 12000,
+            nextSpecialAt: Date.now() + 16000,
+            pendingAbility: null,
+            contributions: new Map(),
+            returning: false,
+          });
         }
       }
     }
@@ -410,6 +432,10 @@ export class WorldRoom extends Room {
     for (const profession of professionsData.profissoes) {
       this.db.prepare("INSERT OR IGNORE INTO character_professions(character_id, profession_id) VALUES (?, ?)").run(character.id, profession.id);
     }
+    this.db.prepare("INSERT OR IGNORE INTO character_map_attunements(character_id, map_id, attuned_at) VALUES (?, ?, ?)")
+      .run(character.id, initialMap.id, now);
+    this.db.prepare("INSERT OR IGNORE INTO character_map_attunements(character_id, map_id, attuned_at) VALUES (?, ?, ?)")
+      .run(character.id, map.id, now);
     const session = {
       accountId: account.id,
       characterId: character.id,
@@ -430,6 +456,9 @@ export class WorldRoom extends Room {
       selectedNodeId: character.selected_node_id,
       gathering: null,
       gatherRetryAt: 0,
+      fastTravel: null,
+      fastTravelCooldownUntil: character.travel_cooldown_until ?? 0,
+      attunedMaps: new Set(this.db.prepare("SELECT map_id FROM character_map_attunements WHERE character_id = ?").all(character.id).map((row) => row.map_id)),
       activity: map.id === initialMap.id && player.level < 5 ? "training" : "combat",
       activitySince: now,
       nextRegenAt: now + 1000,
@@ -463,6 +492,7 @@ export class WorldRoom extends Room {
       this.sendInventory(client.sessionId);
       this.sendSkillState(client.sessionId);
       this.sendProfessionState(client.sessionId);
+      this.sendTravelState(client.sessionId);
       for (const drop of this.drops.values()) {
         if (drop.ownerCharacterId !== character.id) continue;
         client.send("dropSpawn", { id: drop.id, x: drop.x, y: drop.y, mapId: drop.mapId, item: publicItem(drop.item), expiresAt: drop.expiresAt });
@@ -487,7 +517,7 @@ export class WorldRoom extends Room {
         last_safe_map_id = ?, last_common_map_id = ?, x = ?, y = ?,
         auto_attack = ?, auto_collect = ?, disconnected_at = ?, activity_reference_json = ?,
         skill_cooldowns_json = ?, shield_value = ?, shield_expires_at = ?,
-        auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, updated_at = ?
+        auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, travel_cooldown_until = ?, updated_at = ?
       WHERE id = ?
     `).run(
       player.level,
@@ -511,6 +541,7 @@ export class WorldRoom extends Room {
       Number(player.autoGather),
       session.selectedProfessionId,
       session.selectedNodeId,
+      session.fastTravelCooldownUntil,
       Date.now(),
       session.characterId,
     );
@@ -593,9 +624,15 @@ export class WorldRoom extends Room {
     const map = mapsById.get(player.mapId);
     if (!map || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
     const now = Date.now();
+    if (now < player.rootedUntil) {
+      session.client.send("positionCorrection", { x: player.x, y: player.y, mapId: player.mapId });
+      return;
+    }
+    if (Math.hypot(data.x - player.x, data.y - player.y) > 1) this.cancelFastTravel(sessionId);
     if (session.gathering && Math.hypot(data.x - player.x, data.y - player.y) > 1) this.cancelGathering(sessionId);
     const elapsed = Math.max(0.05, Math.min(1, (now - session.lastMoveAt) / 1000));
-    const maximumDistance = PLAYER_SPEED * elapsed + 24;
+    const speedMultiplier = now < player.slowedUntil ? Math.max(0.1, 1 - player.slowPercent / 100) : 1;
+    const maximumDistance = PLAYER_SPEED * speedMultiplier * elapsed + 24;
     const distance = Math.hypot(data.x - player.x, data.y - player.y);
     session.lastMoveAt = now;
     if (distance > maximumDistance || !canOccupy(map, data.x, data.y)) {
@@ -624,12 +661,74 @@ export class WorldRoom extends Room {
     });
   }
 
+  sendTravelState(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    session.client.send("travelState", {
+      attunedMaps: [...session.attunedMaps],
+      channel: session.fastTravel,
+      cooldownUntil: session.fastTravelCooldownUntil,
+    });
+  }
+
+  cancelFastTravel(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session?.fastTravel) return;
+    session.fastTravel = null;
+    this.sendTravelState(sessionId);
+  }
+
+  startFastTravel(sessionId, destination) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const worldDestination = worldMapsById.get(destination);
+    if (!session || !player || !worldDestination || player.dead) return;
+    const fail = (message) => session.client.send("actionError", { message });
+    if (player.level < 5) return fail("Viagem rápida desbloqueada no nível 5.");
+    if (!session.attunedMaps.has(player.mapId) || !session.attunedMaps.has(destination)) return fail("Sintonize origem e destino antes de viajar.");
+    if (Date.now() < session.fastTravelCooldownUntil) return fail("Viagem rápida em recarga.");
+    if (Date.now() < session.combatUntil) return fail("Viaje somente fora de combate.");
+    if (player.level < worldDestination.nivel_min) return fail(`Nível ${worldDestination.nivel_min} necessário.`);
+    const gate = travelData.portoes_progressao.find((candidate) => candidate.destino_mapa_id === destination);
+    if (gate && !session.bosses.has(gate.chefe_id)) return fail("Derrote o chefe exigido antes de atravessar.");
+    let bossActive = false;
+    this.state.monsters.forEach((monster) => {
+      if (monster.mapId === destination && monster.rank === "chefe" && monster.alive && monster.targetId) bossActive = true;
+    });
+    if (bossActive) return fail("O destino possui um encontro de chefe ativo.");
+    session.fastTravel = { destination, completeAt: Date.now() + 5000 };
+    this.sendTravelState(sessionId);
+  }
+
+  completeFastTravel(sessionId, now) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const channel = session?.fastTravel;
+    if (!channel || now < channel.completeAt) return;
+    const destination = worldMapsById.get(channel.destination);
+    const gate = travelData.portoes_progressao.find((candidate) => candidate.destino_mapa_id === channel.destination);
+    if (!destination || player.dead || now < session.combatUntil || player.level < destination.nivel_min
+      || !session.attunedMaps.has(channel.destination) || (gate && !session.bosses.has(gate.chefe_id))) {
+      this.cancelFastTravel(sessionId);
+      return;
+    }
+    session.fastTravelCooldownUntil = now + 10000;
+    session.fastTravel = null;
+    const map = mapsById.get(channel.destination);
+    this.changePlayerMap(sessionId, channel.destination, map.ressonador
+      ? { x: (map.ressonador.x + 0.5) * TILE_SIZE, y: (map.ressonador.y + 0.5) * TILE_SIZE }
+      : null);
+  }
+
   changePlayerMap(sessionId, mapId, spawn = null) {
     const session = this.characterSessions.get(sessionId);
     const player = this.state.players.get(sessionId);
     const map = mapsById.get(mapId);
     if (!session || !player || !map) return;
     player.mapId = mapId;
+    session.attunedMaps.add(mapId);
+    this.db.prepare("INSERT OR IGNORE INTO character_map_attunements(character_id, map_id, attuned_at) VALUES (?, ?, ?)")
+      .run(session.characterId, mapId, Date.now());
     player.x = spawn?.x ?? map.tamanho.largura * TILE_SIZE / 2;
     player.y = spawn?.y ?? map.tamanho.altura * TILE_SIZE / 2;
     player.targetId = "";
@@ -637,11 +736,13 @@ export class WorldRoom extends Room {
     session.manualTargetId = null;
     session.combatUntil = 0;
     session.gathering = null;
+    session.fastTravel = null;
     session.lastMoveAt = Date.now();
     if (map.tipo === "cidade") session.lastSafeMapId = mapId;
     if (map.tipo === "zona_combate") session.lastCommonMapId = mapId;
     this.setActivity(sessionId, mapId === initialMap.id && player.level < 5 ? "training" : "combat");
     session.client.send("mapChange", { mapId, x: player.x, y: player.y });
+    this.sendTravelState(sessionId);
     this.saveCharacter(sessionId);
   }
 
@@ -699,6 +800,7 @@ export class WorldRoom extends Room {
 
     session.lastAttackAt = now;
     session.lastActionAt = now;
+    this.cancelFastTravel(sessionId);
     player.protectionUntil = 0;
     if (monster.speciesId === "eco_de_treino") {
       this.setActivity(sessionId, "training", now);
@@ -800,6 +902,7 @@ export class WorldRoom extends Room {
     const player = this.state.players.get(sessionId);
     const skill = skillsById.get(skillId);
     if (!session || !player || player.dead || !skill) return false;
+    if (skill.id === "investida_do_veu" && Date.now() < player.rootedUntil) return false;
     const fail = (message) => {
       if (!automatic) session.client.send("actionError", { message });
       return false;
@@ -818,6 +921,7 @@ export class WorldRoom extends Room {
     }
 
     player.energy -= skill.custo_energia;
+    this.cancelFastTravel(sessionId);
     session.skillCooldowns.set(skillId, now + skill.tempo_recarga_segundos * 1000);
     session.lastActionAt = now;
     player.protectionUntil = 0;
@@ -1183,6 +1287,7 @@ export class WorldRoom extends Room {
     if (Date.now() < session.combatUntil) return fail("Colete somente fora de combate.");
     if (distanceInTiles(player, node) > 1.05) return fail("Aproxime-se do ponto de coleta.");
     if (session.gathering) return false;
+    this.cancelFastTravel(sessionId);
     session.selectedNodeId = nodeId;
     session.gathering = {
       nodeId,
@@ -1199,7 +1304,7 @@ export class WorldRoom extends Room {
   updateAutomaticGathering(sessionId, now) {
     const session = this.characterSessions.get(sessionId);
     const player = this.state.players.get(sessionId);
-    if (!session || !player?.autoGather || player.dead || now < session.gatherRetryAt || session.gathering || now < session.combatUntil) return;
+    if (!session || !player?.autoGather || player.dead || now < session.gatherRetryAt || session.gathering || now < session.combatUntil || now < player.rootedUntil) return;
     let selected = null;
     this.state.gatheringNodes.forEach((node, nodeId) => {
       if (!node.available || node.mapId !== player.mapId || node.professionId !== session.selectedProfessionId) return;
@@ -1427,6 +1532,7 @@ export class WorldRoom extends Room {
         if (!player.inCombat) player.health = Math.min(player.maxHealth, player.health + Math.max(1, Math.floor(player.maxHealth * 0.05)));
         player.energy = Math.min(player.maxEnergy, player.energy + 5);
       }
+      this.completeFastTravel(sessionId, now);
       this.completeGathering(sessionId, now);
       this.updateAutomaticGathering(sessionId, now);
       if (player.autoAttack) {
@@ -1474,6 +1580,112 @@ export class WorldRoom extends Room {
     session.nextRegenAt = now + 1000;
   }
 
+  updateBossAbilities(monsterId, monster, now) {
+    const runtime = this.monsterRuntime.get(monsterId);
+    if (!runtime || monster.rank !== "chefe" || !monster.alive) return;
+    if (runtime.pendingAbility) {
+      if (now >= runtime.pendingAbility.executeAt) {
+        const ability = runtime.pendingAbility;
+        runtime.pendingAbility = null;
+        monster.abilityId = "";
+        monster.abilityUntil = 0;
+        this.executeBossAbility(monsterId, monster, ability, now);
+      }
+      return;
+    }
+    if (!monster.targetId) return;
+    const specialId = runtime.species.habilidade_adicional_id;
+    const special = monstersData.habilidades_exclusivas_chefes.find((ability) => ability.id === specialId);
+    const useSpecial = special && now >= runtime.nextSpecialAt;
+    if (!useSpecial && now < runtime.nextImpactAt) return;
+    const ability = useSpecial ? special : monstersData.impacto_de_chefe;
+    if (useSpecial) runtime.nextSpecialAt = now + special.recarga_segundos * 1000;
+    else runtime.nextImpactAt = now + monstersData.impacto_de_chefe.recarga_segundos * 1000;
+    runtime.pendingAbility = { id: ability.id, executeAt: now + ability.aviso_segundos * 1000 };
+    monster.abilityId = ability.id;
+    monster.abilityUntil = runtime.pendingAbility.executeAt;
+    this.broadcast("bossTelegraph", {
+      mapId: monster.mapId,
+      monsterId,
+      abilityId: ability.id,
+      x: monster.x,
+      y: monster.y,
+      radius: ability.raio_tiles ?? ability.alcance_tiles ?? 3,
+      until: monster.abilityUntil,
+    });
+  }
+
+  executeBossAbility(monsterId, monster, pending, now) {
+    const runtime = this.monsterRuntime.get(monsterId);
+    if (!runtime || !monster.alive) return;
+    const ability = pending.id === "impacto_de_chefe"
+      ? monstersData.impacto_de_chefe
+      : monstersData.habilidades_exclusivas_chefes.find((candidate) => candidate.id === pending.id);
+    if (!ability) return;
+    const stats = calculateMonsterStats(runtime.species, monstersData);
+    const multipliers = {
+      impacto_de_chefe: 1.25,
+      sussurros_enraizadores: 1.10,
+      terremoto_de_lapis: 1.35,
+      tempestade_de_vidro_solar: 1.30,
+      cadeia_de_relampagos: 1.20,
+      colapso_do_silencio: 1.50,
+    };
+    const targets = [];
+    if (ability.id === "cadeia_de_relampagos") {
+      const used = new Set();
+      let origin = monster;
+      let currentId = monster.targetId;
+      while (currentId && targets.length < ability.maximo_alvos) {
+        const current = this.state.players.get(currentId);
+        if (current && !current.dead && current.mapId === monster.mapId && now >= current.protectionUntil && distanceInTiles(origin, current) <= 6) {
+          targets.push({ sessionId: currentId, player: current });
+          used.add(currentId);
+          origin = current;
+        }
+        let nearest = null;
+        this.state.players.forEach((player, sessionId) => {
+          if (used.has(sessionId) || player.dead || player.mapId !== monster.mapId || now < player.protectionUntil) return;
+          const distance = distanceInTiles(origin, player);
+          if (distance > 6 || (nearest && distance >= nearest.distance)) return;
+          nearest = { sessionId, player, distance };
+        });
+        currentId = nearest?.sessionId ?? null;
+      }
+    } else {
+      this.state.players.forEach((player, sessionId) => {
+        if (player.dead || player.mapId !== monster.mapId || now < player.protectionUntil || !this.canFightMonster(sessionId, monster)) return;
+        if (distanceInTiles(monster, player) <= ability.raio_tiles && hasLineOfSight(mapsById.get(monster.mapId), monster, player)) targets.push({ sessionId, player });
+      });
+    }
+    for (const { sessionId, player } of targets) {
+      this.applyMonsterDamage(monsterId, monster, player, Math.floor(stats.attack * multipliers[ability.id]), now, ability.id, sessionId);
+      if (ability.id === "sussurros_enraizadores") player.rootedUntil = now + ability.duracao_enraizamento_segundos * 1000;
+      if (ability.id === "tempestade_de_vidro_solar") {
+        player.slowedUntil = now + ability.duracao_reducao_segundos * 1000;
+        player.slowPercent = ability.reducao_velocidade_percentual;
+      }
+      if (ability.id === "terremoto_de_lapis") this.displacePlayer(sessionId, player, monster, ability.empurrao_tiles, false);
+      if (ability.id === "colapso_do_silencio") this.displacePlayer(sessionId, player, monster, ability.atracao_tiles, true);
+    }
+  }
+
+  displacePlayer(sessionId, player, monster, tiles, pull) {
+    const dx = player.x - monster.x;
+    const dy = player.y - monster.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const direction = pull ? -1 : 1;
+    const map = mapsById.get(player.mapId);
+    const x = player.x + dx / length * tiles * TILE_SIZE * direction;
+    const y = player.y + dy / length * tiles * TILE_SIZE * direction;
+    if (!canOccupy(map, x, y)) return;
+    player.x = x;
+    player.y = y;
+    const session = this.characterSessions.get(sessionId);
+    session.lastMoveAt = Date.now();
+    session.client.send("positionCorrection", { x, y, mapId: player.mapId });
+  }
+
   updateMonster(monsterId, monster, now) {
     const runtime = this.monsterRuntime.get(monsterId);
     if (!runtime?.species) return;
@@ -1484,10 +1696,16 @@ export class WorldRoom extends Room {
       monster.x = monster.spawnX;
       monster.y = monster.spawnY;
       monster.targetId = "";
+      monster.abilityId = "";
+      monster.abilityUntil = 0;
+      runtime.pendingAbility = null;
+      runtime.nextImpactAt = now + 12000;
+      runtime.nextSpecialAt = now + 16000;
       runtime.returning = false;
       runtime.contributions.clear();
       return;
     }
+    if (monster.rank === "chefe") this.updateBossAbilities(monsterId, monster, now);
     const map = mapsById.get(monster.mapId);
     const monsterSpecies = runtime.species;
     let target = monster.targetId ? this.state.players.get(monster.targetId) : null;
@@ -1556,12 +1774,19 @@ export class WorldRoom extends Room {
 
   monsterAttack(monsterId, monster, target, now) {
     const runtime = this.monsterRuntime.get(monsterId);
-    const targetSession = this.characterSessions.get(monster.targetId);
-    if (!runtime || !targetSession) return;
+    if (!runtime) return;
     const stats = calculateMonsterStats(runtime.species, monstersData);
     runtime.nextAttackAt = now + (runtime.species.rank === "comum" ? 2500 : 2000);
+    this.applyMonsterDamage(monsterId, monster, target, stats.attack, now, "ataque_basico");
+  }
+
+  applyMonsterDamage(monsterId, monster, target, attack, now, abilityId, targetId = monster.targetId) {
+    const runtime = this.monsterRuntime.get(monsterId);
+    const targetSession = this.characterSessions.get(targetId);
+    if (!runtime || !targetSession) return;
+    const stats = calculateMonsterStats(runtime.species, monstersData);
     const result = resolveDamage({
-      attack: stats.attack,
+      attack,
       criticalChance: stats.critical,
       targetDefense: target.defense,
       targetDodge: target.dodge,
@@ -1577,7 +1802,8 @@ export class WorldRoom extends Room {
       if (target.shield <= 0) target.shieldUntil = 0;
     }
     if (effective > 0) {
-      this.cancelGathering(monster.targetId);
+      this.cancelFastTravel(targetId);
+      this.cancelGathering(targetId);
       targetSession.gatherRetryAt = now + 5000;
     }
     targetSession.combatUntil = now + 5000;
@@ -1585,13 +1811,14 @@ export class WorldRoom extends Room {
     this.broadcast("combat", {
       mapId: monster.mapId,
       sourceId: monsterId,
-      targetId: monster.targetId,
+      targetId,
+      abilityId,
       hit: result.hit,
       critical: result.critical,
       damage: effective,
       absorbed,
     });
-    if (target.health <= 0) this.killPlayer(monster.targetId, now);
+    if (target.health <= 0) this.killPlayer(targetId, now);
   }
 
   killPlayer(sessionId, now) {
@@ -1608,6 +1835,9 @@ export class WorldRoom extends Room {
     player.inCombat = false;
     player.shield = 0;
     player.shieldUntil = 0;
+    player.rootedUntil = 0;
+    player.slowedUntil = 0;
+    player.slowPercent = 0;
     session.manualTargetId = null;
     session.combatUntil = 0;
     this.saveCharacter(sessionId);
