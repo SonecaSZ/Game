@@ -5,6 +5,11 @@
 
 ## Concluído
 
+### Correção de compras — 17/12/2026
+
+- Lojas validam o espaço necessário antes de debitar Eteritas, incluindo pilhas de consumíveis e compras múltiplas de equipamentos.
+- Fluxo real de inventário cheio coberto pelo teste de integração; `npm test` e build do cliente aprovados.
+
 ### Multiplayer e chat — Etapa 3 do PLANO.md
 
 - Sala `mundo` no Colyseus sincroniza nome, mapa, posição e direção dos jogadores.

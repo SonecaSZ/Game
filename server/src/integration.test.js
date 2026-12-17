@@ -353,6 +353,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     });
     rooms.push(shopRoom);
     shopRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    shopRoom.onMessage("actionError", (error) => actionErrors.push(error));
     await waitFor(() => ownPlayer(shopRoom), "estado da loja");
     shopRoom.send("npcInteract", { npcId: "mercador_vilarejo" });
     shopRoom.send("shopBuy", { npcId: "mercador_vilarejo", itemId: "pocao_vida_pequena", quantity: 1 });
@@ -360,6 +361,23 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     const potion = inventories.at(-1).items.find((item) => item.itemId === "pocao_vida_pequena");
     shopRoom.send("useItem", { instanceId: potion.instanceId });
     await waitFor(() => database.prepare("SELECT consumable_cooldown_until FROM characters WHERE id = ?").get(combatAccount.character.id).consumable_cooldown_until > Date.now(), "uso de poção");
+    await waitFor(() => {
+      const current = inventories.at(-1)?.items.find((item) => item.instanceId === potion.instanceId);
+      return potion.quantity === 1 ? !current : current?.quantity === potion.quantity - 1;
+    }, "poção consumida no inventário");
+    const freeSlots = 30 - inventories.at(-1).used;
+    const balanceBeforeFill = ownPlayer(shopRoom).eteritas;
+    if (freeSlots > 0) {
+      shopRoom.send("shopBuy", { npcId: "mercador_vilarejo", itemId: "lamina_ressonante", quantity: freeSlots });
+      await waitFor(() => inventories.at(-1)?.used === 30 && ownPlayer(shopRoom).eteritas === balanceBeforeFill - freeSlots * 100, "inventário preenchido pela loja");
+    }
+    const balanceBeforeRejectedPurchase = ownPlayer(shopRoom).eteritas;
+    actionErrors.length = 0;
+    shopRoom.send("shopBuy", { npcId: "mercador_vilarejo", itemId: "lamina_ressonante", quantity: 1 });
+    await waitFor(() => actionErrors.at(-1)?.message === "Inventário cheio.", "compra rejeitada por inventário cheio");
+    await delay(150);
+    assert.equal(ownPlayer(shopRoom).eteritas, balanceBeforeRejectedPurchase);
+    assert.equal(inventories.at(-1).used, 30);
     await shopRoom.leave();
     rooms.splice(rooms.indexOf(shopRoom), 1);
   } finally {

@@ -1184,6 +1184,14 @@ export class WorldRoom extends Room {
     if (!offer || !Number.isInteger(quantity) || quantity <= 0 || quantity > 99) return;
     const cost = offer.preco_eteritas * quantity;
     if (player.eteritas < cost) return session.client.send("actionError", { message: "Eteritas insuficientes." });
+    const freeSlots = INVENTORY_CAPACITY - this.inventoryUsed(session);
+    if (offer.nivel_item && quantity > freeSlots) return session.client.send("actionError", { message: "Inventário cheio." });
+    if (!offer.nivel_item) {
+      const stackSpace = session.inventory
+        .filter((item) => !item.equippedSlot && item.itemType !== "equipment" && item.itemId === offer.item_id)
+        .reduce((total, item) => total + 99 - item.quantity, 0);
+      if (quantity > stackSpace + freeSlots * 99) return session.client.send("actionError", { message: "Inventário cheio." });
+    }
     this.db.exec("BEGIN IMMEDIATE");
     try {
       this.addEteritas(sessionId, -cost);

@@ -6,10 +6,11 @@
 - [x] Interface funcional e decisões do documento 13, sem arte final.
 
 ## Em execução
-- [ ] Economia e balanceamento final entre documentos e dados.
+- [ ] Aplicar e testar a proposta de economia: XP 60–99, venda a NPCs e refino +1 a +5.
 - [ ] Regressão completa dos fluxos, segurança de publicação, health check, configuração e backups.
 
 ## Concluído nesta sequência
+- [x] Loja rejeita compra sem espaço antes de debitar, com regressão real de inventário cheio.
 - [x] Etapa 8: seis skills do Aventureiro, energia, recargas, área, escudo, cura, investida, automação, interface e testes.
 - [x] Etapa 9: profissões, pontos de coleta, ferramentas, recursos, automação e Descanso de coleta.
 - [x] Etapa 10: viagem rápida, sintonia, proteção, chefes com habilidades, portões e conteúdo restante dos mapas.
@@ -19,4 +20,6 @@
 - [x] NPCs, consumíveis, lojas, tutorial, campanha, facções e missões diárias do documento 15.
 
 ## Pendentes
-- [ ] Revisão final, `FIM.txt` e commit final quando tudo estiver concluído ou bloqueado.
+- [ ] Registrar tratadores vazios no cliente de teste para eliminar avisos de mensagens do Colyseus.
+- [ ] Separar o bundle do cliente em chunks sem alterar o comportamento.
+- [ ] Revisão final, fluxos manuais não automatizáveis, `FIM.txt` e commit final quando tudo estiver concluído ou bloqueado.
