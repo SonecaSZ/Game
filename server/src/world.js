@@ -19,6 +19,7 @@ import {
 import { calculateOfflineRest, mergeRestReports } from "./rest.js";
 import { adventurerSkills, skillDamage, skillHealing, skillShield } from "./skill-rules.js";
 import { collectionSeconds, gatheringNodeById, professionLevelForExperience, professionProgress, professionTotalForLevel } from "./profession-rules.js";
+import { MAX_ETERITAS, eteritaForMonster, marketPublicationFee, marketSaleTax } from "./social-rules.js";
 
 const loadData = (name) => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), "utf8"));
 const mapsData = loadData("mapas");
@@ -60,6 +61,7 @@ class Player extends Schema {
     this.energy = 0;
     this.maxEnergy = 0;
     this.pendingAttributePoints = 0;
+    this.eteritas = 0;
     this.autoAttack = false;
     this.autoCollect = false;
     this.autoGather = false;
@@ -87,7 +89,7 @@ class Player extends Schema {
 for (const field of ["name", "appearance", "mapId", "targetId"]) type("string")(Player.prototype, field);
 for (const field of [
   "x", "y", "level", "experienceTotal", "experienceCurrent", "experienceNext",
-  "health", "maxHealth", "energy", "maxEnergy", "pendingAttributePoints",
+  "health", "maxHealth", "energy", "maxEnergy", "pendingAttributePoints", "eteritas",
   "respawnAt", "protectionUntil", "attackPhysical", "attackArcane", "defense",
   "critical", "dodge", "forca", "agilidade", "intelecto", "vitalidade", "shield", "shieldUntil",
   "rootedUntil", "slowedUntil", "slowPercent",
@@ -297,6 +299,51 @@ export class WorldRoom extends Room {
         defeated_at INTEGER NOT NULL,
         PRIMARY KEY(character_id, boss_id)
       );
+      CREATE TABLE IF NOT EXISTS game_groups (
+        id TEXT PRIMARY KEY,
+        leader_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS group_members (
+        group_id TEXT NOT NULL REFERENCES game_groups(id) ON DELETE CASCADE,
+        character_id TEXT NOT NULL UNIQUE REFERENCES characters(id) ON DELETE CASCADE,
+        PRIMARY KEY(character_id)
+      );
+      CREATE TABLE IF NOT EXISTS group_invites (
+        id TEXT PRIMARY KEY,
+        group_id TEXT NOT NULL REFERENCES game_groups(id) ON DELETE CASCADE,
+        inviter_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        invitee_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        expires_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS market_offers (
+        id TEXT PRIMARY KEY,
+        seller_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        seller_account_id TEXT NOT NULL,
+        item_json TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        unit_price INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL,
+        buyer_character_id TEXT
+      );
+      CREATE TABLE IF NOT EXISTS mail_messages (
+        id TEXT PRIMARY KEY,
+        sender_character_id TEXT,
+        recipient_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        eteritas INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER,
+        read_at INTEGER
+      );
+      CREATE TABLE IF NOT EXISTS mail_attachments (
+        id TEXT PRIMARY KEY,
+        mail_id TEXT NOT NULL REFERENCES mail_messages(id) ON DELETE CASCADE,
+        item_json TEXT NOT NULL,
+        quantity INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS character_map_attunements (
         character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
         map_id TEXT NOT NULL,
@@ -321,6 +368,7 @@ export class WorldRoom extends Room {
       selected_profession_id: "TEXT NOT NULL DEFAULT 'herborismo'",
       selected_node_id: "TEXT",
       travel_cooldown_until: "INTEGER NOT NULL DEFAULT 0",
+      eteritas: "INTEGER NOT NULL DEFAULT 0",
     };
     for (const [name, definition] of Object.entries(newColumns)) {
       if (!characterColumns.has(name)) this.db.exec(`ALTER TABLE characters ADD COLUMN ${name} ${definition}`);
