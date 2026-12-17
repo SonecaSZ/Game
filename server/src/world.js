@@ -18,6 +18,7 @@ import {
 } from "./game-rules.js";
 import { calculateOfflineRest, mergeRestReports } from "./rest.js";
 import { adventurerSkills, skillDamage, skillHealing, skillShield } from "./skill-rules.js";
+import { collectionSeconds, gatheringNodeById, professionLevelForExperience, professionProgress } from "./profession-rules.js";
 
 const loadData = (name) => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), "utf8"));
 const mapsData = loadData("mapas");
@@ -27,6 +28,7 @@ const inventoryData = loadData("inventario");
 const personagemData = loadData("personagem");
 const travelData = loadData("viagem");
 const skillsData = loadData("skills");
+const professionsData = loadData("profissoes");
 const adventureSkills = adventurerSkills(skillsData);
 const skillsById = new Map(adventureSkills.map((skill) => [skill.id, skill]));
 const mapsById = new Map(mapsData.mapas.map((map) => [map.id, map]));
@@ -60,6 +62,7 @@ class Player extends Schema {
     this.pendingAttributePoints = 0;
     this.autoAttack = false;
     this.autoCollect = false;
+    this.autoGather = false;
     this.dead = false;
     this.inCombat = false;
     this.respawnAt = 0;
@@ -85,7 +88,7 @@ for (const field of [
   "respawnAt", "protectionUntil", "attackPhysical", "attackArcane", "defense",
   "critical", "dodge", "forca", "agilidade", "intelecto", "vitalidade", "shield", "shieldUntil",
 ]) type("number")(Player.prototype, field);
-for (const field of ["flipX", "autoAttack", "autoCollect", "dead", "inCombat"]) type("boolean")(Player.prototype, field);
+for (const field of ["flipX", "autoAttack", "autoCollect", "autoGather", "dead", "inCombat"]) type("boolean")(Player.prototype, field);
 
 class Monster extends Schema {
   constructor() {
@@ -111,15 +114,33 @@ for (const field of ["speciesId", "name", "mapId", "rank", "targetId"]) type("st
 for (const field of ["x", "y", "spawnX", "spawnY", "health", "maxHealth", "level", "respawnAt"]) type("number")(Monster.prototype, field);
 type("boolean")(Monster.prototype, "alive");
 
+class GatheringNode extends Schema {
+  constructor() {
+    super();
+    this.professionId = "";
+    this.itemId = "";
+    this.mapId = "";
+    this.x = 0;
+    this.y = 0;
+    this.available = true;
+    this.respawnAt = 0;
+  }
+}
+for (const field of ["professionId", "itemId", "mapId"]) type("string")(GatheringNode.prototype, field);
+for (const field of ["x", "y", "respawnAt"]) type("number")(GatheringNode.prototype, field);
+type("boolean")(GatheringNode.prototype, "available");
+
 class WorldState extends Schema {
   constructor() {
     super();
     this.players = new MapSchema();
     this.monsters = new MapSchema();
+    this.gatheringNodes = new MapSchema();
   }
 }
 type({ map: Player })(WorldState.prototype, "players");
 type({ map: Monster })(WorldState.prototype, "monsters");
+type({ map: GatheringNode })(WorldState.prototype, "gatheringNodes");
 
 function parseJson(value, fallback = null) {
   try { return value ? JSON.parse(value) : fallback; } catch { return fallback; }
@@ -222,6 +243,10 @@ export class WorldRoom extends Room {
     this.onMessage("skill", (client, data) => this.trySkill(client.sessionId, data?.skillId, { targetId: data?.targetId }));
     this.onMessage("toggleAutoAttack", (client, data) => this.toggleAutoAttack(client.sessionId, data));
     this.onMessage("toggleAutoCollect", (client, data) => this.toggleAutoCollect(client.sessionId, data));
+    this.onMessage("toggleAutoGather", (client, data) => this.toggleAutoGather(client.sessionId, data));
+    this.onMessage("selectProfession", (client, data) => this.selectProfession(client.sessionId, data?.professionId));
+    this.onMessage("gather", (client, data) => this.startGathering(client.sessionId, data?.nodeId, false));
+    this.onMessage("upgradeTool", (client, data) => this.upgradeTool(client.sessionId, data?.professionId));
     this.onMessage("allocateAttribute", (client, data) => this.allocateAttribute(client.sessionId, data));
     this.onMessage("collect", (client, data) => this.collectDrop(client.sessionId, data?.dropId, false));
     this.onMessage("equip", (client, data) => this.equipItem(client.sessionId, data?.instanceId));
@@ -265,12 +290,23 @@ export class WorldRoom extends Room {
         defeated_at INTEGER NOT NULL,
         PRIMARY KEY(character_id, boss_id)
       );
+      CREATE TABLE IF NOT EXISTS character_professions (
+        character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        profession_id TEXT NOT NULL,
+        level INTEGER NOT NULL DEFAULT 1,
+        experience_total INTEGER NOT NULL DEFAULT 0,
+        tool_tier INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY(character_id, profession_id)
+      );
     `);
     const characterColumns = new Set(this.db.prepare("PRAGMA table_info(characters)").all().map((column) => column.name));
     const newColumns = {
       skill_cooldowns_json: "TEXT",
       shield_value: "REAL NOT NULL DEFAULT 0",
       shield_expires_at: "INTEGER NOT NULL DEFAULT 0",
+      auto_gather: "INTEGER NOT NULL DEFAULT 0",
+      selected_profession_id: "TEXT NOT NULL DEFAULT 'herborismo'",
+      selected_node_id: "TEXT",
     };
     for (const [name, definition] of Object.entries(newColumns)) {
       if (!characterColumns.has(name)) this.db.exec(`ALTER TABLE characters ADD COLUMN ${name} ${definition}`);
@@ -291,6 +327,20 @@ export class WorldRoom extends Room {
     echo.rank = "treino";
     this.state.monsters.set(echo.speciesId, echo);
     this.monsterRuntime.set(echo.speciesId, { species: null, nextAttackAt: 0, contributions: new Map(), returning: false });
+
+    for (const map of mapsData.mapas) {
+      for (const placement of map.pontos_coleta) {
+        const catalog = gatheringNodeById(professionsData, placement.id);
+        if (!catalog) continue;
+        const node = new GatheringNode();
+        node.professionId = catalog.profissao_id;
+        node.itemId = catalog.item_id;
+        node.mapId = map.id;
+        node.x = (placement.x + 0.5) * TILE_SIZE;
+        node.y = (placement.y + 0.5) * TILE_SIZE;
+        this.state.gatheringNodes.set(placement.id, node);
+      }
+    }
 
     for (const map of mapsData.mapas) {
       for (const area of map.areas_surgimento) {
@@ -349,6 +399,7 @@ export class WorldRoom extends Room {
     player.pendingAttributePoints = character.pending_attribute_points;
     player.autoAttack = Boolean(character.auto_attack);
     player.autoCollect = Boolean(character.auto_collect);
+    player.autoGather = Boolean(character.auto_gather);
     player.health = character.health;
     player.energy = character.energy;
     player.protectionUntil = Date.now() + 3000;
@@ -356,6 +407,9 @@ export class WorldRoom extends Room {
     player.shieldUntil = character.shield_expires_at ?? 0;
 
     const now = Date.now();
+    for (const profession of professionsData.profissoes) {
+      this.db.prepare("INSERT OR IGNORE INTO character_professions(character_id, profession_id) VALUES (?, ?)").run(character.id, profession.id);
+    }
     const session = {
       accountId: account.id,
       characterId: character.id,
@@ -371,9 +425,20 @@ export class WorldRoom extends Room {
       manualTargetId: null,
       recentKills: [],
       recentTraining: [],
+      recentGathering: [],
+      selectedProfessionId: character.selected_profession_id || "herborismo",
+      selectedNodeId: character.selected_node_id,
+      gathering: null,
+      gatherRetryAt: 0,
       activity: map.id === initialMap.id && player.level < 5 ? "training" : "combat",
       activitySince: now,
       nextRegenAt: now + 1000,
+      professions: this.db.prepare("SELECT * FROM character_professions WHERE character_id = ?").all(character.id).map((row) => ({
+        id: row.profession_id,
+        level: row.level,
+        experienceTotal: row.experience_total,
+        toolTier: row.tool_tier,
+      })),
       inventory: this.db.prepare("SELECT * FROM inventory_items WHERE character_id = ? ORDER BY created_at").all(character.id).map(rowToItem),
       bosses: new Set(this.db.prepare("SELECT boss_id FROM boss_defeats WHERE character_id = ?").all(character.id).map((row) => row.boss_id)),
     };
@@ -397,6 +462,7 @@ export class WorldRoom extends Room {
       if (!this.characterSessions.has(client.sessionId)) return;
       this.sendInventory(client.sessionId);
       this.sendSkillState(client.sessionId);
+      this.sendProfessionState(client.sessionId);
       for (const drop of this.drops.values()) {
         if (drop.ownerCharacterId !== character.id) continue;
         client.send("dropSpawn", { id: drop.id, x: drop.x, y: drop.y, mapId: drop.mapId, item: publicItem(drop.item), expiresAt: drop.expiresAt });
@@ -420,7 +486,8 @@ export class WorldRoom extends Room {
         pending_attribute_points = ?, health = ?, energy = ?, map_id = ?,
         last_safe_map_id = ?, last_common_map_id = ?, x = ?, y = ?,
         auto_attack = ?, auto_collect = ?, disconnected_at = ?, activity_reference_json = ?,
-        skill_cooldowns_json = ?, shield_value = ?, shield_expires_at = ?, updated_at = ?
+        skill_cooldowns_json = ?, shield_value = ?, shield_expires_at = ?,
+        auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, updated_at = ?
       WHERE id = ?
     `).run(
       player.level,
@@ -441,6 +508,9 @@ export class WorldRoom extends Room {
       JSON.stringify(Object.fromEntries(session.skillCooldowns)),
       player.shield,
       player.shieldUntil,
+      Number(player.autoGather),
+      session.selectedProfessionId,
+      session.selectedNodeId,
       Date.now(),
       session.characterId,
     );
@@ -449,15 +519,22 @@ export class WorldRoom extends Room {
   buildActivityReference(sessionId, now) {
     const session = this.characterSessions.get(sessionId);
     const player = this.state.players.get(sessionId);
-    if (!session || !player?.autoAttack || player.dead) return null;
+    if (!session || (!player.autoAttack && !player.autoGather) || player.dead) return null;
     const cutoff = now - 300000;
     session.recentKills = session.recentKills.filter((timestamp) => timestamp >= cutoff);
     session.recentTraining = session.recentTraining.filter((timestamp) => timestamp >= cutoff);
+    session.recentGathering = session.recentGathering.filter((timestamp) => timestamp >= cutoff);
+    const profession = session.professions.find((candidate) => candidate.id === session.selectedProfessionId);
     return {
       activity: session.activity,
-      mapId: session.activity === "training" ? initialMap.id : session.lastCommonMapId,
+      nodeId: session.selectedNodeId,
+      professionId: session.selectedProfessionId,
+      professionLevel: profession?.level ?? 1,
+      toolTier: profession?.toolTier ?? 1,
+      mapId: session.activity === "training" ? initialMap.id : session.activity === "gathering" ? player.mapId : session.lastCommonMapId,
       recentKills: session.recentKills,
       recentTraining: session.recentTraining,
+      recentGathering: session.recentGathering,
       windowSeconds: Math.min(300, Math.max(0, (now - session.activitySince) / 1000)),
     };
   }
