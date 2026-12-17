@@ -592,6 +592,7 @@ export class WorldRoom extends Room {
     const map = mapsById.get(player.mapId);
     if (!map || !Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
     const now = Date.now();
+    if (session.gathering && Math.hypot(data.x - player.x, data.y - player.y) > 1) this.cancelGathering(sessionId);
     const elapsed = Math.max(0.05, Math.min(1, (now - session.lastMoveAt) / 1000));
     const maximumDistance = PLAYER_SPEED * elapsed + 24;
     const distance = Math.hypot(data.x - player.x, data.y - player.y);
@@ -634,6 +635,7 @@ export class WorldRoom extends Room {
     player.protectionUntil = Date.now() + 3000;
     session.manualTargetId = null;
     session.combatUntil = 0;
+    session.gathering = null;
     session.lastMoveAt = Date.now();
     if (map.tipo === "cidade") session.lastSafeMapId = mapId;
     if (map.tipo === "zona_combate") session.lastCommonMapId = mapId;
@@ -658,6 +660,7 @@ export class WorldRoom extends Room {
     const session = this.characterSessions.get(sessionId);
     const monster = this.state.monsters.get(data?.targetId);
     if (!player || !session || !monster || monster.mapId !== player.mapId || !this.canFightMonster(sessionId, monster)) return;
+    this.cancelGathering(sessionId);
     if (distanceInTiles(player, monster) > 6) return session.client.send("actionError", { message: "Alvo fora do raio de seleção." });
     session.manualTargetId = data.targetId;
     player.targetId = data.targetId;
@@ -1079,6 +1082,8 @@ export class WorldRoom extends Room {
       player.targetId = "";
       session.manualTargetId = null;
     } else {
+      player.autoGather = false;
+      this.cancelGathering(sessionId);
       session.activitySince = Date.now();
       this.setActivity(sessionId, player.mapId === initialMap.id && player.level < 5 ? "training" : "combat");
     }
@@ -1104,6 +1109,251 @@ export class WorldRoom extends Room {
     player.pendingAttributePoints -= points;
     this.recalculatePlayer(sessionId);
     this.saveCharacter(sessionId);
+  }
+
+  saveProfession(session, profession) {
+    this.db.prepare("UPDATE character_professions SET level = ?, experience_total = ?, tool_tier = ? WHERE character_id = ? AND profession_id = ?")
+      .run(profession.level, profession.experienceTotal, profession.toolTier, session.characterId, profession.id);
+  }
+
+  sendProfessionState(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player) return;
+    session.client.send("professionState", {
+      selectedProfessionId: session.selectedProfessionId,
+      selectedNodeId: session.selectedNodeId,
+      autoGather: player.autoGather,
+      gathering: session.gathering,
+      professions: session.professions.map((profession) => ({
+        ...profession,
+        ...professionProgress(profession.experienceTotal, profession.level),
+      })),
+    });
+  }
+
+  selectProfession(sessionId, professionId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || Date.now() < session.combatUntil || !session.professions.some((profession) => profession.id === professionId)) return;
+    session.selectedProfessionId = professionId;
+    session.selectedNodeId = null;
+    player.autoGather = false;
+    this.cancelGathering(sessionId);
+    this.sendProfessionState(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  toggleAutoGather(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.dead || player.level < 5) return;
+    player.autoGather = typeof data?.enabled === "boolean" ? data.enabled : !player.autoGather;
+    if (player.autoGather) {
+      player.autoAttack = false;
+      player.targetId = "";
+      session.gatherRetryAt = 0;
+      this.setActivity(sessionId, "gathering");
+    } else this.cancelGathering(sessionId);
+    this.sendProfessionState(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  cancelGathering(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session?.gathering) return;
+    session.gathering = null;
+    this.sendProfessionState(sessionId);
+  }
+
+  startGathering(sessionId, nodeId, automatic = false) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const node = this.state.gatheringNodes.get(nodeId);
+    const catalog = gatheringNodeById(professionsData, nodeId);
+    const profession = session?.professions.find((candidate) => candidate.id === session.selectedProfessionId);
+    if (!session || !player || !node || !catalog || !node.available || !profession || player.dead) return false;
+    const fail = (message) => {
+      if (!automatic) session.client.send("actionError", { message });
+      return false;
+    };
+    if (node.mapId !== player.mapId || node.professionId !== session.selectedProfessionId) return fail("Selecione a profissão correspondente.");
+    if (profession.level < catalog.nivel_minimo_profissao) return fail(`Profissão nível ${catalog.nivel_minimo_profissao} necessária.`);
+    if (Date.now() < session.combatUntil) return fail("Colete somente fora de combate.");
+    if (distanceInTiles(player, node) > 1.05) return fail("Aproxime-se do ponto de coleta.");
+    if (session.gathering) return false;
+    session.selectedNodeId = nodeId;
+    session.gathering = {
+      nodeId,
+      professionId: profession.id,
+      startedAt: Date.now(),
+      completeAt: Date.now() + collectionSeconds(professionsData, profession.toolTier) * 1000,
+    };
+    this.setActivity(sessionId, "gathering");
+    this.sendProfessionState(sessionId);
+    this.saveCharacter(sessionId);
+    return true;
+  }
+
+  updateAutomaticGathering(sessionId, now) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player?.autoGather || player.dead || now < session.gatherRetryAt || session.gathering || now < session.combatUntil) return;
+    let selected = null;
+    this.state.gatheringNodes.forEach((node, nodeId) => {
+      if (!node.available || node.mapId !== player.mapId || node.professionId !== session.selectedProfessionId) return;
+      const catalog = gatheringNodeById(professionsData, nodeId);
+      const profession = session.professions.find((candidate) => candidate.id === session.selectedProfessionId);
+      if (!catalog || profession.level < catalog.nivel_minimo_profissao) return;
+      const distance = distanceInTiles(player, node);
+      if (distance > 6 || (selected && distance >= selected.distance)) return;
+      if (session.selectedNodeId === nodeId) selected = { id: nodeId, node, distance, priority: true };
+      else if (!selected?.priority) selected = { id: nodeId, node, distance };
+    });
+    if (!selected) return;
+    if (selected.distance <= 1.05) {
+      this.startGathering(sessionId, selected.id, true);
+      return;
+    }
+    const dx = selected.node.x - player.x;
+    const dy = selected.node.y - player.y;
+    const length = Math.hypot(dx, dy);
+    const step = Math.min(length, PLAYER_SPEED * 0.1);
+    const nextX = player.x + dx / length * step;
+    const nextY = player.y + dy / length * step;
+    const map = mapsById.get(player.mapId);
+    if (canOccupy(map, nextX, nextY)) {
+      player.x = nextX;
+      player.y = nextY;
+      session.lastMoveAt = now;
+      session.client.send("positionCorrection", { x: player.x, y: player.y, mapId: player.mapId, gathering: true });
+    } else session.gatherRetryAt = now + 1000;
+  }
+
+  completeGathering(sessionId, now) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const gathering = session?.gathering;
+    if (!gathering || now < gathering.completeAt) return;
+    const node = this.state.gatheringNodes.get(gathering.nodeId);
+    const catalog = gatheringNodeById(professionsData, gathering.nodeId);
+    if (!node?.available || !catalog || distanceInTiles(player, node) > 1.05 || now < session.combatUntil) {
+      this.cancelGathering(sessionId);
+      return;
+    }
+    const material = {
+      itemId: catalog.item_id,
+      itemType: "material",
+      name: this.resourceName(catalog.item_id),
+      quantity: 1,
+      itemLevel: 0,
+      rarity: "comum",
+      slot: null,
+      bonuses: {},
+      equippedSlot: null,
+    };
+    const result = this.addMaterial(session, material);
+    if (!result.added) {
+      session.gathering = null;
+      session.gatherRetryAt = now + 2000;
+      session.client.send("actionError", { message: "Inventário cheio." });
+      this.sendInventory(sessionId);
+      this.sendProfessionState(sessionId);
+      return;
+    }
+    const profession = session.professions.find((candidate) => candidate.id === gathering.professionId);
+    const tool = professionsData.ferramentas.tiers.find((tier) => tier.tier === profession.toolTier);
+    const rareChance = Math.min(8, 5 + (tool?.chance_rara_adicional_percentual ?? 0));
+    const professionData = professionsData.profissoes.find((candidate) => candidate.id === profession.id);
+    if (Math.random() * 100 < rareChance) {
+      this.addMaterial(session, {
+        ...material,
+        itemId: professionData.recurso_raro_id,
+        name: this.resourceName(professionData.recurso_raro_id),
+        rarity: "raro",
+      });
+    }
+    node.available = false;
+    node.respawnAt = now + 45000;
+    session.recentGathering.push(now);
+    session.gatherRetryAt = now + 500;
+    session.gathering = null;
+    this.grantProfessionExperience(session, profession, 20 + 5 * catalog.nivel_minimo_profissao);
+    this.sendInventory(sessionId);
+    this.sendProfessionState(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  grantProfessionExperience(session, profession, amount) {
+    if (profession.level >= 50) return;
+    profession.experienceTotal += amount;
+    profession.level = professionLevelForExperience(profession.experienceTotal);
+    this.saveProfession(session, profession);
+  }
+
+  resourceName(itemId) {
+    return [...inventoryData.materiais.comuns, ...inventoryData.materiais.chefes].find((item) => item.item_id === itemId)?.nome
+      ?? [...professionsData.recursos.comuns_adicionais, ...professionsData.recursos.raros].find((item) => item.item_id === itemId)?.nome
+      ?? itemId;
+  }
+
+  removeInventoryQuantity(session, item, quantity) {
+    item.quantity -= quantity;
+    if (item.quantity > 0) {
+      this.saveItem(session.characterId, item);
+      return;
+    }
+    this.db.prepare("DELETE FROM inventory_items WHERE instance_id = ?").run(item.instanceId);
+    session.inventory.splice(session.inventory.indexOf(item), 1);
+  }
+
+  upgradeTool(sessionId, professionId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const profession = session?.professions.find((candidate) => candidate.id === professionId);
+    const next = professionsData.ferramentas.tiers.find((tier) => tier.tier === (profession?.toolTier ?? 0) + 1);
+    if (!session || !player || !profession || !next || mapsById.get(player.mapId)?.tipo !== "cidade" || Date.now() < session.combatUntil) return;
+    if (profession.level < next.nivel_profissao_minimo) return session.client.send("actionError", { message: `Profissão nível ${next.nivel_profissao_minimo} necessária.` });
+    const commonIds = new Set(professionsData.pontos_coleta.catalogo.filter((node) => node.profissao_id === professionId).map((node) => node.item_id));
+    const commonItems = session.inventory.filter((item) => !item.equippedSlot && commonIds.has(item.itemId));
+    const commonTotal = commonItems.reduce((sum, item) => sum + item.quantity, 0);
+    const rareId = professionsData.profissoes.find((candidate) => candidate.id === professionId).recurso_raro_id;
+    const rareItems = session.inventory.filter((item) => !item.equippedSlot && item.itemId === rareId);
+    const rareTotal = rareItems.reduce((sum, item) => sum + item.quantity, 0);
+    const bossItem = session.inventory.find((item) => {
+      const material = inventoryData.materiais.chefes.find((candidate) => candidate.item_id === item.itemId);
+      return material && speciesById.get(material.monstro_id)?.nivel >= next.nivel_minimo_monstro_chefe;
+    });
+    if (commonTotal < next.recursos_comuns || rareTotal < (next.recursos_raros ?? 0) || (next.materiais_chefe && !bossItem)) {
+      return session.client.send("actionError", { message: "Materiais insuficientes para aprimorar a ferramenta." });
+    }
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      let remaining = next.recursos_comuns;
+      for (const item of commonItems) {
+        const amount = Math.min(remaining, item.quantity);
+        this.removeInventoryQuantity(session, item, amount);
+        remaining -= amount;
+        if (!remaining) break;
+      }
+      remaining = next.recursos_raros ?? 0;
+      for (const item of rareItems) {
+        const amount = Math.min(remaining, item.quantity);
+        this.removeInventoryQuantity(session, item, amount);
+        remaining -= amount;
+        if (!remaining) break;
+      }
+      if (next.materiais_chefe) this.removeInventoryQuantity(session, bossItem, 1);
+      profession.toolTier = next.tier;
+      this.saveProfession(session, profession);
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.sendProfessionState(sessionId);
+      this.saveCharacter(sessionId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   applyOfflineRest(sessionId, character) {
@@ -1169,6 +1419,8 @@ export class WorldRoom extends Room {
         if (!player.inCombat) player.health = Math.min(player.maxHealth, player.health + Math.max(1, Math.floor(player.maxHealth * 0.05)));
         player.energy = Math.min(player.maxEnergy, player.energy + 5);
       }
+      this.completeGathering(sessionId, now);
+      this.updateAutomaticGathering(sessionId, now);
       if (player.autoAttack) {
         const target = this.nearestTarget(sessionId);
         player.targetId = target?.id ?? "";
@@ -1182,6 +1434,12 @@ export class WorldRoom extends Room {
     });
 
     this.state.monsters.forEach((monster, monsterId) => this.updateMonster(monsterId, monster, now));
+    this.state.gatheringNodes.forEach((node) => {
+      if (!node.available && now >= node.respawnAt) {
+        node.available = true;
+        node.respawnAt = 0;
+      }
+    });
     for (const [dropId, drop] of this.drops) {
       if (now < drop.expiresAt) continue;
       this.drops.delete(dropId);
@@ -1310,6 +1568,10 @@ export class WorldRoom extends Room {
       effective = absorbed + healthDamage;
       if (target.shield <= 0) target.shieldUntil = 0;
     }
+    if (effective > 0) {
+      this.cancelGathering(monster.targetId);
+      targetSession.gatherRetryAt = now + 5000;
+    }
     targetSession.combatUntil = now + 5000;
     target.inCombat = true;
     this.broadcast("combat", {
@@ -1333,6 +1595,7 @@ export class WorldRoom extends Room {
     player.respawnAt = now + 10000;
     player.autoAttack = false;
     player.autoCollect = false;
+    player.autoGather = false;
     player.targetId = "";
     player.inCombat = false;
     player.shield = 0;
