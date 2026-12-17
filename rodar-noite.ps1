@@ -12,8 +12,8 @@ $prompt = "Leia o arquivo PROMPT_NOITE.md e siga exatamente as instrucoes dele."
 $maxHoras         = 12   # para sozinho depois de X horas
 $maxExecucoes     = 0    # limite de execucoes bem-sucedidas (0 = ilimitado)
 $maxSemProgresso  = 3    # para se X execucoes seguidas nao gerarem nenhum commit novo
-$esperaInicial = 120    # segundos na 1a falha; dobra a cada falha seguida
-$esperaMaxima  = 1800   # teto da espera (30 min)
+$esperaInicial = 60    # segundos na 1a falha; dobra a cada falha seguida
+$esperaMaxima  = 600   # teto da espera (30 min)
 $log           = "log-noite.txt"
 # =======================
 

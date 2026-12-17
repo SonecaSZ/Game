@@ -31,3 +31,8 @@ Você está trabalhando sozinho, sem ninguém para responder perguntas. Objetivo
 ## Quando parar
 - Se todas as pendências estiverem concluídas ou bloqueadas **e** `npm test` e `npm run build` estiverem passando, crie o arquivo `FIM.txt` com um resumo curto (o que foi feito, o que ficou bloqueado e por quê), faça commit e pare.
 - Caso contrário, trabalhe o máximo que couber nesta execução, deixe tudo commitado e pare. Você será chamado de novo e continuará de onde parou.
+
+## Prioridades extras desta rodada
+- Depois de terminar as pendências do plano, registre tratadores vazios no cliente de teste para silenciar os avisos "onMessage() not registered" do @colyseus.
+- Por último, e só se tudo estiver passando, reduza o tamanho do bundle do cliente (code splitting), que hoje passa de 1,4 MB.
+- Registre em PENDENCIAS.md qualquer fluxo do jogo que você não conseguiu verificar só com testes, para eu conferir na mão.
