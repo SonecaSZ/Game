@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–11 concluídas; próxima implementação na etapa 12, refino, gemas e recompensas diárias.
+**Etapa atual:** etapas 5–12 concluídas; próxima implementação na etapa 13, clãs e classes.
 
 ## Concluído
 
@@ -61,6 +61,13 @@
 - Mercado com custódia, tarifas, cinco ofertas por personagem, compra entre contas, cancelamento e expiração por correio.
 - Correio com texto, moeda, cinco anexos, retirada parcial, limite de 50 mensagens e preservação de pendências.
 - Testes reais de grupo, oferta/compra, retirada de item e moeda aprovados.
+
+### Refino, gemas e recompensas — Etapa 12 do PLANO.md
+
+- Refino até +10 com custos, chances, preservação do item e bônus recalculados sobre valores base sem cumulação.
+- Encaixes por raridade, cinco tipos de gemas, remoção com devolução e fusão garantida em três tiers.
+- Ciclo diário de sete dias com moeda, gemas, retirada manual e pendências preservadas por falta de espaço.
+- Testes de fórmulas e fluxo real de refino, encaixe, remoção, fusão e diária aprovados.
 
 ### 01 — Mundo e História
 
@@ -214,4 +221,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 12 do `PLANO.md` — Refino, gemas e recompensas diárias**, preservando as etapas 5–11.
+Implementar a **etapa 13 do `PLANO.md` — Clãs e classes**, preservando as etapas 5–12.

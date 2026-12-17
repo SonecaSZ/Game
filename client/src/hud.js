@@ -39,8 +39,10 @@ export function createHud(send) {
     "fast-travel-list", "travel-status", "currency-text",
     "group-invite-name", "group-invite-button", "group-invites", "group-members",
     "market-offers", "mail-form", "mail-recipient", "mail-body", "mail-eteritas", "mail-list",
+    "daily-day", "daily-claim-button", "daily-status",
   ].map((id) => [id, document.getElementById(id)]));
   let currentPlayer = null;
+  let currentInventoryItems = [];
   let pendingRest = null;
   let skillState = { cooldowns: {}, shield: 0, shieldUntil: 0 };
   let professionState = { professions: [], selectedProfessionId: "herborismo", autoGather: false, gathering: null };
@@ -59,6 +61,7 @@ export function createHud(send) {
     send("groupInvite", { characterName: elements["group-invite-name"].value });
     elements["group-invite-name"].value = "";
   });
+  elements["daily-claim-button"].addEventListener("click", () => send("dailyClaim", {}));
   elements["mail-form"].addEventListener("submit", (event) => {
     event.preventDefault();
     send("mailSend", {
@@ -183,7 +186,8 @@ export function createHud(send) {
 
   function itemDetails(item) {
     const details = [];
-    if (item.itemType === "equipment") details.push(`Nv. ${item.itemLevel}`, item.rarity);
+    if (item.itemType === "equipment") details.push(`Nv. ${item.itemLevel}`, item.rarity, `+${item.refineLevel ?? 0}`);
+    if (item.sockets?.length) details.push(`${item.sockets.length} gema(s)`);
     if (item.quantity > 1) details.push(`× ${item.quantity}`);
     for (const [key, value] of Object.entries(item.bonuses ?? {})) {
       details.push(`${bonusNames[key] ?? key} +${number(value)}${key.includes("percentual") ? "%" : ""}`);
@@ -191,7 +195,15 @@ export function createHud(send) {
     return details.join(" · ");
   }
 
+  function equipmentActions(row, item) {
+    row.append(actionButton("Refinar", () => send("refine", { instanceId: item.instanceId })));
+    const gem = currentInventoryItems.find((candidate) => !candidate.equippedSlot && /^gema_de_.+_t[123]$/.test(candidate.itemId));
+    if (gem) row.append(actionButton("Gema", () => send("insertGem", { instanceId: item.instanceId, gemInstanceId: gem.instanceId })));
+    if (item.sockets?.length) row.append(actionButton("Remover gema", () => send("removeGem", { instanceId: item.instanceId, itemId: item.sockets.at(-1) })));
+  }
+
   function setInventory({ capacity, used, items }) {
+    currentInventoryItems = items;
     elements["inventory-capacity"].textContent = `${used} / ${capacity}`;
     elements["equipment-list"].replaceChildren();
     elements["inventory-list"].replaceChildren();
@@ -202,7 +214,10 @@ export function createHud(send) {
       const text = document.createElement("span");
       text.textContent = item ? `${label}: ${item.name}` : `${label}: vazio`;
       row.append(text);
-      if (item) row.append(itemButton("Remover", "unequip", item.instanceId));
+      if (item) {
+        row.append(itemButton("Remover", "unequip", item.instanceId));
+        equipmentActions(row, item);
+      }
       elements["equipment-list"].append(row);
     }
     const inventoryItems = items.filter((item) => !item.equippedSlot);
@@ -223,7 +238,11 @@ export function createHud(send) {
       details.textContent = itemDetails(item);
       text.append(title, details);
       row.append(text);
-      if (item.itemType === "equipment") row.append(itemButton("Equipar", "equip", item.instanceId));
+      if (item.itemType === "equipment") {
+        row.append(itemButton("Equipar", "equip", item.instanceId));
+        equipmentActions(row, item);
+      }
+      if (/^gema_de_.+_t[123]$/.test(item.itemId)) row.append(actionButton("Fundir", () => send("fuseGems", { itemId: item.itemId })));
       row.append(actionButton("Anunciar", () => {
         const unitPrice = Number(window.prompt("Preço por unidade em Eteritas:", "100"));
         if (Number.isInteger(unitPrice) && unitPrice > 0) send("marketPublish", { instanceId: item.instanceId, quantity: item.itemType === "material" ? item.quantity : 1, unitPrice });
@@ -351,6 +370,12 @@ export function createHud(send) {
     }
   }
 
+  function setDailyState(state) {
+    elements["daily-day"].textContent = `Dia ${state.day}`;
+    elements["daily-claim-button"].disabled = !state.available;
+    elements["daily-status"].textContent = state.pending ? "Recompensa pendente por falta de espaço." : state.available ? "Disponível" : "Retirada hoje";
+  }
+
   function updateTravelStatus() {
     for (const [mapId, button] of travelButtons) button.disabled = !currentPlayer || currentPlayer.level < 5 || currentPlayer.mapId === mapId || Boolean(travelState.channel);
     elements["travel-status"].textContent = travelState.channel
@@ -378,5 +403,5 @@ export function createHud(send) {
     updateProfessions();
     updateTravelStatus();
   }, 250);
-  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState, setGroupState, setMarketState, setMailState };
+  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState, setGroupState, setMarketState, setMailState, setDailyState };
 }

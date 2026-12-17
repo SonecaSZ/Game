@@ -20,6 +20,7 @@ import { calculateOfflineRest, mergeRestReports } from "./rest.js";
 import { adventurerSkills, skillDamage, skillHealing, skillShield } from "./skill-rules.js";
 import { collectionSeconds, gatheringNodeById, professionLevelForExperience, professionProgress, professionTotalForLevel } from "./profession-rules.js";
 import { MAX_ETERITAS, eteritaForMonster, marketPublicationFee, marketSaleTax } from "./social-rules.js";
+import { equipmentBonuses, gemDefinition, refinementCost } from "./equipment-rules.js";
 
 const loadData = (name) => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), "utf8"));
 const mapsData = loadData("mapas");
@@ -30,6 +31,7 @@ const personagemData = loadData("personagem");
 const travelData = loadData("viagem");
 const skillsData = loadData("skills");
 const professionsData = loadData("profissoes");
+const refinementData = loadData("refino");
 const adventureSkills = adventurerSkills(skillsData);
 const skillsById = new Map(adventureSkills.map((skill) => [skill.id, skill]));
 const mapsById = new Map(mapsData.mapas.map((map) => [map.id, map]));
@@ -208,6 +210,9 @@ function rowToItem(row) {
     rarity: row.rarity,
     slot: row.slot,
     bonuses: parseJson(row.bonuses_json, {}),
+    baseBonuses: parseJson(row.base_bonuses_json, parseJson(row.bonuses_json, {})),
+    refineLevel: row.refine_level ?? 0,
+    sockets: parseJson(row.sockets_json, []),
     equippedSlot: row.equipped_slot,
   };
 }
@@ -223,6 +228,8 @@ function publicItem(item) {
     rarity: item.rarity,
     slot: item.slot,
     bonuses: item.bonuses,
+    refineLevel: item.refineLevel ?? 0,
+    sockets: item.sockets ?? [],
     equippedSlot: item.equippedSlot,
   };
 }
@@ -269,6 +276,11 @@ export class WorldRoom extends Room {
     this.onMessage("mailSend", (client, data) => this.mailSend(client.sessionId, data));
     this.onMessage("mailWithdraw", (client, data) => this.mailWithdraw(client.sessionId, data?.mailId));
     this.onMessage("mailDelete", (client, data) => this.mailDelete(client.sessionId, data?.mailId));
+    this.onMessage("refine", (client, data) => this.refineItem(client.sessionId, data?.instanceId));
+    this.onMessage("insertGem", (client, data) => this.insertGem(client.sessionId, data));
+    this.onMessage("removeGem", (client, data) => this.removeGem(client.sessionId, data));
+    this.onMessage("fuseGems", (client, data) => this.fuseGems(client.sessionId, data?.itemId));
+    this.onMessage("dailyClaim", (client) => this.claimDaily(client.sessionId));
     this.onMessage("allocateAttribute", (client, data) => this.allocateAttribute(client.sessionId, data));
     this.onMessage("collect", (client, data) => this.collectDrop(client.sessionId, data?.dropId, false));
     this.onMessage("equip", (client, data) => this.equipItem(client.sessionId, data?.instanceId));
@@ -382,10 +394,23 @@ export class WorldRoom extends Room {
       selected_node_id: "TEXT",
       travel_cooldown_until: "INTEGER NOT NULL DEFAULT 0",
       eteritas: "INTEGER NOT NULL DEFAULT 0",
+      daily_cycle_day: "INTEGER NOT NULL DEFAULT 1",
+      daily_last_claim: "TEXT",
+      daily_pending_json: "TEXT",
     };
     for (const [name, definition] of Object.entries(newColumns)) {
       if (!characterColumns.has(name)) this.db.exec(`ALTER TABLE characters ADD COLUMN ${name} ${definition}`);
     }
+    const itemColumns = new Set(this.db.prepare("PRAGMA table_info(inventory_items)").all().map((column) => column.name));
+    const newItemColumns = {
+      refine_level: "INTEGER NOT NULL DEFAULT 0",
+      sockets_json: "TEXT NOT NULL DEFAULT '[]'",
+      base_bonuses_json: "TEXT",
+    };
+    for (const [name, definition] of Object.entries(newItemColumns)) {
+      if (!itemColumns.has(name)) this.db.exec(`ALTER TABLE inventory_items ADD COLUMN ${name} ${definition}`);
+    }
+    this.db.exec("UPDATE inventory_items SET base_bonuses_json = bonuses_json WHERE base_bonuses_json IS NULL");
   }
 
   spawnWorldMonsters() {
@@ -557,6 +582,7 @@ export class WorldRoom extends Room {
       this.sendProfessionState(client.sessionId);
       this.sendTravelState(client.sessionId);
       this.sendSocialStates(client.sessionId);
+      this.sendDailyState(client.sessionId);
       for (const drop of this.drops.values()) {
         if (drop.ownerCharacterId !== character.id) continue;
         client.send("dropSpawn", { id: drop.id, x: drop.x, y: drop.y, mapId: drop.mapId, item: publicItem(drop.item), expiresAt: drop.expiresAt });
@@ -649,6 +675,7 @@ export class WorldRoom extends Room {
     if (!session || !player) return;
     const oldHealth = player.health;
     const oldEnergy = player.energy;
+    for (const item of session.inventory.filter((candidate) => candidate.itemType === "equipment")) item.bonuses = equipmentBonuses(item);
     const stats = calculateDerivedStats(
       player.level,
       session.attributes,
@@ -1450,6 +1477,202 @@ export class WorldRoom extends Room {
     this.sendMailState(sessionId);
   }
 
+  commonMaterialItems(session) {
+    const ids = new Set([
+      ...inventoryData.materiais.comuns.map((item) => item.item_id),
+      ...professionsData.recursos.comuns_adicionais.map((item) => item.item_id),
+    ]);
+    return session.inventory.filter((item) => !item.equippedSlot && ids.has(item.itemId));
+  }
+
+  refineItem(sessionId, instanceId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const item = session?.inventory.find((candidate) => candidate.instanceId === instanceId && candidate.itemType === "equipment");
+    if (!session || !player || !item || item.refineLevel >= 10 || mapsById.get(player.mapId)?.tipo !== "cidade" || Date.now() < session.combatUntil) return;
+    const cost = refinementCost(item);
+    const chance = refinementData.refino.chances_por_refino_destino.find((entry) => entry.destino === cost.destination).chance_percentual;
+    const materials = this.commonMaterialItems(session);
+    if (player.eteritas < cost.eteritas || materials.reduce((sum, material) => sum + material.quantity, 0) < cost.materials) {
+      return session.client.send("actionError", { message: "Eteritas ou materiais insuficientes." });
+    }
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.addEteritas(sessionId, -cost.eteritas);
+      let remaining = cost.materials;
+      for (const material of materials) {
+        const amount = Math.min(remaining, material.quantity);
+        this.removeInventoryQuantity(session, material, amount);
+        remaining -= amount;
+        if (!remaining) break;
+      }
+      if (Math.random() * 100 < chance) item.refineLevel = cost.destination;
+      item.bonuses = equipmentBonuses(item);
+      this.saveItem(session.characterId, item);
+      this.db.exec("COMMIT");
+      this.recalculatePlayer(sessionId);
+      this.sendInventory(sessionId);
+      this.saveCharacter(sessionId);
+      session.client.send("refineResult", { success: item.refineLevel === cost.destination, refineLevel: item.refineLevel });
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  insertGem(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const equipment = session?.inventory.find((candidate) => candidate.instanceId === data?.instanceId && candidate.itemType === "equipment");
+    const gem = session?.inventory.find((candidate) => candidate.instanceId === data?.gemInstanceId && gemDefinition(candidate.itemId));
+    if (!session || !player || !equipment || !gem || mapsById.get(player.mapId)?.tipo !== "cidade" || Date.now() < session.combatUntil) return;
+    const capacity = refinementData.gemas.encaixes_por_raridade[equipment.rarity] ?? 0;
+    const type = gemDefinition(gem.itemId).type;
+    equipment.sockets ??= [];
+    if (equipment.sockets.length >= capacity || equipment.sockets.some((itemId) => gemDefinition(itemId)?.type === type)) {
+      return session.client.send("actionError", { message: "Nenhum encaixe compatível disponível." });
+    }
+    this.removeInventoryQuantity(session, gem, 1);
+    equipment.sockets.push(gem.itemId);
+    equipment.bonuses = equipmentBonuses(equipment);
+    this.saveItem(session.characterId, equipment);
+    this.recalculatePlayer(sessionId);
+    this.sendInventory(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  removeGem(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const equipment = session?.inventory.find((candidate) => candidate.instanceId === data?.instanceId && candidate.itemType === "equipment");
+    const itemId = data?.itemId;
+    if (!session || !equipment || !equipment.sockets?.includes(itemId)) return;
+    const added = this.addMaterial(session, {
+      itemId,
+      itemType: "material",
+      name: itemId.replaceAll("_", " "),
+      quantity: 1,
+      itemLevel: 0,
+      rarity: "comum",
+      slot: null,
+      bonuses: {},
+      equippedSlot: null,
+    }).added;
+    if (!added) return session.client.send("actionError", { message: "Inventário cheio." });
+    equipment.sockets.splice(equipment.sockets.indexOf(itemId), 1);
+    equipment.bonuses = equipmentBonuses(equipment);
+    this.saveItem(session.characterId, equipment);
+    this.recalculatePlayer(sessionId);
+    this.sendInventory(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  fuseGems(sessionId, itemId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const gem = gemDefinition(itemId);
+    if (!session || !player || !gem || gem.tier >= 3) return;
+    const cost = 500 * gem.tier;
+    const stacks = session.inventory.filter((item) => !item.equippedSlot && item.itemId === itemId);
+    if (player.eteritas < cost || stacks.reduce((sum, item) => sum + item.quantity, 0) < 3) return;
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.addEteritas(sessionId, -cost);
+      let remaining = 3;
+      for (const stack of stacks) {
+        const amount = Math.min(remaining, stack.quantity);
+        this.removeInventoryQuantity(session, stack, amount);
+        remaining -= amount;
+        if (!remaining) break;
+      }
+      const nextId = itemId.replace(/_t[123]$/, `_t${gem.tier + 1}`);
+      this.addMaterial(session, {
+        itemId: nextId,
+        itemType: "material",
+        name: nextId.replaceAll("_", " "),
+        quantity: 1,
+        itemLevel: 0,
+        rarity: "comum",
+        slot: null,
+        bonuses: {},
+        equippedSlot: null,
+      });
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.saveCharacter(sessionId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  sendDailyState(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const character = this.db.prepare("SELECT daily_cycle_day, daily_last_claim, daily_pending_json FROM characters WHERE id = ?").get(session.characterId);
+    session.client.send("dailyState", {
+      day: character.daily_cycle_day,
+      lastClaim: character.daily_last_claim,
+      available: character.daily_last_claim !== new Date().toISOString().slice(0, 10) || Boolean(character.daily_pending_json),
+      pending: parseJson(character.daily_pending_json),
+    });
+  }
+
+  claimDaily(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player || player.level < 5) return;
+    const character = this.db.prepare("SELECT * FROM characters WHERE id = ?").get(session.characterId);
+    const today = new Date().toISOString().slice(0, 10);
+    let pending = parseJson(character.daily_pending_json);
+    if (!pending) {
+      if (character.daily_last_claim === today) return;
+      const reward = refinementData.recompensas_diarias.tabela.find((entry) => entry.dia === character.daily_cycle_day);
+      const types = refinementData.gemas.tipos.map((gem) => gem.item_id_base);
+      pending = {
+        eteritas: reward.eteritas,
+        gems: Array.from({ length: reward.gemas_tier_1 }, () => `${types[Math.floor(Math.random() * types.length)]}_t1`),
+      };
+    }
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.addEteritas(sessionId, pending.eteritas);
+      pending.eteritas = 0;
+      const remainingGems = [];
+      for (const itemId of pending.gems) {
+        const added = this.addMaterial(session, {
+          itemId,
+          itemType: "material",
+          name: itemId.replaceAll("_", " "),
+          quantity: 1,
+          itemLevel: 0,
+          rarity: "comum",
+          slot: null,
+          bonuses: {},
+          equippedSlot: null,
+        }).added;
+        if (!added) remainingGems.push(itemId);
+      }
+      pending.gems = remainingGems;
+      if (pending.gems.length && this.mailboxCount(session.characterId) < 50) {
+        this.createMail(session.characterId, "Recompensa diária", 0, pending.gems.map((itemId) => ({
+          item: { itemId, itemType: "material", name: itemId.replaceAll("_", " "), itemLevel: 0, rarity: "comum", slot: null, bonuses: {}, equippedSlot: null },
+          quantity: 1,
+        })));
+        pending.gems = [];
+      }
+      const complete = pending.eteritas === 0 && pending.gems.length === 0;
+      this.db.prepare("UPDATE characters SET daily_cycle_day = ?, daily_last_claim = ?, daily_pending_json = ? WHERE id = ?")
+        .run(complete ? character.daily_cycle_day % 7 + 1 : character.daily_cycle_day, today, complete ? null : JSON.stringify(pending), session.characterId);
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.sendDailyState(sessionId);
+      this.saveCharacter(sessionId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
   rollDrops(sessionId, monsterSpecies, x, y) {
     const commonTable = inventoryData.tabelas_drops.comuns.find((table) => table.id === monsterSpecies.tabela_drops_id);
     if (monsterSpecies.rank === "comum") {
@@ -1492,13 +1715,16 @@ export class WorldRoom extends Room {
     const now = Date.now();
     this.db.prepare(`
       INSERT INTO inventory_items(instance_id, character_id, item_id, item_type, name, quantity,
-        item_level, rarity, slot, bonuses_json, equipped_slot, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        item_level, rarity, slot, bonuses_json, base_bonuses_json, refine_level, sockets_json, equipped_slot, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(instance_id) DO UPDATE SET quantity = excluded.quantity,
+        bonuses_json = excluded.bonuses_json, base_bonuses_json = excluded.base_bonuses_json,
+        refine_level = excluded.refine_level, sockets_json = excluded.sockets_json,
         equipped_slot = excluded.equipped_slot, updated_at = excluded.updated_at
     `).run(
       item.instanceId, characterId, item.itemId, item.itemType, item.name, item.quantity,
-      item.itemLevel, item.rarity, item.slot, JSON.stringify(item.bonuses), item.equippedSlot, now, now,
+      item.itemLevel, item.rarity, item.slot, JSON.stringify(item.bonuses), JSON.stringify(item.baseBonuses ?? item.bonuses),
+      item.refineLevel ?? 0, JSON.stringify(item.sockets ?? []), item.equippedSlot, now, now,
     );
   }
 

@@ -898,6 +898,8 @@ async function connectMultiplayer(character) {
     joinedRoom.onMessage("groupState", (state) => hud.setGroupState(state));
     joinedRoom.onMessage("marketState", (state) => hud.setMarketState(state));
     joinedRoom.onMessage("mailState", (state) => hud.setMailState(state));
+    joinedRoom.onMessage("dailyState", (state) => hud.setDailyState(state));
+    joinedRoom.onMessage("refineResult", ({ success, refineLevel }) => hud.message(success ? `Equipamento refinado para +${refineLevel}.` : "Refino falhou; item e nível foram preservados."));
     joinedRoom.onMessage("heal", ({ amount }) => hud.message(`+${amount} de vida`));
     joinedRoom.onMessage("dropSpawn", (drop) => {
       worldDrops.set(drop.id, drop);

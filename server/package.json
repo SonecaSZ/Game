@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test src/game-rules.test.js src/skill-rules.test.js src/profession-rules.test.js src/social-rules.test.js src/integration.test.js",
-    "test:unit": "node --test src/game-rules.test.js src/skill-rules.test.js src/profession-rules.test.js src/social-rules.test.js",
+    "test": "node --test src/game-rules.test.js src/skill-rules.test.js src/profession-rules.test.js src/social-rules.test.js src/equipment-rules.test.js src/integration.test.js",
+    "test:unit": "node --test src/game-rules.test.js src/skill-rules.test.js src/profession-rules.test.js src/social-rules.test.js src/equipment-rules.test.js",
     "test:integration": "node --test src/integration.test.js"
   },
   "dependencies": {

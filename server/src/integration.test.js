@@ -224,19 +224,36 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     assert.ok(database.prepare("SELECT boss_id FROM boss_defeats WHERE character_id = ? AND boss_id = 'arconte_do_trovao'").get(combatAccount.character.id));
     await bossRoom.leave();
     rooms.splice(rooms.indexOf(bossRoom), 1);
-    database.prepare("UPDATE characters SET map_id = 'vilarejo_raiz_serena', x = 640, y = 480 WHERE id = ?").run(combatAccount.character.id);
+    database.prepare("UPDATE characters SET map_id = 'vilarejo_raiz_serena', x = 640, y = 480, eteritas = 100000, daily_cycle_day = 3 WHERE id = ?").run(combatAccount.character.id);
     database.prepare("UPDATE character_professions SET level = 10 WHERE character_id = ? AND profession_id = 'herborismo'").run(combatAccount.character.id);
+    database.prepare(`INSERT INTO inventory_items(instance_id, character_id, item_id, item_type, name, quantity,
+      item_level, rarity, slot, bonuses_json, base_bonuses_json, refine_level, sockets_json, equipped_slot, created_at, updated_at)
+      VALUES ('gem-integration', ?, 'gema_de_lamina_t1', 'material', 'Gema de Lâmina T1', 9,
+      0, 'comum', NULL, '{}', '{}', 0, '[]', NULL, 1, 1)`).run(combatAccount.character.id);
     const toolRoom = await combatClient.joinOrCreate("mundo", {
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
     rooms.push(toolRoom);
+    const dailyStates = [];
     toolRoom.onMessage("professionState", (state) => professionStates.push(state));
     toolRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    toolRoom.onMessage("dailyState", (state) => dailyStates.push(state));
     await waitFor(() => ownPlayer(toolRoom), "estado antes do aprimoramento");
     toolRoom.send("upgradeTool", { professionId: "herborismo" });
     await waitFor(() => professionStates.at(-1)?.professions.find((profession) => profession.id === "herborismo")?.toolTier === 2, "ferramenta tier 2");
     assert.ok(!inventories.at(-1).items.some((item) => item.itemId === "nucleo_do_trovao"));
+    const rareEquipment = inventories.at(-1).items.find((item) => item.itemType === "equipment" && ["raro", "epico"].includes(item.rarity));
+    toolRoom.send("refine", { instanceId: rareEquipment.instanceId });
+    await waitFor(() => inventories.at(-1)?.items.find((item) => item.instanceId === rareEquipment.instanceId)?.refineLevel === 1, "refino +1");
+    toolRoom.send("insertGem", { instanceId: rareEquipment.instanceId, gemInstanceId: "gem-integration" });
+    await waitFor(() => inventories.at(-1)?.items.find((item) => item.instanceId === rareEquipment.instanceId)?.sockets.length === 1, "encaixe de gema");
+    toolRoom.send("removeGem", { instanceId: rareEquipment.instanceId, itemId: "gema_de_lamina_t1" });
+    await waitFor(() => inventories.at(-1)?.items.find((item) => item.instanceId === rareEquipment.instanceId)?.sockets.length === 0, "remoção de gema");
+    toolRoom.send("fuseGems", { itemId: "gema_de_lamina_t1" });
+    await waitFor(() => inventories.at(-1)?.items.some((item) => item.itemId === "gema_de_lamina_t2"), "fusão de gemas");
+    toolRoom.send("dailyClaim", {});
+    await waitFor(() => dailyStates.at(-1)?.day === 4 && !dailyStates.at(-1)?.available, "recompensa diária");
     const offeredItem = inventories.at(-1).items.find((item) => item.itemId === "folha_luminescente" && !item.equippedSlot);
     await trainingRoom.leave();
     rooms.splice(rooms.indexOf(trainingRoom), 1);
