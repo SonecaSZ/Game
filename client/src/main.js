@@ -526,7 +526,8 @@ class WorldScene extends Phaser.Scene {
         monster.targetX = state.x;
         monster.targetY = state.y;
         monster.hpFill.width = 42 * Math.max(0, state.health / state.maxHealth);
-        monster.label.setColor(ownPlayerState?.targetId === id ? "#ffe49a" : "#f1e8ff");
+        monster.label.setColor(ownPlayerState?.targetId === id ? "#ffe49a" : state.abilityUntil > Date.now() ? "#ff9b8a" : "#f1e8ff");
+        monster.label.setText(`${state.abilityUntil > Date.now() ? "! " : ""}${state.name} · Nv. ${state.level}`);
       });
     }
     for (const [id, monster] of this.monsters) {
@@ -884,6 +885,10 @@ async function connectMultiplayer(character) {
       if (worldScene?.mapData.id === mapId) worldScene.player.setPosition(x, y);
     });
     joinedRoom.onMessage("combat", (event) => worldScene?.showCombat(event));
+    joinedRoom.onMessage("travelState", (state) => hud.setTravelState(state));
+    joinedRoom.onMessage("bossTelegraph", (event) => {
+      if (worldScene?.mapData.id === event.mapId) hud.message(`Chefe preparando: ${event.abilityId.replaceAll("_", " ")}`);
+    });
     joinedRoom.onMessage("xp", ({ amount, levels }) => {
       hud.message(`+${amount} XP${levels ? ` · ${levels} nível(is) alcançado(s)` : ""}`);
     });

@@ -540,7 +540,13 @@
       "descricao": "Cidadela militar construída em basalto negro.",
       "tamanho": { "largura": 56, "altura": 42 },
       "chao": { "cor": "#343A46", "tema": "Lajes de basalto negro e bronze" },
-      "obstaculos": [],
+      "obstaculos": [
+        { "x": 4, "y": 4, "largura": 3, "altura": 3, "tipo": "parede" },
+        { "x": 49, "y": 4, "largura": 3, "altura": 3, "tipo": "parede" },
+        { "x": 4, "y": 34, "largura": 3, "altura": 3, "tipo": "parede" },
+        { "x": 49, "y": 34, "largura": 3, "altura": 3, "tipo": "parede" },
+        { "x": 24, "y": 18, "largura": 2, "altura": 4, "tipo": "coluna_magnetita" }
+      ],
       "tipo": "zona_combate",
       "conexoes": [
         {
@@ -575,7 +581,12 @@
       "descricao": "Fortaleza suspensa entre as nuvens, último baluarte da civilização.",
       "tamanho": { "largura": 48, "altura": 36 },
       "chao": { "cor": "#B8C6D9", "tema": "Mármore branco e dourado sobre as nuvens" },
-      "obstaculos": [],
+      "obstaculos": [
+        { "x": 6, "y": 6, "largura": 4, "altura": 3, "tipo": "ruina" },
+        { "x": 38, "y": 6, "largura": 4, "altura": 3, "tipo": "ruina" },
+        { "x": 6, "y": 27, "largura": 4, "altura": 3, "tipo": "ruina" },
+        { "x": 38, "y": 27, "largura": 2, "altura": 3, "tipo": "cristal" }
+      ],
       "tipo": "cidade",
       "conexoes": [
         {
@@ -610,7 +621,13 @@
       "descricao": "Fenda cósmica onde a gravidade e o tempo colapsam.",
       "tamanho": { "largura": 60, "altura": 45 },
       "chao": { "cor": "#171421", "tema": "Vácuo estelar e fragmentos prismáticos" },
-      "obstaculos": [],
+      "obstaculos": [
+        { "x": 2, "y": 14, "largura": 3, "altura": 3, "tipo": "ruina" },
+        { "x": 54, "y": 14, "largura": 3, "altura": 3, "tipo": "ruina" },
+        { "x": 14, "y": 34, "largura": 3, "altura": 3, "tipo": "ruina" },
+        { "x": 42, "y": 34, "largura": 3, "altura": 3, "tipo": "ruina" },
+        { "x": 28, "y": 16, "largura": 2, "altura": 3, "tipo": "cristal" }
+      ],
       "tipo": "zona_combate",
       "conexoes": [
         {

@@ -115,7 +115,9 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     const skillStates = [];
     const actionErrors = [];
     const professionStates = [];
+    const travelStates = [];
     combatRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    combatRoom.onMessage("travelState", (state) => travelStates.push(state));
     combatRoom.onMessage("professionState", (state) => professionStates.push(state));
     combatRoom.onMessage("skillState", (state) => skillStates.push(state));
     combatRoom.onMessage("restReport", (report) => restReports.push(report));
@@ -158,6 +160,9 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await waitFor(() => ownPlayer(combatRoom).x === 32 && ownPlayer(combatRoom).y === 672, "movimento até o portal");
     combatRoom.send("travel", { destination: "vilarejo_raiz_serena" });
     await waitFor(() => ownPlayer(combatRoom).mapId === "vilarejo_raiz_serena", "viagem validada pelo servidor");
+    combatRoom.send("fastTravel", { destination: "bosque_dos_sussurros" });
+    await waitFor(() => ownPlayer(combatRoom).mapId === "bosque_dos_sussurros", "viagem rápida canalizada", 8000);
+    assert.ok(travelStates.at(-1).cooldownUntil > Date.now());
 
     await combatRoom.leave();
     rooms.splice(rooms.indexOf(combatRoom), 1);
@@ -198,10 +203,18 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       characterId: combatAccount.character.id,
     });
     rooms.push(bossRoom);
+    const bossTelegraphs = [];
+    const bossAbilityEvents = [];
     bossRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
     bossRoom.onMessage("skillState", (state) => skillStates.push(state));
+    bossRoom.onMessage("bossTelegraph", (event) => bossTelegraphs.push(event));
+    bossRoom.onMessage("combat", (event) => {
+      if (event.abilityId && event.abilityId !== "ataque_basico") bossAbilityEvents.push(event);
+    });
     for (const type of ["combat", "xp", "dropSpawn", "dropRemove", "loot", "actionError", "positionCorrection", "mapChange"]) bossRoom.onMessage(type, () => {});
     await waitFor(() => ownPlayer(bossRoom), "estado antes do chefe");
+    await waitFor(() => bossTelegraphs.length > 0, "telegráfico do chefe", 8000);
+    await waitFor(() => bossAbilityEvents.length > 0, "execução da habilidade do chefe", 5000);
     bossRoom.send("toggleAutoCollect", { enabled: true });
     bossRoom.send("target", { targetId: "surgimento_arconte_do_trovao_1" });
     bossRoom.send("toggleAutoAttack", { enabled: true });

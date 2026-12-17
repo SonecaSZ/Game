@@ -1,5 +1,6 @@
 import skillsData from "../../data/skills.json";
 import professionsData from "../../data/profissoes.json";
+import worldData from "../../data/mundo.json";
 
 const number = (value) => Math.round((value ?? 0) * 100) / 100;
 const percent = (value) => `${number(value)}%`;
@@ -35,11 +36,14 @@ export function createHud(send) {
     "auto-attack-button", "auto-collect-button", "attack-button", "target-name", "action-message",
     "inventory-capacity", "equipment-list", "inventory-list", "rest-modal", "rest-content", "rest-close-button",
     "profession-list", "profession-details", "profession-summary", "auto-gather-button", "upgrade-tool-button", "gathering-status",
+    "fast-travel-list", "travel-status",
   ].map((id) => [id, document.getElementById(id)]));
   let currentPlayer = null;
   let pendingRest = null;
   let skillState = { cooldowns: {}, shield: 0, shieldUntil: 0 };
   let professionState = { professions: [], selectedProfessionId: "herborismo", autoGather: false, gathering: null };
+  let travelState = { attunedMaps: [], channel: null, cooldownUntil: 0 };
+  const travelButtons = new Map();
   const professionButtons = new Map();
   for (const profession of professionsData.profissoes) {
     const button = document.createElement("button");
@@ -136,6 +140,7 @@ export function createHud(send) {
     professionState.autoGather = player.autoGather;
     updateSkills();
     updateProfessions();
+    updateTravelStatus();
   }
 
   function setTarget(name) {
@@ -258,9 +263,32 @@ export function createHud(send) {
     updateProfessions();
   }
 
+  function updateTravelStatus() {
+    for (const [mapId, button] of travelButtons) button.disabled = !currentPlayer || currentPlayer.level < 5 || currentPlayer.mapId === mapId || Boolean(travelState.channel);
+    elements["travel-status"].textContent = travelState.channel
+      ? `Canalizando viagem... ${Math.max(0, Math.ceil((travelState.channel.completeAt - Date.now()) / 1000))}s`
+      : travelState.cooldownUntil > Date.now() ? `Recarga: ${Math.ceil((travelState.cooldownUntil - Date.now()) / 1000)}s` : "";
+  }
+
+  function setTravelState(state) {
+    travelState = state;
+    elements["fast-travel-list"].replaceChildren();
+    travelButtons.clear();
+    for (const map of worldData.mapas.filter((candidate) => state.attunedMaps.includes(candidate.id))) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = map.nome;
+      button.addEventListener("click", () => send("fastTravel", { destination: map.id }));
+      elements["fast-travel-list"].append(button);
+      travelButtons.set(map.id, button);
+    }
+    updateTravelStatus();
+  }
+
   setInterval(() => {
     updateSkills();
     updateProfessions();
+    updateTravelStatus();
   }, 250);
-  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState };
+  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState };
 }

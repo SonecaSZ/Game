@@ -1003,6 +1003,9 @@ export class WorldRoom extends Room {
     monster.alive = false;
     monster.health = 0;
     monster.targetId = "";
+    monster.abilityId = "";
+    monster.abilityUntil = 0;
+    runtime.pendingAbility = null;
     monster.respawnAt = now + (runtime.species.rank === "comum" ? 20000 : 300000);
     let winner = null;
     for (const [sessionId, contribution] of runtime.contributions) {
