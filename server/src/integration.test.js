@@ -5,6 +5,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Client } from "@colyseus/sdk";
+import { xpTotalForLevel } from "./game-rules.js";
 
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 async function waitFor(predicate, message, timeout = 8000) {
@@ -194,7 +195,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
         map_id = 'fortaleza_do_trovao', last_common_map_id = 'fortaleza_do_trovao', x = 752, y = 912
       WHERE id = ?
     `).run(
-      Math.floor(50 * 62 * (62 ** 2 - 1) / 3),
+      xpTotalForLevel(62),
       JSON.stringify({ forca: 11000, agilidade: 5, intelecto: 5, vitalidade: 100 }),
       combatAccount.character.id,
     );

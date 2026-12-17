@@ -1233,6 +1233,34 @@ export class WorldRoom extends Room {
     }
   }
 
+  shopSell(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const found = this.npcPlacement(data?.npcId);
+    if (!session || !player || !found || !found.npc.loja.length || player.mapId !== found.npc.mapa_id) return;
+    const position = { x: (found.placement.x + 0.5) * TILE_SIZE, y: (found.placement.y + 0.5) * TILE_SIZE };
+    if (distanceInTiles(player, position) > 2) return session.client.send("actionError", { message: "Aproxime-se do NPC." });
+    const item = session.inventory.find((candidate) => candidate.instanceId === data?.instanceId && !candidate.equippedSlot);
+    const quantity = data?.quantity ?? 1;
+    if (!item || !Number.isInteger(quantity) || quantity <= 0 || quantity > item.quantity || (item.itemType === "equipment" && quantity !== 1)) return;
+    const unitPrice = npcPurchasePrice(item, inventoryData, monstersData);
+    const total = unitPrice * quantity;
+    if (!unitPrice) return session.client.send("actionError", { message: "Este item não pode ser vendido." });
+    if (player.eteritas + total > MAX_ETERITAS) return session.client.send("actionError", { message: "Limite de Eteritas atingido." });
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.removeInventoryQuantity(session, item, quantity);
+      this.addEteritas(sessionId, total);
+      this.saveCharacter(sessionId);
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.sendNpcState(sessionId, found, `Venda concluída: ${total} Eteritas.`);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
   useConsumable(sessionId, instanceId) {
     const session = this.characterSessions.get(sessionId);
     const player = this.state.players.get(sessionId);

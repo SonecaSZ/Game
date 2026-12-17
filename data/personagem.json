@@ -136,8 +136,8 @@
     "nivel_min": 1,
     "nivel_max": 100,
     "campo_persistido": "experiencia_total",
-    "formula_proximo_nivel": "50 * n^2 + 50 * n",
-    "formula_total_minima": "piso(50 * L * (L^2 - 1) / 3)",
+    "formula_proximo_nivel": "50 * n^2 + 50 * n, se n < 60; 183000 + 3000 * (n - 60), se 60 <= n < 100",
+    "formula_total_minima": "piso(50 * L * (L^2 - 1) / 3), se L <= 60; 3599000 + 183000 * (L - 60) + 1500 * (L - 60) * (L - 61), se L > 60",
     "aplicar_multiplos_niveis": true,
     "pontos_por_nivel": 3,
     "acumula_no_nivel_maximo": false,
@@ -170,12 +170,12 @@
       },
       {
         "nivel": 99,
-        "experiencia_total_minima": 16170000,
-        "experiencia_proximo_nivel": 495000
+        "experiencia_total_minima": 12959000,
+        "experiencia_proximo_nivel": 300000
       },
       {
         "nivel": 100,
-        "experiencia_total_minima": 16665000,
+        "experiencia_total_minima": 13259000,
         "experiencia_proximo_nivel": null
       }
     ]

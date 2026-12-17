@@ -62,13 +62,15 @@ O crítico básico é limitado a 30% e a esquiva básica a 20%. Equipamentos e h
 Para um personagem no nível atual `n`, entre 1 e 99:
 
 ```text
-experiencia_para_proximo_nivel(n) = 50 * n^2 + 50 * n
+experiencia_para_proximo_nivel(n) = 50 * n^2 + 50 * n, se n < 60
+experiencia_para_proximo_nivel(n) = 183000 + 3000 * (n - 60), se 60 <= n < 100
 ```
 
 A experiência total mínima necessária para alcançar o nível `L` é:
 
 ```text
-experiencia_total_minima(L) = piso(50 * L * (L^2 - 1) / 3)
+experiencia_total_minima(L) = piso(50 * L * (L^2 - 1) / 3), se L <= 60
+experiencia_total_minima(L) = 3599000 + 183000 * (L - 60) + 1500 * (L - 60) * (L - 61), se L > 60
 ```
 
 | Nível alcançado | EXP total mínima | EXP para o nível seguinte |
@@ -78,8 +80,8 @@ experiencia_total_minima(L) = piso(50 * L * (L^2 - 1) / 3)
 | 5 | 2.000 | 1.500 |
 | 10 | 16.500 | 5.500 |
 | 50 | 2.082.500 | 127.500 |
-| 99 | 16.170.000 | 495.000 |
-| 100 | 16.665.000 | — |
+| 99 | 12.959.000 | 300.000 |
+| 100 | 13.259.000 | — |
 
 ## 6. Treino Inicial em Raiz Serena
 

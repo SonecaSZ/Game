@@ -1,5 +1,5 @@
-# 14 — Economia e balanceamento (proposta)
-> Nenhum JSON foi alterado; aplicar somente após aprovação. Valores reproduzíveis com `node scripts/simular-economia.mjs` (ou `--json`).
+# 14 — Economia e balanceamento
+> Proposta aplicada em 17/12/2026. Valores reproduzíveis com `node scripts/simular-economia.mjs` (ou `--json`).
 **Premissas:** 300 abates/h (12 s incluindo combate, deslocamento e respawn), maior comum de nível ≤ personagem, drops atuais (25% material; 5% equipamento), sem grupo/chefe/mercado/diárias; 10% da receita bruta reservada para poções.
 **XP 1–100:** o script calcula todos os níveis; 1–4 usa a proposta de 10 XP/golpe e 1.800 golpes/h no treino, 5–99 usa `piso(20+10*n)` por abate, e 100 não exige XP; recorte:
 | Nv. | Alvo (nv.) | Abates atuais | Horas atuais | Abates propostos | Horas propostas |

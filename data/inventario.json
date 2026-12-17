@@ -131,17 +131,17 @@
   },
   "materiais": {
     "comuns": [
-      {"item_id": "folha_luminescente", "nome": "Folha Luminescente", "mapa_id": "bosque_dos_sussurros"},
-      {"item_id": "seiva_ressonante", "nome": "Seiva Ressonante", "mapa_id": "clareira_ancestral"},
-      {"item_id": "lapis_bruto", "nome": "Lápis Bruto", "mapa_id": "minas_de_lapis"},
-      {"item_id": "esporo_de_nevoa", "nome": "Esporo de Névoa", "mapa_id": "pantano_das_sombras"},
-      {"item_id": "cinza_ancestral", "nome": "Cinza Ancestral", "mapa_id": "catacumbas_esquecidas"},
-      {"item_id": "vidro_solar", "nome": "Vidro Solar", "mapa_id": "deserto_do_solsticio"},
-      {"item_id": "magnetita_carregada", "nome": "Magnetita Carregada", "mapa_id": "pico_das_tempestades"},
-      {"item_id": "osso_petrificado", "nome": "Osso Petrificado", "mapa_id": "vale_dos_ossos_petrificados"},
-      {"item_id": "fragmento_vitreo", "nome": "Fragmento Vítreo", "mapa_id": "cidade_baixa_de_luminor"},
-      {"item_id": "bronze_tempestuoso", "nome": "Bronze Tempestuoso", "mapa_id": "fortaleza_do_trovao"},
-      {"item_id": "fragmento_do_vazio", "nome": "Fragmento do Vazio", "mapa_id": "abismo_do_silencio"}
+      {"item_id": "folha_luminescente", "nome": "Folha Luminescente", "mapa_id": "bosque_dos_sussurros", "valor_compra_npc": 2},
+      {"item_id": "seiva_ressonante", "nome": "Seiva Ressonante", "mapa_id": "clareira_ancestral", "valor_compra_npc": 2},
+      {"item_id": "lapis_bruto", "nome": "Lápis Bruto", "mapa_id": "minas_de_lapis", "valor_compra_npc": 4},
+      {"item_id": "esporo_de_nevoa", "nome": "Esporo de Névoa", "mapa_id": "pantano_das_sombras", "valor_compra_npc": 7},
+      {"item_id": "cinza_ancestral", "nome": "Cinza Ancestral", "mapa_id": "catacumbas_esquecidas", "valor_compra_npc": 9},
+      {"item_id": "vidro_solar", "nome": "Vidro Solar", "mapa_id": "deserto_do_solsticio", "valor_compra_npc": 9},
+      {"item_id": "magnetita_carregada", "nome": "Magnetita Carregada", "mapa_id": "pico_das_tempestades", "valor_compra_npc": 13},
+      {"item_id": "osso_petrificado", "nome": "Osso Petrificado", "mapa_id": "vale_dos_ossos_petrificados", "valor_compra_npc": 15},
+      {"item_id": "fragmento_vitreo", "nome": "Fragmento Vítreo", "mapa_id": "cidade_baixa_de_luminor", "valor_compra_npc": 17},
+      {"item_id": "bronze_tempestuoso", "nome": "Bronze Tempestuoso", "mapa_id": "fortaleza_do_trovao", "valor_compra_npc": 18},
+      {"item_id": "fragmento_do_vazio", "nome": "Fragmento do Vazio", "mapa_id": "abismo_do_silencio", "valor_compra_npc": 24}
     ],
     "chefes": [
       {"item_id": "nucleo_do_guardiao", "nome": "Núcleo do Guardião", "monstro_id": "guardiao_dos_sussurros"},
@@ -154,6 +154,12 @@
       "profissoes",
       "refino"
     ]
+  },
+  "compra_por_npcs": {
+    "formula_equipamento": "maximo(1, piso(nivel_item * multiplicador_raridade / 3))",
+    "multiplicador_material_chefe": 20,
+    "precos_gema_por_tier": {"1": 100, "2": 200, "3": 300},
+    "itens_sem_preco_definido": 0
   },
   "tabelas_drops": {
     "regra_comum": {

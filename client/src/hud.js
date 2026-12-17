@@ -421,7 +421,7 @@ export function createHud(send) {
     } else elements["clan-members"].append(actionButton("Sair do clã", () => send("clanLeave", {}), "social-action"));
   }
 
-  function setNpcState({ npc, serviceMessage }) {
+  function setNpcState({ npc, serviceMessage, salePrices = {} }) {
     elements["npc-dialog-title"].textContent = npc.nome;
     elements["npc-service"].textContent = serviceMessage;
     elements["npc-dialog-text"].textContent = `${npc.falas.saudacao} ${npc.falas.dicas.join(" ")}`;
@@ -433,6 +433,18 @@ export function createHud(send) {
       text.textContent = `${offer.item_id.replaceAll("_", " ")} · ${offer.preco_eteritas} E`;
       row.append(text);
       row.append(actionButton("Comprar", () => send("shopBuy", { npcId: npc.id, itemId: offer.item_id, quantity: 1 })));
+      elements["npc-shop"].append(row);
+    }
+    for (const item of currentInventoryItems.filter((candidate) => !candidate.equippedSlot && salePrices[candidate.instanceId] > 0)) {
+      const row = document.createElement("div");
+      row.className = "inventory-row";
+      const text = document.createElement("span");
+      text.textContent = `${item.name} × ${item.quantity} · ${salePrices[item.instanceId]} E/un.`;
+      row.append(text);
+      row.append(actionButton("Vender", () => {
+        const quantity = item.itemType === "equipment" || item.quantity === 1 ? 1 : Number(window.prompt("Quantidade para vender:", "1"));
+        if (Number.isInteger(quantity) && quantity > 0) send("shopSell", { npcId: npc.id, instanceId: item.instanceId, quantity });
+      }));
       elements["npc-shop"].append(row);
     }
   }

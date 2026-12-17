@@ -19,7 +19,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 11 | [Clãs e Classes](11-clans-e-classes.md) | [`clans.json`](../data/clans.json) | Clãs de 50 membros, três classes e nove skills adicionais após o nível 30. |
 | 12 | [Polimento e Publicação](12-polimento-e-publicacao.md) | [`publicacao.json`](../data/publicacao.json) | Desempenho, acessibilidade, segurança, testes, backups e implantação. |
 | 13 | [Design e interface do corte jogável](13-design-e-interface.md) | [`personagem.json`](../data/personagem.json) | Controles, HUD, treino, automação e Descanso do primeiro corte. |
-| 14 | [Economia e balanceamento — proposta](14-economia-e-balanceamento.md) | [`simular-economia.mjs`](../scripts/simular-economia.mjs) | Proposta ainda não aplicada de XP, Eteritas, preços e refino. |
+| 14 | [Economia e balanceamento](14-economia-e-balanceamento.md) | [`simular-economia.mjs`](../scripts/simular-economia.mjs) | Curva de XP 60–99, Eteritas, preços de venda a NPCs e refino aplicados. |
 | 15 | [NPCs e Missões](15-npcs-e-missoes.md) | [`npcs.json`](../data/npcs.json), [`missoes.json`](../data/missoes.json) | Diálogos, lojas, consumíveis, tutorial, campanha e diárias implementados. |
 
 ## Dados da implementação

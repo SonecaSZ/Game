@@ -16,7 +16,7 @@
   "refino": {
     "nivel_min": 0,
     "nivel_max": 10,
-    "formula_custo_eteritas": "100 * nivel_item * (r + 1)",
+    "formula_custo_eteritas": "50 * nivel_item, se r + 1 <= 5; 100 * nivel_item * (r + 1), se r + 1 >= 6",
     "formula_custo_materiais_comuns": "2 * (r + 1)",
     "materiais_comuns_podem_ser_combinados": true,
     "permite_materiais_raros_ou_chefes": false,

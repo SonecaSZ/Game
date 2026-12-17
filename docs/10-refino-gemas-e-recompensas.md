@@ -11,7 +11,8 @@
 Cada equipamento possui refino de 0 a 10. Para o refino atual `r`, de 0 a 9, a próxima operação exige:
 
 ```text
-custo_eteritas = 100 * nivel_item * (r + 1)
+custo_eteritas = 50 * nivel_item, se r + 1 <= 5
+custo_eteritas = 100 * nivel_item * (r + 1), se r + 1 >= 6
 custo_materiais_comuns = 2 * (r + 1)
 ```
 

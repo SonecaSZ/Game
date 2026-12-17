@@ -22,10 +22,14 @@ const baseAttributes = { forca: 5, agilidade: 5, intelecto: 5, vitalidade: 5 };
 test("curva de XP mantém os valores documentados e os limites", () => {
   assert.equal(xpToNext(1), 100);
   assert.equal(xpToNext(5), 1500);
-  assert.equal(xpToNext(99), 495000);
+  assert.equal(xpToNext(59), 177000);
+  assert.equal(xpToNext(60), 183000);
+  assert.equal(xpToNext(99), 300000);
   assert.equal(xpToNext(100), 0);
   assert.equal(xpTotalForLevel(5), 2000);
-  assert.equal(xpTotalForLevel(100), 16665000);
+  assert.equal(xpTotalForLevel(60), 3599000);
+  assert.equal(xpTotalForLevel(99), 12959000);
+  assert.equal(xpTotalForLevel(100), 13259000);
   assert.equal(levelForExperience(0), 1);
   assert.equal(levelForExperience(99), 1);
   assert.equal(levelForExperience(100), 2);
