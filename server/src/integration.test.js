@@ -305,7 +305,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await waitFor(() => database.prepare("SELECT class_id FROM characters WHERE id = ?").get(combatAccount.character.id).class_id === "caminhante_prismatico", `escolha de classe: ${actionErrors.at(-1)?.message ?? ""}`);
     assert.ok(skillStates.some((state) => state.classId === "caminhante_prismatico"));
     toolRoom.send("fastTravel", { destination: "bosque_dos_sussurros" });
-    await waitFor(() => ownPlayer(toolRoom).mapId === "bosque_dos_sussurros", "viagem para skill de classe", 8000);
+    await waitFor(() => ownPlayer(toolRoom).mapId === "bosque_dos_sussurros", `viagem para skill de classe: ${actionErrors.at(-1)?.message ?? ""}`, 8000);
     toolRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
     toolRoom.send("skill", { skillId: "tiro_de_horizonte", targetId: "surgimento_raposa_de_bruma_1" });
     await waitFor(() => skillStates.at(-1)?.cooldowns.tiro_de_horizonte > Date.now(), "skill de classe");
