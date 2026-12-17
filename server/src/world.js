@@ -32,8 +32,9 @@ const travelData = loadData("viagem");
 const skillsData = loadData("skills");
 const professionsData = loadData("profissoes");
 const refinementData = loadData("refino");
+const clansData = loadData("clans");
 const adventureSkills = adventurerSkills(skillsData);
-const skillsById = new Map(adventureSkills.map((skill) => [skill.id, skill]));
+const skillsById = new Map([...adventureSkills, ...clansData.skills].map((skill) => [skill.id, skill]));
 const mapsById = new Map(mapsData.mapas.map((map) => [map.id, map]));
 const worldMapsById = new Map(worldData.mapas.map((map) => [map.id, map]));
 const species = [...monstersData.catalogo.comuns, ...monstersData.catalogo.chefes];
@@ -281,6 +282,16 @@ export class WorldRoom extends Room {
     this.onMessage("removeGem", (client, data) => this.removeGem(client.sessionId, data));
     this.onMessage("fuseGems", (client, data) => this.fuseGems(client.sessionId, data?.itemId));
     this.onMessage("dailyClaim", (client) => this.claimDaily(client.sessionId));
+    this.onMessage("chooseClass", (client, data) => this.chooseClass(client.sessionId, data?.classId));
+    this.onMessage("clanCreate", (client, data) => this.clanCreate(client.sessionId, data));
+    this.onMessage("clanInvite", (client, data) => this.clanInvite(client.sessionId, data?.characterName));
+    this.onMessage("clanAccept", (client, data) => this.clanAccept(client.sessionId, data?.inviteId));
+    this.onMessage("clanLeave", (client) => this.clanLeave(client.sessionId));
+    this.onMessage("clanRemove", (client, data) => this.clanRemove(client.sessionId, data?.characterId));
+    this.onMessage("clanRole", (client, data) => this.clanRole(client.sessionId, data));
+    this.onMessage("clanDescription", (client, data) => this.clanDescription(client.sessionId, data?.description));
+    this.onMessage("clanTransfer", (client, data) => this.clanTransfer(client.sessionId, data?.characterId));
+    this.onMessage("clanDissolve", (client) => this.clanDissolve(client.sessionId));
     this.onMessage("allocateAttribute", (client, data) => this.allocateAttribute(client.sessionId, data));
     this.onMessage("collect", (client, data) => this.collectDrop(client.sessionId, data?.dropId, false));
     this.onMessage("equip", (client, data) => this.equipItem(client.sessionId, data?.instanceId));
@@ -323,6 +334,34 @@ export class WorldRoom extends Room {
         boss_id TEXT NOT NULL,
         defeated_at INTEGER NOT NULL,
         PRIMARY KEY(character_id, boss_id)
+      );
+      CREATE TABLE IF NOT EXISTS clans (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        tag TEXT NOT NULL UNIQUE,
+        description TEXT NOT NULL DEFAULT '',
+        leader_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS clan_members (
+        clan_id TEXT NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+        character_id TEXT NOT NULL UNIQUE REFERENCES characters(id) ON DELETE CASCADE,
+        role TEXT NOT NULL DEFAULT 'membro',
+        PRIMARY KEY(character_id)
+      );
+      CREATE TABLE IF NOT EXISTS clan_invites (
+        id TEXT PRIMARY KEY,
+        clan_id TEXT NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+        inviter_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        invitee_character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        expires_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS clan_audit (
+        id TEXT PRIMARY KEY,
+        clan_id TEXT NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+        actor_character_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        created_at INTEGER NOT NULL
       );
       CREATE TABLE IF NOT EXISTS game_groups (
         id TEXT PRIMARY KEY,
@@ -397,6 +436,8 @@ export class WorldRoom extends Room {
       daily_cycle_day: "INTEGER NOT NULL DEFAULT 1",
       daily_last_claim: "TEXT",
       daily_pending_json: "TEXT",
+      class_id: "TEXT NOT NULL DEFAULT 'aventureiro'",
+      class_changed_at: "INTEGER NOT NULL DEFAULT 0",
     };
     for (const [name, definition] of Object.entries(newColumns)) {
       if (!characterColumns.has(name)) this.db.exec(`ALTER TABLE characters ADD COLUMN ${name} ${definition}`);
@@ -540,6 +581,8 @@ export class WorldRoom extends Room {
       recentKills: [],
       recentTraining: [],
       recentGathering: [],
+      classId: character.class_id || "aventureiro",
+      classChangedAt: character.class_changed_at ?? 0,
       selectedProfessionId: character.selected_profession_id || "herborismo",
       selectedNodeId: character.selected_node_id,
       gathering: null,
@@ -607,7 +650,8 @@ export class WorldRoom extends Room {
         last_safe_map_id = ?, last_common_map_id = ?, x = ?, y = ?,
         auto_attack = ?, auto_collect = ?, disconnected_at = ?, activity_reference_json = ?,
         skill_cooldowns_json = ?, shield_value = ?, shield_expires_at = ?,
-        auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, travel_cooldown_until = ?, eteritas = ?, updated_at = ?
+        auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, travel_cooldown_until = ?, eteritas = ?,
+        class_id = ?, class_changed_at = ?, updated_at = ?
       WHERE id = ?
     `).run(
       player.level,
@@ -633,6 +677,8 @@ export class WorldRoom extends Room {
       session.selectedNodeId,
       session.fastTravelCooldownUntil,
       player.eteritas,
+      session.classId,
+      session.classChangedAt,
       Date.now(),
       session.characterId,
     );
@@ -940,11 +986,24 @@ export class WorldRoom extends Room {
     return true;
   }
 
+  availableSkills(session) {
+    return [
+      ...adventureSkills,
+      ...clansData.skills.filter((skill) => skill.classe_id === session.classId).map((skill) => ({
+        ...skill,
+        tempo_recarga_segundos: skill.recarga_segundos,
+      })),
+    ];
+  }
+
   sendSkillState(sessionId) {
     const session = this.characterSessions.get(sessionId);
     const player = this.state.players.get(sessionId);
     if (!session || !player) return;
     session.client.send("skillState", {
+      classId: session.classId,
+      classChangedAt: session.classChangedAt,
+      availableSkills: this.availableSkills(session).map((skill) => skill.id),
       cooldowns: Object.fromEntries(session.skillCooldowns),
       shield: player.shield,
       shieldUntil: player.shieldUntil,
@@ -975,14 +1034,14 @@ export class WorldRoom extends Room {
       .slice(0, skill.maximo_alvos);
   }
 
-  findDashDestination(sessionId, monster) {
+  findDashDestination(sessionId, monster, maximumTiles = 4) {
     const player = this.state.players.get(sessionId);
     const map = mapsById.get(player.mapId);
     const candidates = [];
     for (const [offsetX, offsetY] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const point = { x: monster.x + offsetX * TILE_SIZE, y: monster.y + offsetY * TILE_SIZE };
       const distance = Math.hypot(point.x - player.x, point.y - player.y);
-      if (distance > 4 * TILE_SIZE + 1 || !canOccupy(map, point.x, point.y)) continue;
+      if (distance > maximumTiles * TILE_SIZE + 1 || !canOccupy(map, point.x, point.y)) continue;
       if (!hasLineOfSight(map, player, point) || !hasLineOfSight(map, point, monster)) continue;
       candidates.push({ ...point, distance });
     }
@@ -994,21 +1053,22 @@ export class WorldRoom extends Room {
     const player = this.state.players.get(sessionId);
     const skill = skillsById.get(skillId);
     if (!session || !player || player.dead || !skill) return false;
-    if (skill.id === "investida_do_veu" && Date.now() < player.rootedUntil) return false;
+    if (["investida_do_veu", "salto_da_bruma"].includes(skill.id) && Date.now() < player.rootedUntil) return false;
     const fail = (message) => {
       if (!automatic) session.client.send("actionError", { message });
       return false;
     };
     const now = Date.now();
     if (now - session.lastActionAt < 100) return false;
+    if (skill.classe_id && session.classId !== skill.classe_id) return fail("Classe incompatível.");
     if (player.level < skill.nivel_minimo) return fail(`Desbloqueada no nível ${skill.nivel_minimo}.`);
     if ((session.skillCooldowns.get(skillId) ?? 0) > now) return fail("Skill em recarga.");
     if (player.energy < skill.custo_energia) return fail("Energia insuficiente.");
-    const targets = this.skillTargets(sessionId, skill, targetId);
-    if (!targets.length) return fail(skill.tipo_alvo === "inimigo_unico" ? "Selecione um alvo válido ao alcance." : "Nenhum inimigo válido na área.");
+    const targets = skill.id === "barreira_do_bastiao" ? [] : this.skillTargets(sessionId, skill, targetId);
+    if (!targets.length && skill.id !== "barreira_do_bastiao") return fail(skill.tipo_alvo === "inimigo_unico" ? "Selecione um alvo válido ao alcance." : "Nenhum inimigo válido na área.");
     let dashDestination = null;
-    if (skill.id === "investida_do_veu" && distanceInTiles(player, targets[0].monster) > 1.05) {
-      dashDestination = this.findDashDestination(sessionId, targets[0].monster);
+    if (["investida_do_veu", "salto_da_bruma"].includes(skill.id) && distanceInTiles(player, targets[0].monster) > 1.05) {
+      dashDestination = this.findDashDestination(sessionId, targets[0].monster, skill.id === "salto_da_bruma" ? 5 : 4);
       if (!dashDestination) return fail("Não há caminho livre para a investida.");
     }
 
@@ -1030,9 +1090,10 @@ export class WorldRoom extends Room {
 
     let totalEffective = 0;
     for (const target of targets) totalEffective += this.applySkillToMonster(sessionId, skill, target.id, target.monster, now);
-    if (skill.id === "pulso_de_guarda") {
+    if (["pulso_de_guarda", "barreira_do_bastiao"].includes(skill.id)) {
       player.shield = skillShield(skill, player);
-      player.shieldUntil = now + skill.escudo.duracao_segundos * 1000;
+      const duration = skill.escudo?.duracao_segundos ?? skill.duracao_segundos;
+      player.shieldUntil = now + duration * 1000;
     }
     const healing = skillHealing(skill, player, totalEffective);
     if (healing > 0) {
@@ -1081,7 +1142,7 @@ export class WorldRoom extends Room {
   }
 
   tryAutomaticAction(sessionId, targetId) {
-    const orderedSkills = [...adventureSkills].sort((first, second) => second.nivel_minimo - first.nivel_minimo);
+    const orderedSkills = this.availableSkills(this.characterSessions.get(sessionId)).sort((first, second) => second.nivel_minimo - first.nivel_minimo);
     for (const skill of orderedSkills) {
       if (this.trySkill(sessionId, skill.id, { automatic: true, targetId })) return true;
     }
