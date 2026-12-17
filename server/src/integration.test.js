@@ -71,6 +71,10 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
   server.stdout.on("data", (chunk) => { serverErrors += chunk.toString(); });
   server.stderr.on("data", (chunk) => { serverErrors += chunk.toString(); });
   const rooms = [];
+  const registerRoom = (room) => {
+    room.onMessage("*", () => {});
+    rooms[rooms.length] = room;
+  };
   let database;
   try {
     await waitFor(() => server.exitCode !== null ? false : true, "processo iniciado");
@@ -103,7 +107,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: trainingAccount.token,
       characterId: trainingAccount.character.id,
     });
-    rooms.push(trainingRoom);
+    registerRoom(trainingRoom);
     for (const type of ["inventory", "xp", "combat"]) trainingRoom.onMessage(type, () => {});
     await waitFor(() => ownPlayer(trainingRoom), "estado inicial do treinador");
     assert.equal(ownPlayer(trainingRoom).level, 1);
@@ -139,7 +143,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(combatRoom);
+    registerRoom(combatRoom);
     const inventories = [];
     const restReports = [];
     const skillStates = [];
@@ -206,7 +210,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(restedRoom);
+    registerRoom(restedRoom);
     restedRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
     restedRoom.onMessage("restReport", (report) => restReports.push(report));
     await waitFor(() => restReports.length > 0, "relatório do Descanso");
@@ -232,7 +236,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(bossRoom);
+    registerRoom(bossRoom);
     const bossTelegraphs = [];
     const bossAbilityEvents = [];
     bossRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
@@ -264,7 +268,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(toolRoom);
+    registerRoom(toolRoom);
     const dailyStates = [];
     toolRoom.onMessage("professionState", (state) => professionStates.push(state));
     toolRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
@@ -294,7 +298,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: trainingAccount.token,
       characterId: trainingAccount.character.id,
     });
-    rooms.push(socialRoom);
+    registerRoom(socialRoom);
     const groupStates = [];
     const marketStates = [];
     const mailStates = [];
@@ -341,7 +345,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(classRoom);
+    registerRoom(classRoom);
     classRoom.onMessage("skillState", (state) => skillStates.push(state));
     await waitFor(() => ownPlayer(classRoom), "estado da classe no Bosque");
     classRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
@@ -354,7 +358,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(npcRoom);
+    registerRoom(npcRoom);
     const missionStates = [];
     const npcStates = [];
     npcRoom.onMessage("missionState", (state) => missionStates.push(state));
@@ -370,7 +374,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(visitRoom);
+    registerRoom(visitRoom);
     await waitFor(() => ownPlayer(visitRoom), "visita ao Bosque para o tutorial");
     await waitFor(() => database.prepare("SELECT status FROM character_missions WHERE character_id = ? AND mission_id = 'tutorial_ressonancia'").get(combatAccount.character.id)?.status === "completed", "tutorial concluído");
     await visitRoom.leave();
@@ -381,7 +385,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
       sessionToken: combatAccount.token,
       characterId: combatAccount.character.id,
     });
-    rooms.push(shopRoom);
+    registerRoom(shopRoom);
     shopRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
     shopRoom.onMessage("actionError", (error) => actionErrors.push(error));
     await waitFor(() => ownPlayer(shopRoom), "estado da loja");

@@ -11,6 +11,7 @@
 - Login substituto invalida a sessão anterior, `SESSION_SECRET` assina os hashes, banco tem timeout e versão inicial de migração, e o encerramento é gracioso.
 - Backup local a cada 6 horas com retenção e restauração validada em teste; diretório configurável por `BACKUP_DIR`.
 - Regressão real, 23 testes e build aprovados; auditoria: zero vulnerabilidades no cliente e nenhuma alta/crítica no servidor (16 moderadas e 2 baixas transitivas, sem correção não destrutiva disponível).
+- Cliente de teste registra fallback vazio para mensagens não tratadas; avisos do Colyseus eliminados sem ocultar os tratadores reais.
 
 ### Economia e balanceamento — Documento 14
 
