@@ -38,6 +38,15 @@ test("escudo substitui pelo valor calculado e cura respeita dano efetivo e vida 
   assert.equal(skillHealing(skills.get("corte_ressonante"), player, 100), 0);
 });
 
+test("skills de classe usam fórmulas e escudo próprios", () => {
+  const classData = JSON.parse(readFileSync(new URL("../../data/clans.json", import.meta.url), "utf8"));
+  const classSkills = new Map(classData.skills.map((skill) => [skill.id, skill]));
+  assert.equal(skillDamage(classSkills.get("tiro_de_horizonte"), player), 325);
+  assert.equal(skillDamage(classSkills.get("colapso_do_coracao"), player), 365);
+  assert.equal(skillDamage(classSkills.get("ruptura_sismica"), player), 220);
+  assert.equal(skillShield(classSkills.get("barreira_do_bastiao"), player), 360);
+});
+
 test("catálogo mantém desbloqueios, custos e recargas", () => {
   assert.deepEqual([...skills.values()].map((skill) => skill.nivel_minimo), [1, 5, 10, 15, 20, 30]);
   assert.deepEqual([...skills.values()].map((skill) => skill.custo_energia), [4, 8, 12, 16, 20, 32]);

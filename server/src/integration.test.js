@@ -293,6 +293,19 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await waitFor(() => ownPlayer(socialRoom).eteritas === balanceBeforeMail + 25, "retirada de Eteritas");
     await socialRoom.leave();
     rooms.splice(rooms.indexOf(socialRoom), 1);
+    const clanStates = [];
+    toolRoom.onMessage("clanState", (state) => clanStates.push(state));
+    toolRoom.send("clanCreate", { name: "Clã de Teste", tag: "TST", description: "Teste" });
+    await waitFor(() => clanStates.at(-1)?.clan?.role === "lider", "criação de clã");
+    toolRoom.onMessage("actionError", (error) => actionErrors.push(error));
+    toolRoom.send("groupLeave", {});
+    toolRoom.send("chooseClass", { classId: "caminhante_prismatico" });
+    await waitFor(() => skillStates.at(-1)?.classId === "caminhante_prismatico", `escolha de classe: ${actionErrors.at(-1)?.message ?? ""}`);
+    toolRoom.send("fastTravel", { destination: "bosque_dos_sussurros" });
+    await waitFor(() => ownPlayer(toolRoom).mapId === "bosque_dos_sussurros", "viagem para skill de classe", 8000);
+    toolRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
+    toolRoom.send("skill", { skillId: "tiro_de_horizonte", targetId: "surgimento_raposa_de_bruma_1" });
+    await waitFor(() => skillStates.at(-1)?.cooldowns.tiro_de_horizonte > Date.now(), "skill de classe");
     await toolRoom.leave();
     rooms.splice(rooms.indexOf(toolRoom), 1);
   } finally {

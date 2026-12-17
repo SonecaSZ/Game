@@ -626,6 +626,7 @@ export class WorldRoom extends Room {
       this.sendTravelState(client.sessionId);
       this.sendSocialStates(client.sessionId);
       this.sendDailyState(client.sessionId);
+      this.sendClanState(client.sessionId);
       for (const drop of this.drops.values()) {
         if (drop.ownerCharacterId !== character.id) continue;
         client.send("dropSpawn", { id: drop.id, x: drop.x, y: drop.y, mapId: drop.mapId, item: publicItem(drop.item), expiresAt: drop.expiresAt });
@@ -986,6 +987,160 @@ export class WorldRoom extends Room {
     return true;
   }
 
+  clanMembership(characterId) {
+    return this.db.prepare("SELECT * FROM clan_members WHERE character_id = ?").get(characterId) ?? null;
+  }
+
+  clanAudit(clanId, actorId, action) {
+    this.db.prepare("INSERT INTO clan_audit(id, clan_id, actor_character_id, action, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(randomUUID(), clanId, actorId, action, Date.now());
+    this.db.prepare("DELETE FROM clan_audit WHERE clan_id = ? AND id NOT IN (SELECT id FROM clan_audit WHERE clan_id = ? ORDER BY created_at DESC LIMIT 50)").run(clanId, clanId);
+  }
+
+  sendClanState(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const membership = this.clanMembership(session.characterId);
+    const clan = membership ? this.db.prepare("SELECT * FROM clans WHERE id = ?").get(membership.clan_id) : null;
+    session.client.send("clanState", {
+      clan: clan ? { ...clan, role: membership.role, members: this.db.prepare("SELECT * FROM clan_members WHERE clan_id = ?").all(clan.id).map((member) => ({
+        ...member,
+        name: this.db.prepare("SELECT name FROM characters WHERE id = ?").get(member.character_id)?.name,
+      })) } : null,
+      invites: this.db.prepare("SELECT * FROM clan_invites WHERE invitee_character_id = ? AND expires_at > ?").all(session.characterId, Date.now()).map((invite) => ({
+        id: invite.id,
+        clanName: this.db.prepare("SELECT name FROM clans WHERE id = ?").get(invite.clan_id)?.name,
+        expiresAt: invite.expires_at,
+      })),
+    });
+  }
+
+  clanCreate(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const name = String(data?.name ?? "").trim();
+    const tag = String(data?.tag ?? "").trim().toUpperCase();
+    const description = String(data?.description ?? "").trim().slice(0, 140);
+    if (!session || !player || player.level < 20 || mapsById.get(player.mapId)?.tipo !== "cidade" || this.clanMembership(session.characterId)) return;
+    if (name.length < 3 || name.length > 24 || !/^[A-Z0-9]{2,5}$/.test(tag) || player.eteritas < 1000) return;
+    if (this.db.prepare("SELECT id FROM clans WHERE name = ? OR tag = ?").get(name, tag)) return;
+    const clanId = randomUUID();
+    this.addEteritas(sessionId, -1000);
+    this.db.prepare("INSERT INTO clans(id, name, tag, description, leader_character_id, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(clanId, name, tag, description, session.characterId, Date.now());
+    this.db.prepare("INSERT INTO clan_members(clan_id, character_id, role) VALUES (?, ?, 'lider')").run(clanId, session.characterId);
+    this.clanAudit(clanId, session.characterId, "criacao");
+    this.sendClanState(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  clanInvite(sessionId, characterName) {
+    const session = this.characterSessions.get(sessionId);
+    const membership = session ? this.clanMembership(session.characterId) : null;
+    const target = this.db.prepare("SELECT * FROM characters WHERE name = ?").get(String(characterName ?? "").trim());
+    if (!session || !membership || !["lider", "oficial"].includes(membership.role) || !target || this.clanMembership(target.id)) return;
+    if (this.db.prepare("SELECT COUNT(*) AS total FROM clan_members WHERE clan_id = ?").get(membership.clan_id).total >= 50) return;
+    this.db.prepare("INSERT INTO clan_invites(id, clan_id, inviter_character_id, invitee_character_id, expires_at) VALUES (?, ?, ?, ?, ?)")
+      .run(randomUUID(), membership.clan_id, session.characterId, target.id, Date.now() + 60000);
+    for (const [otherId, other] of this.characterSessions) {
+      if (other.characterId === target.id || other.characterId === session.characterId) this.sendClanState(otherId);
+    }
+  }
+
+  clanAccept(sessionId, inviteId) {
+    const session = this.characterSessions.get(sessionId);
+    const invite = this.db.prepare("SELECT * FROM clan_invites WHERE id = ? AND invitee_character_id = ? AND expires_at > ?").get(inviteId, session?.characterId, Date.now());
+    if (!session || !invite || this.clanMembership(session.characterId)) return;
+    this.db.prepare("INSERT INTO clan_members(clan_id, character_id, role) VALUES (?, ?, 'membro')").run(invite.clan_id, session.characterId);
+    this.db.prepare("DELETE FROM clan_invites WHERE id = ?").run(inviteId);
+    this.clanAudit(invite.clan_id, session.characterId, "entrada");
+    for (const otherId of this.characterSessions.keys()) this.sendClanState(otherId);
+  }
+
+  clanLeave(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    const membership = session ? this.clanMembership(session.characterId) : null;
+    if (!membership || membership.role === "lider") return;
+    this.db.prepare("DELETE FROM clan_members WHERE character_id = ?").run(session.characterId);
+    this.clanAudit(membership.clan_id, session.characterId, "saida");
+    for (const otherId of this.characterSessions.keys()) this.sendClanState(otherId);
+  }
+
+  clanRemove(sessionId, characterId) {
+    const session = this.characterSessions.get(sessionId);
+    const membership = session ? this.clanMembership(session.characterId) : null;
+    const target = this.db.prepare("SELECT * FROM clan_members WHERE clan_id = ? AND character_id = ?").get(membership?.clan_id, characterId);
+    if (!membership || !target || target.role === "lider" || (membership.role === "oficial" && target.role !== "membro") || membership.role === "membro") return;
+    this.db.prepare("DELETE FROM clan_members WHERE character_id = ?").run(characterId);
+    this.clanAudit(membership.clan_id, session.characterId, `remocao:${characterId}`);
+    for (const otherId of this.characterSessions.keys()) this.sendClanState(otherId);
+  }
+
+  clanRole(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const membership = session ? this.clanMembership(session.characterId) : null;
+    const role = data?.role;
+    if (!membership || membership.role !== "lider" || !["oficial", "membro"].includes(role)) return;
+    this.db.prepare("UPDATE clan_members SET role = ? WHERE clan_id = ? AND character_id = ? AND role != 'lider'").run(role, membership.clan_id, data?.characterId);
+    this.clanAudit(membership.clan_id, session.characterId, `cargo:${data?.characterId}:${role}`);
+    for (const otherId of this.characterSessions.keys()) this.sendClanState(otherId);
+  }
+
+  clanDescription(sessionId, description) {
+    const session = this.characterSessions.get(sessionId);
+    const membership = session ? this.clanMembership(session.characterId) : null;
+    if (!membership || membership.role !== "lider") return;
+    this.db.prepare("UPDATE clans SET description = ? WHERE id = ?").run(String(description ?? "").slice(0, 140), membership.clan_id);
+    this.clanAudit(membership.clan_id, session.characterId, "descricao");
+    this.sendClanState(sessionId);
+  }
+
+  clanTransfer(sessionId, characterId) {
+    const session = this.characterSessions.get(sessionId);
+    const membership = session ? this.clanMembership(session.characterId) : null;
+    const target = this.db.prepare("SELECT * FROM clan_members WHERE clan_id = ? AND character_id = ?").get(membership?.clan_id, characterId);
+    if (!membership || membership.role !== "lider" || !target) return;
+    this.db.prepare("UPDATE clan_members SET role = 'oficial' WHERE character_id = ?").run(session.characterId);
+    this.db.prepare("UPDATE clan_members SET role = 'lider' WHERE character_id = ?").run(characterId);
+    this.db.prepare("UPDATE clans SET leader_character_id = ? WHERE id = ?").run(characterId, membership.clan_id);
+    this.clanAudit(membership.clan_id, session.characterId, `lideranca:${characterId}`);
+    for (const otherId of this.characterSessions.keys()) this.sendClanState(otherId);
+  }
+
+  clanDissolve(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    const membership = session ? this.clanMembership(session.characterId) : null;
+    if (!membership || membership.role !== "lider") return;
+    this.db.prepare("DELETE FROM clans WHERE id = ?").run(membership.clan_id);
+    for (const otherId of this.characterSessions.keys()) this.sendClanState(otherId);
+  }
+
+  chooseClass(sessionId, classId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const classData = clansData.classes.catalogo.find((candidate) => candidate.id === classId);
+    if (!session || !player || !classData || session.classId === classId || player.level < 30) return;
+    if (mapsById.get(player.mapId)?.tipo !== "cidade" || Date.now() < session.combatUntil || this.groupMembership(session.characterId)) return;
+    if (Date.now() - session.classChangedAt < 168 * 3600000) return session.client.send("actionError", { message: "Troca de classe em recarga." });
+    const firstChoice = session.classId === "aventureiro" && session.classChangedAt === 0;
+    if (!firstChoice && player.eteritas < 5000) return session.client.send("actionError", { message: "Eteritas insuficientes." });
+    let bossEncounter = false;
+    this.state.monsters.forEach((monster) => {
+      if (monster.rank === "chefe" && monster.alive && monster.targetId === sessionId) bossEncounter = true;
+    });
+    if (bossEncounter) return session.client.send("actionError", { message: "Saia do encontro de chefe antes de trocar de classe." });
+    if (!firstChoice) this.addEteritas(sessionId, -5000);
+    for (const [skillId] of session.skillCooldowns) {
+      if (skillsById.get(skillId)?.classe_id) session.skillCooldowns.delete(skillId);
+    }
+    session.classId = classId;
+    session.classChangedAt = Date.now();
+    session.recentKills = [];
+    session.activitySince = Date.now();
+    this.sendSkillState(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
   availableSkills(session) {
     return [
       ...adventureSkills,
@@ -1022,11 +1177,19 @@ export class WorldRoom extends Room {
       if ((skill.requer_linha_de_visao || skill.id === "investida_do_veu") && !hasLineOfSight(mapsById.get(player.mapId), player, monster)) return [];
       return [{ id: targetId, monster, distance: distanceInTiles(player, monster) }];
     }
+    let areaOrigin = player;
+    if (skill.tipo_alvo === "area_em_ponto") {
+      const targetId = requestedTargetId ?? player.targetId;
+      const target = targetId ? this.state.monsters.get(targetId) : null;
+      if (!target || target.mapId !== player.mapId || !this.canFightMonster(sessionId, target)) return [];
+      if (distanceInTiles(player, target) > skill.alcance_tiles || (skill.requer_linha_de_visao && !hasLineOfSight(mapsById.get(player.mapId), player, target))) return [];
+      areaOrigin = target;
+    }
     this.state.monsters.forEach((monster, id) => {
       if (monster.mapId !== player.mapId || !this.canFightMonster(sessionId, monster)) return;
-      const distance = distanceInTiles(player, monster);
+      const distance = skill.tipo_alvo === "area_em_ponto" ? distanceInTiles(areaOrigin, monster) : distanceInTiles(player, monster);
       if (distance > skill.raio_tiles) return;
-      if (skill.requer_linha_de_visao && !hasLineOfSight(mapsById.get(player.mapId), player, monster)) return;
+      if (skill.requer_linha_de_visao && !hasLineOfSight(mapsById.get(player.mapId), areaOrigin, monster)) return;
       targets.push({ id, monster, distance });
     });
     return targets
@@ -1074,7 +1237,7 @@ export class WorldRoom extends Room {
 
     player.energy -= skill.custo_energia;
     this.cancelFastTravel(sessionId);
-    session.skillCooldowns.set(skillId, now + skill.tempo_recarga_segundos * 1000);
+    session.skillCooldowns.set(skillId, now + (skill.tempo_recarga_segundos ?? skill.recarga_segundos) * 1000);
     session.lastActionAt = now;
     player.protectionUntil = 0;
     if (targets.some((target) => target.monster.speciesId !== "eco_de_treino")) {

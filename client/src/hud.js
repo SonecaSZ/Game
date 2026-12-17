@@ -1,6 +1,7 @@
 import skillsData from "../../data/skills.json";
 import professionsData from "../../data/profissoes.json";
 import worldData from "../../data/mundo.json";
+import clansData from "../../data/clans.json";
 
 const number = (value) => Math.round((value ?? 0) * 100) / 100;
 const percent = (value) => `${number(value)}%`;
@@ -39,7 +40,8 @@ export function createHud(send) {
     "fast-travel-list", "travel-status", "currency-text",
     "group-invite-name", "group-invite-button", "group-invites", "group-members",
     "market-offers", "mail-form", "mail-recipient", "mail-body", "mail-eteritas", "mail-list",
-    "daily-day", "daily-claim-button", "daily-status",
+    "daily-day", "daily-claim-button", "daily-status", "class-current",
+    "clan-name", "clan-tag", "clan-create-button", "clan-invite-name", "clan-invite-button", "clan-invites", "clan-members",
   ].map((id) => [id, document.getElementById(id)]));
   let currentPlayer = null;
   let currentInventoryItems = [];
@@ -61,6 +63,9 @@ export function createHud(send) {
     send("groupInvite", { characterName: elements["group-invite-name"].value });
     elements["group-invite-name"].value = "";
   });
+  document.querySelectorAll("[data-class-id]").forEach((button) => button.addEventListener("click", () => send("chooseClass", { classId: button.dataset.classId })));
+  elements["clan-create-button"].addEventListener("click", () => send("clanCreate", { name: elements["clan-name"].value, tag: elements["clan-tag"].value, description: "" }));
+  elements["clan-invite-button"].addEventListener("click", () => send("clanInvite", { characterName: elements["clan-invite-name"].value }));
   elements["daily-claim-button"].addEventListener("click", () => send("dailyClaim", {}));
   elements["mail-form"].addEventListener("submit", (event) => {
     event.preventDefault();
@@ -74,14 +79,17 @@ export function createHud(send) {
   });
   elements["auto-gather-button"].addEventListener("click", () => send("toggleAutoGather", { enabled: !professionState.autoGather }));
   elements["upgrade-tool-button"].addEventListener("click", () => send("upgradeTool", { professionId: professionState.selectedProfessionId }));
-  const skills = skillsData.funcoes.find((role) => role.id === "aventureiro").skills;
+  const skills = [
+    ...skillsData.funcoes.find((role) => role.id === "aventureiro").skills,
+    ...clansData.skills.map((skill) => ({ ...skill, tempo_recarga_segundos: skill.recarga_segundos })),
+  ];
   const skillButtons = new Map();
 
   for (const [index, skill] of skills.entries()) {
     const row = document.createElement("li");
     const hotkey = document.createElement("span");
     hotkey.className = "skill-icon";
-    hotkey.textContent = String(index + 1);
+    hotkey.textContent = index < 6 ? String(index + 1) : "C";
     const button = document.createElement("button");
     button.type = "button";
     button.className = "skill-action";
@@ -110,7 +118,7 @@ export function createHud(send) {
   });
   document.addEventListener("keydown", (event) => {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-    const skill = skills[Number(event.key) - 1];
+    const skill = Number(event.key) <= 6 ? skills[Number(event.key) - 1] : null;
     if (!skill || !currentPlayer) return;
     event.preventDefault();
     send("skill", { skillId: skill.id, targetId: currentPlayer.targetId || null });
@@ -119,7 +127,7 @@ export function createHud(send) {
   function updateSkills() {
     const now = Date.now();
     for (const [skillId, { row, button, status, skill }] of skillButtons) {
-      const unlocked = currentPlayer && currentPlayer.level >= skill.nivel_minimo;
+      const unlocked = currentPlayer && currentPlayer.level >= skill.nivel_minimo && (skillState.availableSkills ?? skills.slice(0, 6).map((entry) => entry.id)).includes(skillId);
       const remaining = Math.max(0, (skillState.cooldowns[skillId] ?? 0) - now);
       row.classList.toggle("available", Boolean(unlocked));
       button.disabled = !unlocked || currentPlayer.dead || currentPlayer.energy < skill.custo_energia || remaining > 0;
@@ -280,6 +288,7 @@ export function createHud(send) {
 
   function setSkillState(state) {
     skillState = state;
+    elements["class-current"].textContent = state.classId === "aventureiro" ? "Aventureiro" : clansData.classes.catalogo.find((entry) => entry.id === state.classId)?.nome ?? state.classId;
     updateSkills();
   }
 
@@ -376,6 +385,40 @@ export function createHud(send) {
     elements["daily-status"].textContent = state.pending ? "Recompensa pendente por falta de espaço." : state.available ? "Disponível" : "Retirada hoje";
   }
 
+  function setClanState(state) {
+    elements["clan-invites"].replaceChildren();
+    elements["clan-members"].replaceChildren();
+    for (const invite of state.invites) {
+      const row = document.createElement("div");
+      row.textContent = `Convite de ${invite.clanName}`;
+      row.append(actionButton("Aceitar", () => send("clanAccept", { inviteId: invite.id }), "social-action"));
+      elements["clan-invites"].append(row);
+    }
+    if (!state.clan) return;
+    for (const member of state.clan.members) {
+      const row = document.createElement("div");
+      row.className = "equipment-row";
+      const text = document.createElement("span");
+      text.textContent = `${member.name} · ${member.role}`;
+      row.append(text);
+      if (state.clan.role === "lider" && member.role !== "lider") {
+        row.append(actionButton(member.role === "oficial" ? "Rebaixar" : "Promover", () => send("clanRole", { characterId: member.character_id, role: member.role === "oficial" ? "membro" : "oficial" }), "social-action"));
+        row.append(actionButton("Liderar", () => send("clanTransfer", { characterId: member.character_id }), "social-action"));
+      }
+      if ((state.clan.role === "lider" && member.role !== "lider") || (state.clan.role === "oficial" && member.role === "membro")) {
+        row.append(actionButton("Remover", () => send("clanRemove", { characterId: member.character_id }), "social-action"));
+      }
+      elements["clan-members"].append(row);
+    }
+    if (state.clan.role === "lider") {
+      elements["clan-members"].append(actionButton("Editar descrição", () => {
+        const description = window.prompt("Descrição do clã:", state.clan.description);
+        if (description !== null) send("clanDescription", { description });
+      }, "social-action"));
+      elements["clan-members"].append(actionButton("Dissolver clã", () => send("clanDissolve", {}), "social-action"));
+    } else elements["clan-members"].append(actionButton("Sair do clã", () => send("clanLeave", {}), "social-action"));
+  }
+
   function updateTravelStatus() {
     for (const [mapId, button] of travelButtons) button.disabled = !currentPlayer || currentPlayer.level < 5 || currentPlayer.mapId === mapId || Boolean(travelState.channel);
     elements["travel-status"].textContent = travelState.channel
@@ -403,5 +446,5 @@ export function createHud(send) {
     updateProfessions();
     updateTravelStatus();
   }, 250);
-  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState, setGroupState, setMarketState, setMailState, setDailyState };
+  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState, setGroupState, setMarketState, setMailState, setDailyState, setClanState };
 }

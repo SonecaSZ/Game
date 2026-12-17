@@ -894,6 +894,7 @@ async function connectMultiplayer(character) {
     });
     joinedRoom.onMessage("inventory", (inventory) => hud.setInventory(inventory));
     joinedRoom.onMessage("skillState", (state) => hud.setSkillState(state));
+    joinedRoom.onMessage("clanState", (state) => hud.setClanState(state));
     joinedRoom.onMessage("professionState", (state) => hud.setProfessionState(state));
     joinedRoom.onMessage("groupState", (state) => hud.setGroupState(state));
     joinedRoom.onMessage("marketState", (state) => hud.setMarketState(state));
