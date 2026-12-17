@@ -1,0 +1,23 @@
+{
+  "id": "world_map_aethelgard",
+  "nome": "Mapa-múndi de Aethelgard",
+  "dimensoes": { "largura": 2048, "altura": 1536 },
+  "grid": { "colunas": 7, "linhas": 7, "tamanho_celula": 256 },
+  "regioes": [
+    { "id": "vilarejo_raiz_serena", "coordenada_global": { "x": 0, "y": 4 }, "bioma": "Rural" },
+    { "id": "bosque_dos_sussurros", "coordenada_global": { "x": 1, "y": 4 }, "bioma": "Floresta Luminescente" },
+    { "id": "clareira_ancestral", "coordenada_global": { "x": 1, "y": 3 }, "bioma": "Místico" },
+    { "id": "pantano_das_sombras", "coordenada_global": { "x": 2, "y": 3 }, "bioma": "Charco" },
+    { "id": "catacumbas_esquecidas", "coordenada_global": { "x": 2, "y": 2 }, "bioma": "Subterrâneo" },
+    { "id": "minas_de_lapis", "coordenada_global": { "x": 2, "y": 4 }, "bioma": "Caverna" },
+    { "id": "cruzamento_ventania", "coordenada_global": { "x": 2, "y": 5 }, "bioma": "Cânion" },
+    { "id": "deserto_do_solsticio", "coordenada_global": { "x": 1, "y": 5 }, "bioma": "Árido" },
+    { "id": "oasis_esmeralda", "coordenada_global": { "x": 1, "y": 6 }, "bioma": "Tropical" },
+    { "id": "vale_dos_ossos_petrificados", "coordenada_global": { "x": 2, "y": 6 }, "bioma": "Deserto" },
+    { "id": "cidade_baixa_de_luminor", "coordenada_global": { "x": 1, "y": 2 }, "bioma": "Urbano em Ruínas" },
+    { "id": "pico_das_tempestades", "coordenada_global": { "x": 3, "y": 5 }, "bioma": "Montanha" },
+    { "id": "fortaleza_do_trovao", "coordenada_global": { "x": 3, "y": 4 }, "bioma": "Militar" },
+    { "id": "bastiao_celeste", "coordenada_global": { "x": 1, "y": 1 }, "bioma": "Fortaleza Flutuante" },
+    { "id": "abismo_do_silencio", "coordenada_global": { "x": 1, "y": 0 }, "bioma": "Vácuo" }
+  ]
+}

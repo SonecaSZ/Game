@@ -1,0 +1,2 @@
+Set-ExecutionPolicy -Scope Process Bypass
+.\rodar-noite.ps1

@@ -1,0 +1,367 @@
+ECOS DE AETHELGARD — ESPECIFICAÇÃO PARA PRODUÇÃO DE ARTE
+
+Fontes analisadas: data/personagem.json, data/mundo.json, data/mapas.json,
+data/monstros.json, data/profissoes.json e data/clans.json.
+
+Escopo: 4 visuais de personagem jogável, 15 mapas, 16 funções de NPC e 24 monstros.
+
+IMPORTANTE
+Os tamanhos, detalhes visuais e animações deste documento são recomendações para a
+produção da arte. Aparências detalhadas ainda não existem nos dados. Fortaleza do
+Trovão, Bastião Celeste e Abismo do Silêncio estão incompletos em mapas.json; suas
+medidas estão marcadas como sugestões.
+
+1. PADRÃO TÉCNICO PARA TODOS OS SPRITES
+
+Estilo: pixel art original, fantasia mística, acolhedora, cristais e brilho moderado.
+Perspectiva: top-down ortográfica, igual ao jogo atual.
+Tile base: 48 × 48 px.
+Personagens e NPCs: 48 × 48 px por frame.
+Monstros: frames de 48, 64 ou 96 px; chefes de 128 ou 144 px.
+Formato: PNG, transparência, sRGB, sem suavização.
+Escala: produzir na resolução final; ampliar apenas por números inteiros.
+Âncora de atores: centro inferior: (largura / 2, altura - 6).
+Colisão: menor que a imagem, aproximadamente 20 × 14 px em humanoides.
+Direções: down, left, right, up; uma linha por direção.
+Sombras: separadas do sprite, normalmente 24 × 8 px para humanoides.
+Ícones de itens/recursos: 32 × 32 px.
+Retratos de diálogo: 96 × 96 px.
+Portais atuais: horizontal 240 × 32 px; vertical 32 × 240 px.
+
+Não desenhar cada mapa como um PNG gigante. As dimensões em pixels abaixo representam
+o mundo no jogo. Produzir tilesets de 48 × 48 px, objetos separados e montar no Tiled.
+
+2. PERSONAGENS JOGÁVEIS
+
+Todos compartilham o mesmo corpo-base modular. Silhueta, pele, cabelo, roupa, cor do
+ressonador e paleta alternativa são opções cosméticas, sem bônus.
+
+RESSONANTE / AVENTUREIRO
+- Frame: 48 × 48 px.
+- Aparência: roupa de viagem verde-azulada, botas, capa curta e ressonador de bolso
+  luminoso; leitura clara da silhueta.
+- Animações: idle 4, andar 6, ataque físico 6, conjuração 6, coleta 6, dano 2 e
+  derrota 6; 4 direções.
+
+GUARDIÃO DO VÉU — NÍVEL 30
+- Frame: 48 × 48 px.
+- Aparência: sobreposição de armadura dourada e verde-escura, escudo e arma de uma
+  mão; mesma base corporal.
+- Animações: base compartilhada; postura defensiva 4, golpe pesado 6, escudo 6 e
+  impacto sísmico 8.
+
+CAMINHANTE PRISMÁTICO — NÍVEL 30
+- Frame: 48 × 48 px.
+- Aparência: armadura leve, capuz opcional, lenço prismático e arco; cores ciano,
+  violeta e grafite.
+- Animações: base compartilhada; tiro 6, salto 6 e chuva prismática 8.
+
+TECELÃO DE ÉTER — NÍVEL 30
+- Frame: 48 × 48 px.
+- Aparência: túnica com runas, cajado ou foco musical, ornamentos de Éter azul-violeta.
+- Animações: base compartilhada; conjuração 6, canalização 8 e colapso 8.
+
+ECO DE TREINO — ALVO NÃO LETAL
+- Frame: 64 × 64 px.
+- Aparência: cristal humanoide simplificado, translúcido, verde-água, sem rosto agressivo.
+- Animações: idle 4, dano 2 e dispersão 6; sem morte.
+
+Spritesheet de caminhada com 6 frames e 4 direções: 288 × 192 px por personagem.
+Spritesheet de idle com 4 frames e 4 direções: 192 × 192 px.
+
+3. MAPAS E DIREÇÃO VISUAL
+
+VILAREJO RAIZ SERENA
+- Dimensão: 40 × 30 tiles → 1920 × 1440 px.
+- Tipo/chão: cidade; #78965A.
+- Elementos: moinhos d’água, casas rurais, raízes, lago, árvores e Círculo de Ressonância.
+- Coleta: nenhuma.
+
+BOSQUE DOS SUSSURROS
+- Dimensão: 56 × 42 tiles → 2688 × 2016 px.
+- Tipo/chão: combate; #365C46.
+- Elementos: troncos prateados, folhas luminescentes, musgo, rochas e cristais.
+- Coleta: Folha Luminescente, Pedra Ressonante e Cristal de Bruma.
+
+CLAREIRA ANCESTRAL
+- Dimensão: 48 × 36 tiles → 2304 × 1728 px.
+- Tipo/chão: combate; #597052.
+- Elementos: monólitos, ruínas, musgo brilhante e árvores antigas.
+- Coleta: Seiva Ressonante.
+
+MINAS DE LÁPIS
+- Dimensão: 52 × 40 tiles → 2496 × 1920 px.
+- Tipo/chão: combate; #414854.
+- Elementos: túneis, rochas azuladas, veios de lápis, cristais e estruturas de escavação.
+- Coleta: Lápis Bruto.
+
+CRUZAMENTO VENTANIA
+- Dimensão: 44 × 32 tiles → 2112 × 1536 px.
+- Tipo/chão: cidade; #8B7357.
+- Elementos: cânions, cascalho, tendas reforçadas, caravanas e tecidos movidos pelo vento.
+- Coleta: nenhuma.
+
+PÂNTANO DAS SOMBRAS
+- Dimensão: 56 × 42 tiles → 2688 × 2016 px.
+- Tipo/chão: combate; #344B45.
+- Elementos: água escura, lodo, fungos, árvores mortas, nevoeiro e restos de naufrágios.
+- Coleta: Esporo de Névoa.
+
+CATACUMBAS ESQUECIDAS
+- Dimensão: 50 × 38 tiles → 2400 × 1824 px.
+- Tipo/chão: combate; #2F2F2F.
+- Elementos: sarcófagos, estátuas, paredes antigas, cinzas e arcos funerários.
+- Coleta: Cinza Ancestral.
+
+DESERTO DO SOLSTÍCIO
+- Dimensão: 60 × 45 tiles → 2880 × 2160 px.
+- Tipo/chão: combate; #D4C485.
+- Elementos: dunas vítreas, reflexos solares, cactos de cristal e esqueletos gigantes.
+- Coleta: Vidro Solar.
+
+OÁSIS ESMERALDA
+- Dimensão: 40 × 30 tiles → 1920 × 1440 px.
+- Tipo/chão: cidade; #A3B18A.
+- Elementos: palmeiras, lagoas mornas, vegetação exuberante, tendas e Grande Bazar.
+- Coleta: Orvalho Esmeralda.
+
+PICO DAS TEMPESTADES
+- Dimensão: 54 × 40 tiles → 2592 × 1920 px.
+- Tipo/chão: combate; #555B6E.
+- Elementos: platôs, precipícios, magnetita, colunas, ninhos, neve leve e raios azuis.
+- Coleta: Magnetita Carregada.
+
+VALE DOS OSSOS PETRIFICADOS
+- Dimensão: 58 × 44 tiles → 2784 × 2112 px.
+- Tipo/chão: combate; #6D5943.
+- Elementos: ossadas colossais, rochas sedimentares, paredões e ninhos.
+- Coleta: Osso Petrificado.
+
+CIDADE BAIXA DE LUMINOR
+- Dimensão: 52 × 40 tiles → 2496 × 1920 px.
+- Tipo/chão: combate; #4B4B4B.
+- Elementos: prédios em ruínas, barricadas, estátuas de vidro, detritos arcanos e
+  símbolos do culto.
+- Coleta: Fragmento Vítreo.
+
+FORTALEZA DO TROVÃO
+- Dimensão sugerida: 56 × 42 tiles → 2688 × 2016 px.
+- Tipo/chão: combate; sugestão #343A46.
+- Elementos: basalto negro, muralhas, bronze, para-raios, forjas militares e relâmpagos.
+- Coleta: Bronze Tempestuoso.
+
+BASTIÃO CELESTE
+- Dimensão sugerida: 48 × 36 tiles → 2304 × 1728 px.
+- Tipo/chão: cidade; sugestão #B8C6D9.
+- Elementos: fortaleza flutuante, nuvens, arquitetura branca e dourada, Ordem do Véu
+  Dourado.
+- Coleta: nenhuma definida.
+
+ABISMO DO SILÊNCIO
+- Dimensão sugerida: 64 × 48 tiles → 3072 × 2304 px.
+- Tipo/chão: combate; sugestão #171421.
+- Elementos: ilhas quebradas, vácuo, prismas suspensos, distorções e fenda cósmica.
+- Coleta: Fragmento do Vazio.
+
+TILESETS POR BIOMA
+Para cada mapa, começar com um atlas de 768 × 768 px, contendo 16 × 16 tiles de 48 px:
+- 6–10 variações de chão;
+- bordas de água, precipício ou parede;
+- caminhos e transições;
+- decalques pequenos;
+- objetos grandes em PNGs separados;
+- camadas no Tiled: chao, detalhes_chao, objetos, colisao, portais e efeitos.
+
+4. NPCS DEFINIDOS NOS DADOS
+
+Ainda não existem NPCs com nomes próprios. Os dados definem 16 funções. Todos podem
+usar frames de 48 × 48 px, 4 direções, com idle 4, conversa 4 e interação 4.
+
+VILAREJO RAIZ SERENA
+- Comércio de suprimentos: avental, mochila e roupas verdes/marrons.
+- Cura: túnica clara, símbolo de Éter e frascos de cura.
+- Orientação inicial: aventureiro experiente, capa azul e ressonador visível.
+
+BOSQUE DOS SUSSURROS
+- Orientação de caça: roupa de couro e folhas, capuz e arco.
+
+CLAREIRA ANCESTRAL
+- Orientação de coleta: herbário, cesto e roupa verde-musgo.
+- Cura: xamã com adornos de seiva dourada.
+
+MINAS DE LÁPIS
+- Treinamento de mineração: capacete, óculos, lanterna e picareta.
+- Reparo de equipamentos: ferreiro de Sílica, avental pesado e martelo.
+
+CRUZAMENTO VENTANIA
+- Comércio de caravanas: capa de viagem, roupas de areia e bolsas.
+- Reparo de equipamentos: ferreiro itinerante com cinto de ferramentas.
+- Cura: médico de caravana com lenço e maleta.
+
+PÂNTANO DAS SOMBRAS
+- Orientação de herborismo: capuz, botas altas, frascos de antídoto e herbarium.
+
+OÁSIS ESMERALDA
+- Comércio: mercador de especiarias em verde-esmeralda e dourado.
+- Cura: curandeiro ligado à água, em branco e turquesa.
+- Grande Bazar: comerciante principal com vestes ornamentadas.
+
+CIDADE BAIXA DE LUMINOR
+- Mercado Esquecido: vendedor de relíquias, capa roxa desgastada e lanterna.
+
+Os demais mapas não têm NPCs obrigatórios definidos. Para o Bastião Celeste, ainda é
+necessário especificar seus serviços antes de produzir NPCs finais.
+
+5. MONSTROS COMUNS
+
+Padrões de animação:
+- Animal: 2 direções; idle 4, andar 6, ataque 4, dano 2 e morte 6.
+- Humanoide: 4 direções; idle 4, andar 6, ataque 6, dano 2 e morte 6.
+- Flutuante: 2 direções; idle 4, movimento 4, conjuração 6, dano 2 e morte 6.
+
+RAPOSA DE BRUMA
+- Nível/mapa: 5 / Bosque dos Sussurros.
+- Frame: 48 × 48 px.
+- Visual: raposa prateada, cauda de névoa ciano; animal.
+
+LUMO SUSSURRANTE
+- Nível/mapa: 7 / Bosque dos Sussurros.
+- Frame: 48 × 48 px.
+- Visual: pequena luz flutuante com núcleo e véu; flutuante, projétil arcano.
+
+ESPÍRITO DE SEIVA
+- Nível/mapa: 8 / Clareira Ancestral.
+- Frame: 64 × 64 px.
+- Visual: silhueta vegetal translúcida, folhas e seiva dourada; flutuante.
+
+TOUPEIRA COURAÇADA
+- Nível/mapa: 10 / Minas de Lápis.
+- Frame: 64 × 64 px.
+- Visual: toupeira com placas de rocha azul e garras grandes; animal.
+
+AUTÔMATO DE ESCAVAÇÃO
+- Nível/mapa: 12 / Minas de Lápis.
+- Frame: 64 × 64 px.
+- Visual: robô de Sílica com braço-perfuratriz; humanoide.
+
+SALAMANDRA VENENOSA
+- Nível/mapa: 20 / Pântano das Sombras.
+- Frame: 64 × 64 px.
+- Visual: corpo escuro, manchas verdes e veneno violeta; animal.
+
+FUNGO DE NÉVOA
+- Nível/mapa: 22 / Pântano das Sombras.
+- Frame: 48 × 48 px.
+- Visual: chapéu arroxeado, esporos luminosos e corpo baixo; flutuante/saltos.
+
+ESQUELETO DE CINZA
+- Nível/mapa: 26 / Catacumbas Esquecidas.
+- Frame: 48 × 48 px.
+- Visual: ossos acinzentados, armadura antiga e lâmina corroída; humanoide.
+
+ESPECTRO VINGATIVO
+- Nível/mapa: 28 / Catacumbas Esquecidas.
+- Frame: 64 × 64 px.
+- Visual: fantasma azul-violeta com vestes funerárias; flutuante.
+
+ESCORPIÃO DE VIDRO
+- Nível/mapa: 28 / Deserto do Solstício.
+- Frame: 64 × 64 px.
+- Visual: exoesqueleto translúcido âmbar e cauda cristalina; animal.
+
+HARPIA DO VENTO
+- Nível/mapa: 38 / Pico das Tempestades.
+- Frame: 64 × 64 px.
+- Visual: asas largas, penas cinza-ciano e garras; humanoide alada.
+
+ELEMENTAL ELÉTRICO
+- Nível/mapa: 40 / Pico das Tempestades.
+- Frame: 64 × 64 px.
+- Visual: núcleo de magnetita entre arcos elétricos; flutuante.
+
+WYVERN DA TERRA
+- Nível/mapa: 44 / Vale dos Ossos Petrificados.
+- Frame: 96 × 96 px.
+- Visual: corpo rochoso, asas curtas e escamas marrons; animal.
+
+SALTEADOR DO VALE
+- Nível/mapa: 46 / Vale dos Ossos Petrificados.
+- Frame: 48 × 48 px.
+- Visual: máscara, capa de areia e lança ou espada curta; humanoide.
+
+CULTISTA VÍTREO
+- Nível/mapa: 50 / Cidade Baixa de Luminor.
+- Frame: 48 × 48 px.
+- Visual: capuz, máscara de vidro e fragmentos flutuantes; humanoide.
+
+GOLEM DESCONTROLADO
+- Nível/mapa: 52 / Cidade Baixa de Luminor.
+- Frame: 96 × 96 px.
+- Visual: pedra quebrada, cristais expostos e braços pesados; humanoide.
+
+SENTINELA DE BRONZE
+- Nível/mapa: 56 / Fortaleza do Trovão.
+- Frame: 64 × 64 px.
+- Visual: armadura militar de bronze com condutores elétricos; humanoide.
+
+ECO DO VAZIO
+- Nível/mapa: 70 / Abismo do Silêncio.
+- Frame: 64 × 64 px.
+- Visual: silhueta quebrada com interior escuro e fragmentos; flutuante.
+
+DEVORADOR PRISMÁTICO
+- Nível/mapa: 74 / Abismo do Silêncio.
+- Frame: 96 × 96 px.
+- Visual: fera cristalina com mandíbula prismática; animal.
+
+6. CHEFES
+
+Animações para todos: idle 6, movimento 6, ataque básico 6, especial 8, dano 2 e morte 10.
+
+O impacto_de_chefe possui raio de 3 tiles: produzir aviso circular de 288 × 288 px,
+com antecedência visual de 1,5 segundo.
+
+GUARDIÃO DOS SUSSURROS
+- Nível/mapa: 10 / Bosque dos Sussurros.
+- Frame: 128 × 128 px.
+- Visual: guardião vegetal com chifres de galhos, tronco prateado e núcleo luminoso.
+
+COLOSSO DE LÁPIS
+- Nível/mapa: 18 / Minas de Lápis.
+- Frame: 128 × 128 px.
+- Visual: golem maciço de rocha azul, veios brilhantes e punhos de cristal.
+
+RAINHA DO SOLSTÍCIO
+- Nível/mapa: 36 / Deserto do Solstício.
+- Frame: 128 × 128 px.
+- Visual: escorpião-rainha dourado e vítreo, coroa solar e cauda grande.
+
+ARCONTE DO TROVÃO
+- Nível/mapa: 64 / Fortaleza do Trovão.
+- Frame: 128 × 128 px.
+- Visual: comandante de bronze com lança, armadura cerimonial e relâmpagos condensados.
+
+CORAÇÃO DO VAZIO
+- Nível/mapa: 80 / Abismo do Silêncio.
+- Frame: 144 × 144 px.
+- Visual: núcleo cósmico rachado, anéis quebrados, fragmentos orbitais e centro escuro.
+
+7. RECURSOS E OBJETOS COMPLEMENTARES
+
+- Plantas e pequenos pontos de coleta: 48 × 48 px.
+- Minérios e cristais coletáveis: 64 × 64 px.
+- Baús e caixas: 48 × 48 px.
+- Árvores comuns: 96 × 144 px, colisão apenas no tronco.
+- Palmeiras: 96 × 160 px.
+- Casas pequenas: 240 × 240 px.
+- Tendas: 192 × 144 px.
+- Monólitos e colunas: 96 × 192 px.
+- Sarcófagos: 96 × 144 px.
+- Círculo de Ressonância: 192 × 192 px.
+- Projéteis comuns: 16 × 16 ou 24 × 24 px.
+- Efeitos de golpe: 48 × 48 ou 64 × 64 px.
+- Efeitos especiais de classe: 96 × 96 ou 144 × 144 px.
+
+ORGANIZAÇÃO DOS ARQUIVOS
+Usar nomes como ressonante_walk.png, raposa_de_bruma_attack.png, bosque_tileset.png,
+bosque_objetos.png e guardiao_sussurros_special.png, mantendo os mesmos IDs dos JSONs.

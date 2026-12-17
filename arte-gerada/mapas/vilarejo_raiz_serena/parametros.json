@@ -1,0 +1,53 @@
+{
+  "tipo": "mapa",
+  "id": "vilarejo_raiz_serena",
+  "checkpoint": "pixel-art-xl.safetensors",
+  "tile": 32,
+  "bloco": 2,
+  "paleta": 32,
+  "tamanho_final": {
+    "width": 1280,
+    "height": 960
+  },
+  "tamanho_trabalho": {
+    "width": 1024,
+    "height": 768
+  },
+  "parametros": {
+    "prompt": "classic 16-bit pixel art, top-down 2D JRPG game map, orthographic overhead terrain, hand-pixeled tiles and sprites, crisp nearest-neighbor edges, limited cohesive palette, clean dark pixel outlines, detailed fantasy RPG environment matching the supplied reference sprites, no perspective in the ground plane, no characters, no text, no UI, soft light from top-left, large structures only where the colored blocks are, flat walkable ground decoration elsewhere, peaceful rural village, green grass with winding dirt paths, small cottages with thatched roofs, a small pond, round trees, tiny flowers, water mills with glowing blue ether streams, warm daylight",
+    "negative_prompt": "perspective, isometric map, side view, characters, people, animals, text, watermark, UI, border, frame, blurry, smooth painting, vector, gradient, anti-aliasing, high resolution illustration, photo, realistic, 3d render, extra buildings, extra trees, tall objects outside the blocks",
+    "sampler_name": "DPM++ SDE",
+    "scheduler": "Karras",
+    "steps": 20,
+    "cfg_scale": 6,
+    "denoising_strength": 0.85,
+    "seed": 1608410295,
+    "n_iter": 1,
+    "width": 1024,
+    "height": 768,
+    "override_settings": {
+      "sd_model_checkpoint": "pixel-art-xl.safetensors"
+    }
+  },
+  "referencias": [
+    {
+      "arquivo": "mapa grande.jpg",
+      "module": "reference_only",
+      "weight": 0.65
+    }
+  ],
+  "guia": "arte-gerada/mapas/vilarejo_raiz_serena/guia.png",
+  "variacoes": [
+    {
+      "variacao": 1,
+      "arquivo": "arte-gerada/mapas/vilarejo_raiz_serena/variacao-1.png",
+      "rascunho": "arte-gerada/mapas/vilarejo_raiz_serena/rascunhos/variacao-1.png",
+      "conferencia": "arte-gerada/mapas/vilarejo_raiz_serena/conferencia-1.png",
+      "tamanho": [
+        1280,
+        960
+      ],
+      "seed": 1608410295
+    }
+  ]
+}

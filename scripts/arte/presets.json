@@ -1,5 +1,5 @@
 {
-  "checkpoint": "",
+  "checkpoint": "pixel-art-xl.safetensors",
   "lora": "",
   "lora_peso": 0.8,
   "lora_palavras_ativacao": "",
@@ -44,6 +44,16 @@
       "negative_prompt": "blurry, gradient, anti-aliasing, text, watermark, photo, realistic, interface, HUD, characters, monsters",
       "remover_fundo": false,
       "tolerancia_fundo": 0
+    },
+    "mapa": {
+      "sampler_name": "DPM++ SDE",
+      "scheduler": "Karras",
+      "steps": 20,
+      "cfg_scale": 6,
+      "denoising_strength": 0.85,
+      "bloco": 2,
+      "prompt_base": "classic 16-bit pixel art, top-down 2D JRPG game map, orthographic overhead terrain, hand-pixeled tiles and sprites, crisp nearest-neighbor edges, limited cohesive palette, clean dark pixel outlines, detailed fantasy RPG environment matching the supplied reference sprites, no perspective in the ground plane, no characters, no text, no UI, soft light from top-left, large structures only where the colored blocks are, flat walkable ground decoration elsewhere",
+      "negative_prompt": "perspective, isometric map, side view, characters, people, animals, text, watermark, UI, border, frame, blurry, smooth painting, vector, gradient, anti-aliasing, high resolution illustration, photo, realistic, 3d render, extra buildings, extra trees, tall objects outside the blocks"
     },
     "ui": {
       "width": 1024,
