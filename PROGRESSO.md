@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** corte jogável das etapas 5–7 concluído; próxima implementação na etapa 8, skills e atributos.
+**Etapa atual:** etapas 5–8 concluídas; próxima implementação na etapa 9, profissões e coleta.
 
 ## Concluído
 
@@ -30,6 +30,13 @@
 - Descanso Ressonante aplica 60%, atraso de 60 segundos, limite de 8 horas, referência online, taxa conservadora, drops agregados e relatório confirmável sem duplicar recompensas.
 - HUD dinâmico, alvo, dano, XP, atributos, inventário, equipamentos, automações e relatório offline conectados ao Colyseus.
 - `npm test` no servidor aprovou 10 testes unitários e o fluxo real de rede com dois clientes, treino, combate, viagem, equipamento, Descanso, chefe e coleta; build do cliente aprovado.
+
+### Skills e atributos — Etapa 8 do PLANO.md
+
+- Seis skills do Aventureiro com fórmulas do catálogo, energia, recargas, alcance, linha de visão, área, escudo, cura e investida validados pelo servidor.
+- Ataque automático escolhe a skill utilizável de maior nível e usa ataque básico como alternativa; teclas 1–6 e botões mostram disponibilidade e recarga.
+- Recargas e escudo persistem no SQLite; distribuição de atributos continua fora de combate.
+- Testes de fórmulas e rede aprovados, incluindo Seta Prismática e seleção automática de Coro da Fratura.
 
 ### 01 — Mundo e História
 
@@ -183,4 +190,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 8 do `PLANO.md` — Skills e atributos**, preservando o corte jogável das etapas 5–7.
+Implementar a **etapa 9 do `PLANO.md` — Profissões e coleta**, preservando as etapas 5–8.

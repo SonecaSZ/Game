@@ -16,7 +16,7 @@ O jogo exige servidor online. Arte gerada pelo Phaser permanece aceitável neste
 - Botões `+` nos atributos: distribuir um ponto fora de combate.
 - Inventário e equipamento: painéis HTML com ações validadas pelo servidor.
 
-No combate automático deste corte, o personagem **não se desloca automaticamente**. O servidor escolhe o alvo válido mais próximo em até 6 tiles, mas só ataca quando ele estiver no alcance. O jogador faz o posicionamento manual. Nenhuma automação muda de mapa.
+No combate automático deste corte, o personagem **não se desloca automaticamente para perseguir alvos**. O servidor escolhe o alvo válido mais próximo em até 6 tiles, mas só ataca quando ele estiver no alcance. O jogador faz o posicionamento manual; deslocamentos inerentes a skills, como Investida do Véu, continuam permitidos. Nenhuma automação muda de mapa.
 
 ## 3. HUD e retorno visual
 

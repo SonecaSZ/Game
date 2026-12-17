@@ -112,9 +112,13 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     rooms.push(combatRoom);
     const inventories = [];
     const restReports = [];
+    const skillStates = [];
+    const actionErrors = [];
     combatRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    combatRoom.onMessage("skillState", (state) => skillStates.push(state));
     combatRoom.onMessage("restReport", (report) => restReports.push(report));
-    for (const type of ["combat", "xp", "dropSpawn", "actionError", "positionCorrection", "mapChange"]) combatRoom.onMessage(type, () => {});
+    for (const type of ["combat", "xp", "dropSpawn", "positionCorrection", "mapChange"]) combatRoom.onMessage(type, () => {});
+    combatRoom.onMessage("actionError", (error) => actionErrors.push(error));
     await waitFor(() => ownPlayer(combatRoom), "estado inicial do combatente");
     assert.equal(ownPlayer(combatRoom).x, 112);
     assert.equal(ownPlayer(combatRoom).y, 784);
@@ -125,6 +129,10 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     assert.ok(inventories.at(-1).items.find((item) => item.instanceId === "item-integracao").equippedSlot);
 
     combatRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
+    const energyBeforeSkill = ownPlayer(combatRoom).energy;
+    combatRoom.send("skill", { skillId: "seta_prismatica", targetId: "surgimento_raposa_de_bruma_1" });
+    await waitFor(() => skillStates.at(-1)?.cooldowns.seta_prismatica > Date.now(), `execução da Seta Prismática: ${actionErrors.at(-1)?.message ?? ""}`);
+    await waitFor(() => ownPlayer(combatRoom).energy < energyBeforeSkill, "consumo de energia da skill");
     combatRoom.send("toggleAutoAttack", { enabled: true });
     await waitFor(() => ownPlayer(combatRoom).experienceTotal > 2000, "XP de monstro comum");
     assert.equal(combatRoom.state.monsters.get("surgimento_raposa_de_bruma_1").alive, false);
@@ -177,6 +185,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     });
     rooms.push(bossRoom);
     bossRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    bossRoom.onMessage("skillState", (state) => skillStates.push(state));
     for (const type of ["combat", "xp", "dropSpawn", "dropRemove", "loot", "actionError", "positionCorrection", "mapChange"]) bossRoom.onMessage(type, () => {});
     await waitFor(() => ownPlayer(bossRoom), "estado antes do chefe");
     bossRoom.send("toggleAutoCollect", { enabled: true });
@@ -184,6 +193,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     bossRoom.send("toggleAutoAttack", { enabled: true });
     await waitFor(() => inventories.at(-1)?.items.some((item) => item.itemId === "nucleo_do_trovao"), "coleta automática dos drops garantidos");
     await waitFor(() => bossRoom.state.monsters.get("surgimento_arconte_do_trovao_1").alive === false, "morte do chefe sincronizada");
+    assert.ok(skillStates.at(-1).cooldowns.coro_da_fratura > Date.now());
     assert.ok(database.prepare("SELECT boss_id FROM boss_defeats WHERE character_id = ? AND boss_id = 'arconte_do_trovao'").get(combatAccount.character.id));
     await trainingRoom.leave();
     rooms.splice(rooms.indexOf(trainingRoom), 1);

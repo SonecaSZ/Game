@@ -1,3 +1,5 @@
+import skillsData from "../../data/skills.json";
+
 const number = (value) => Math.round((value ?? 0) * 100) / 100;
 const percent = (value) => `${number(value)}%`;
 const slotNames = {
@@ -27,13 +29,36 @@ function formatDuration(seconds) {
 export function createHud(send) {
   const elements = Object.fromEntries([
     "health-text", "health-fill", "energy-text", "energy-fill", "xp-text", "pending-points",
-    "player-level", "attr-forca", "attr-agilidade", "attr-intelecto", "attr-vitalidade",
+    "player-level", "shield-text", "skills-list", "attr-forca", "attr-agilidade", "attr-intelecto", "attr-vitalidade",
     "stat-attack-physical", "stat-attack-arcane", "stat-defense", "stat-critical-dodge",
     "auto-attack-button", "auto-collect-button", "attack-button", "target-name", "action-message",
     "inventory-capacity", "equipment-list", "inventory-list", "rest-modal", "rest-content", "rest-close-button",
   ].map((id) => [id, document.getElementById(id)]));
   let currentPlayer = null;
   let pendingRest = null;
+  let skillState = { cooldowns: {}, shield: 0, shieldUntil: 0 };
+  const skills = skillsData.funcoes.find((role) => role.id === "aventureiro").skills;
+  const skillButtons = new Map();
+
+  for (const [index, skill] of skills.entries()) {
+    const row = document.createElement("li");
+    const hotkey = document.createElement("span");
+    hotkey.className = "skill-icon";
+    hotkey.textContent = String(index + 1);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "skill-action";
+    const name = document.createElement("strong");
+    name.textContent = skill.nome;
+    const details = document.createElement("small");
+    details.textContent = `${skill.tipo_dano} · ${skill.custo_energia} energia · ${skill.tempo_recarga_segundos}s`;
+    button.append(name, details);
+    button.addEventListener("click", () => send("skill", { skillId: skill.id, targetId: currentPlayer?.targetId || null }));
+    const status = document.createElement("b");
+    row.append(hotkey, button, status);
+    elements["skills-list"].append(row);
+    skillButtons.set(skill.id, { row, button, status, skill });
+  }
 
   elements["attack-button"].addEventListener("click", () => send("attack", { targetId: currentPlayer?.targetId || null }));
   elements["auto-attack-button"].addEventListener("click", () => send("toggleAutoAttack", { enabled: !currentPlayer?.autoAttack }));
@@ -46,6 +71,25 @@ export function createHud(send) {
     if (pendingRest) send("ackRest", {});
     pendingRest = null;
   });
+  document.addEventListener("keydown", (event) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    const skill = skills[Number(event.key) - 1];
+    if (!skill || !currentPlayer) return;
+    event.preventDefault();
+    send("skill", { skillId: skill.id, targetId: currentPlayer.targetId || null });
+  });
+
+  function updateSkills() {
+    const now = Date.now();
+    for (const [skillId, { row, button, status, skill }] of skillButtons) {
+      const unlocked = currentPlayer && currentPlayer.level >= skill.nivel_minimo;
+      const remaining = Math.max(0, (skillState.cooldowns[skillId] ?? 0) - now);
+      row.classList.toggle("available", Boolean(unlocked));
+      button.disabled = !unlocked || currentPlayer.dead || currentPlayer.energy < skill.custo_energia || remaining > 0;
+      status.textContent = !unlocked ? `Nv. ${skill.nivel_minimo}` : remaining > 0 ? `${Math.ceil(remaining / 1000)}s` : "Pronta";
+    }
+    if (elements["shield-text"]) elements["shield-text"].textContent = number(skillState.shield ?? currentPlayer?.shield ?? 0);
+  }
 
   function updatePlayer(player) {
     currentPlayer = player;
@@ -73,6 +117,9 @@ export function createHud(send) {
     document.querySelectorAll(".attribute-add").forEach((button) => {
       button.disabled = player.pendingAttributePoints <= 0 || player.inCombat || player.dead;
     });
+    skillState.shield = player.shield;
+    skillState.shieldUntil = player.shieldUntil;
+    updateSkills();
   }
 
   function setTarget(name) {
@@ -161,5 +208,11 @@ export function createHud(send) {
     elements["rest-modal"].hidden = false;
   }
 
-  return { updatePlayer, setTarget, message, setInventory, showRest };
+  function setSkillState(state) {
+    skillState = state;
+    updateSkills();
+  }
+
+  setInterval(updateSkills, 250);
+  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState };
 }

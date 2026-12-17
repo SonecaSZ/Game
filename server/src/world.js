@@ -1082,6 +1082,11 @@ export class WorldRoom extends Room {
         if (now >= player.respawnAt) this.respawnPlayer(sessionId, now);
         return;
       }
+      if (player.shield > 0 && now >= player.shieldUntil) {
+        player.shield = 0;
+        player.shieldUntil = 0;
+        this.sendSkillState(sessionId);
+      }
       if (now >= session.nextRegenAt) {
         session.nextRegenAt = now + 1000;
         if (!player.inCombat) player.health = Math.min(player.maxHealth, player.health + Math.max(1, Math.floor(player.maxHealth * 0.05)));
@@ -1090,7 +1095,7 @@ export class WorldRoom extends Room {
       if (player.autoAttack) {
         const target = this.nearestTarget(sessionId);
         player.targetId = target?.id ?? "";
-        if (target) this.tryPlayerAttack(sessionId, target.id, true);
+        if (target) this.tryAutomaticAction(sessionId, target.id);
       }
       if (player.autoCollect) {
         for (const [dropId, drop] of this.drops) {
@@ -1219,9 +1224,14 @@ export class WorldRoom extends Room {
       targetDodge: target.dodge,
     });
     let effective = 0;
+    let absorbed = 0;
     if (result.hit) {
-      effective = Math.min(target.health, result.damage);
-      target.health -= effective;
+      absorbed = Math.min(target.shield, result.damage);
+      target.shield -= absorbed;
+      const healthDamage = Math.min(target.health, result.damage - absorbed);
+      target.health -= healthDamage;
+      effective = absorbed + healthDamage;
+      if (target.shield <= 0) target.shieldUntil = 0;
     }
     targetSession.combatUntil = now + 5000;
     target.inCombat = true;
@@ -1232,6 +1242,7 @@ export class WorldRoom extends Room {
       hit: result.hit,
       critical: result.critical,
       damage: effective,
+      absorbed,
     });
     if (target.health <= 0) this.killPlayer(monster.targetId, now);
   }
@@ -1247,6 +1258,8 @@ export class WorldRoom extends Room {
     player.autoCollect = false;
     player.targetId = "";
     player.inCombat = false;
+    player.shield = 0;
+    player.shieldUntil = 0;
     session.manualTargetId = null;
     session.combatUntil = 0;
     this.saveCharacter(sessionId);

@@ -638,6 +638,19 @@ kbd {
   font-size: 15px;
 }
 
+.skill-action {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill-action:disabled {
+  cursor: not-allowed;
+}
+
 .skills-list strong,
 .skills-list small {
   display: block;

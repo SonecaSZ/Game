@@ -32,6 +32,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 5 | [Combate](04-combate.md) e [Monstros](05-monstros.md) | [`combate.json`](../data/combate.json), [`monstros.json`](../data/monstros.json) | Treino, monstros, combate básico, derrota, XP, níveis e atributos. |
 | 6 | [Personagem e Progressão](02-personagem-e-progressao.md) | [`personagem.json`](../data/personagem.json) | Ataque/coleta automáticos e Descanso Ressonante com relatório. |
 | 7 | [Inventário, Equipamentos e Drops](06-inventario-equipamentos-e-drops.md) | [`inventario.json`](../data/inventario.json) | Drops privados, inventário, pilhas, equipamentos e bônus persistentes. |
+| 8 | [Skills](03-skills.md) | [`skills.json`](../data/skills.json) | Seis skills, energia, recargas, escudo, cura, investida e atributos. |
 
 ## Ferramentas de arte
 
@@ -39,7 +40,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 
 ## Próxima etapa
 
-O corte jogável das etapas 2–7 está funcional e coberto por testes de unidade e rede. A próxima implementação é a **etapa 8 do [`PLANO.md`](../PLANO.md): skills e atributos**.
+As etapas 2–8 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é a **etapa 9 do [`PLANO.md`](../PLANO.md): profissões e coleta**.
 
 ## Ordem de trabalho
 
