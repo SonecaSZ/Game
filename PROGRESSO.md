@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–8 concluídas; próxima implementação na etapa 9, profissões e coleta.
+**Etapa atual:** etapas 5–9 concluídas; próxima implementação na etapa 10, mapas, viagem e chefes.
 
 ## Concluído
 
@@ -37,6 +37,14 @@
 - Ataque automático escolhe a skill utilizável de maior nível e usa ataque básico como alternativa; teclas 1–6 e botões mostram disponibilidade e recarga.
 - Recargas e escudo persistem no SQLite; distribuição de atributos continua fora de combate.
 - Testes de fórmulas e rede aprovados, incluindo Seta Prismática e seleção automática de Coro da Fratura.
+
+### Profissões e coleta — Etapa 9 do PLANO.md
+
+- Mineração, Herborismo e Cristalografia com XP próprio até 50, ferramentas em quatro tiers e seleção persistida.
+- Quatorze pontos compartilhados com canal, cancelamento, respawn, recursos comuns/raros, coleta automática com aproximação e aprimoramento transacional.
+- Descanso de coleta usa referência/taxa conservadora, 60%, recursos comuns e XP de profissão, sem recursos raros.
+- Decisão: combate automático e coleta de recursos automática são alternados entre si para manter uma única atividade principal.
+- Testes de fórmulas, coleta online, aprimoramento e regressão completa aprovados.
 
 ### 01 — Mundo e História
 
@@ -190,4 +198,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 9 do `PLANO.md` — Profissões e coleta**, preservando as etapas 5–8.
+Implementar a **etapa 10 do `PLANO.md` — Mais mapas, viagem e chefes**, preservando as etapas 5–9.

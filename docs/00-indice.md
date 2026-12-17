@@ -33,6 +33,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 6 | [Personagem e Progressão](02-personagem-e-progressao.md) | [`personagem.json`](../data/personagem.json) | Ataque/coleta automáticos e Descanso Ressonante com relatório. |
 | 7 | [Inventário, Equipamentos e Drops](06-inventario-equipamentos-e-drops.md) | [`inventario.json`](../data/inventario.json) | Drops privados, inventário, pilhas, equipamentos e bônus persistentes. |
 | 8 | [Skills](03-skills.md) | [`skills.json`](../data/skills.json) | Seis skills, energia, recargas, escudo, cura, investida e atributos. |
+| 9 | [Profissões e Coleta](07-profissoes-e-coleta.md) | [`profissoes.json`](../data/profissoes.json) | Três profissões, ferramentas, pontos, recursos e coleta offline. |
 
 ## Ferramentas de arte
 
@@ -40,7 +41,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 
 ## Próxima etapa
 
-As etapas 2–8 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é a **etapa 9 do [`PLANO.md`](../PLANO.md): profissões e coleta**.
+As etapas 2–9 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é a **etapa 10 do [`PLANO.md`](../PLANO.md): mais mapas, viagem e chefes**.
 
 ## Ordem de trabalho
 

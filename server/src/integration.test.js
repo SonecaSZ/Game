@@ -209,10 +209,25 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await waitFor(() => bossRoom.state.monsters.get("surgimento_arconte_do_trovao_1").alive === false, "morte do chefe sincronizada");
     assert.ok(skillStates.at(-1).cooldowns.coro_da_fratura > Date.now());
     assert.ok(database.prepare("SELECT boss_id FROM boss_defeats WHERE character_id = ? AND boss_id = 'arconte_do_trovao'").get(combatAccount.character.id));
-    await trainingRoom.leave();
-    rooms.splice(rooms.indexOf(trainingRoom), 1);
     await bossRoom.leave();
     rooms.splice(rooms.indexOf(bossRoom), 1);
+    database.prepare("UPDATE characters SET map_id = 'vilarejo_raiz_serena', x = 640, y = 480 WHERE id = ?").run(combatAccount.character.id);
+    database.prepare("UPDATE character_professions SET level = 10 WHERE character_id = ? AND profession_id = 'herborismo'").run(combatAccount.character.id);
+    const toolRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(toolRoom);
+    toolRoom.onMessage("professionState", (state) => professionStates.push(state));
+    toolRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    await waitFor(() => ownPlayer(toolRoom), "estado antes do aprimoramento");
+    toolRoom.send("upgradeTool", { professionId: "herborismo" });
+    await waitFor(() => professionStates.at(-1)?.professions.find((profession) => profession.id === "herborismo")?.toolTier === 2, "ferramenta tier 2");
+    assert.ok(!inventories.at(-1).items.some((item) => item.itemId === "nucleo_do_trovao"));
+    await trainingRoom.leave();
+    rooms.splice(rooms.indexOf(trainingRoom), 1);
+    await toolRoom.leave();
+    rooms.splice(rooms.indexOf(toolRoom), 1);
   } finally {
     for (const room of rooms) {
       try { await room.leave(); } catch { /* já desconectado */ }
