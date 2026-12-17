@@ -238,6 +238,7 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     const dailyStates = [];
     toolRoom.onMessage("professionState", (state) => professionStates.push(state));
     toolRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    toolRoom.onMessage("skillState", (state) => skillStates.push(state));
     toolRoom.onMessage("dailyState", (state) => dailyStates.push(state));
     await waitFor(() => ownPlayer(toolRoom), "estado antes do aprimoramento");
     toolRoom.send("upgradeTool", { professionId: "herborismo" });
@@ -299,8 +300,10 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await waitFor(() => clanStates.at(-1)?.clan?.role === "lider", "criação de clã");
     toolRoom.onMessage("actionError", (error) => actionErrors.push(error));
     toolRoom.send("groupLeave", {});
+    actionErrors.length = 0;
     toolRoom.send("chooseClass", { classId: "caminhante_prismatico" });
-    await waitFor(() => skillStates.at(-1)?.classId === "caminhante_prismatico", `escolha de classe: ${actionErrors.at(-1)?.message ?? ""}`);
+    await waitFor(() => database.prepare("SELECT class_id FROM characters WHERE id = ?").get(combatAccount.character.id).class_id === "caminhante_prismatico", `escolha de classe: ${actionErrors.at(-1)?.message ?? ""}`);
+    assert.ok(skillStates.some((state) => state.classId === "caminhante_prismatico"));
     toolRoom.send("fastTravel", { destination: "bosque_dos_sussurros" });
     await waitFor(() => ownPlayer(toolRoom).mapId === "bosque_dos_sussurros", "viagem para skill de classe", 8000);
     toolRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
