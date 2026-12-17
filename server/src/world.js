@@ -33,6 +33,10 @@ const skillsData = loadData("skills");
 const professionsData = loadData("profissoes");
 const refinementData = loadData("refino");
 const clansData = loadData("clans");
+const npcsData = loadData("npcs");
+const missionsData = loadData("missoes");
+const allMissions = [missionsData.tutorial, ...missionsData.campanha, ...missionsData.missoes_faccoes, ...missionsData.diarias];
+const missionsById = new Map(allMissions.map((mission) => [mission.id, mission]));
 const adventureSkills = adventurerSkills(skillsData);
 const skillsById = new Map([...adventureSkills, ...clansData.skills].map((skill) => [skill.id, skill]));
 const mapsById = new Map(mapsData.mapas.map((map) => [map.id, map]));
@@ -229,6 +233,7 @@ function publicItem(item) {
     rarity: item.rarity,
     slot: item.slot,
     bonuses: item.bonuses,
+    effect: item.effect,
     refineLevel: item.refineLevel ?? 0,
     sockets: item.sockets ?? [],
     equippedSlot: item.equippedSlot,
@@ -292,6 +297,10 @@ export class WorldRoom extends Room {
     this.onMessage("clanDescription", (client, data) => this.clanDescription(client.sessionId, data?.description));
     this.onMessage("clanTransfer", (client, data) => this.clanTransfer(client.sessionId, data?.characterId));
     this.onMessage("clanDissolve", (client) => this.clanDissolve(client.sessionId));
+    this.onMessage("npcInteract", (client, data) => this.npcInteract(client.sessionId, data?.npcId));
+    this.onMessage("shopBuy", (client, data) => this.shopBuy(client.sessionId, data));
+    this.onMessage("useItem", (client, data) => this.useConsumable(client.sessionId, data?.instanceId));
+    this.onMessage("missionAccept", (client, data) => this.acceptMission(client.sessionId, data?.missionId));
     this.onMessage("allocateAttribute", (client, data) => this.allocateAttribute(client.sessionId, data));
     this.onMessage("collect", (client, data) => this.collectDrop(client.sessionId, data?.dropId, false));
     this.onMessage("equip", (client, data) => this.equipItem(client.sessionId, data?.instanceId));
@@ -334,6 +343,15 @@ export class WorldRoom extends Room {
         boss_id TEXT NOT NULL,
         defeated_at INTEGER NOT NULL,
         PRIMARY KEY(character_id, boss_id)
+      );
+      CREATE TABLE IF NOT EXISTS character_missions (
+        character_id TEXT NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+        mission_id TEXT NOT NULL,
+        daily_key TEXT NOT NULL DEFAULT 'unica',
+        status TEXT NOT NULL,
+        progress_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY(character_id, mission_id, daily_key)
       );
       CREATE TABLE IF NOT EXISTS clans (
         id TEXT PRIMARY KEY,
@@ -438,6 +456,7 @@ export class WorldRoom extends Room {
       daily_pending_json: "TEXT",
       class_id: "TEXT NOT NULL DEFAULT 'aventureiro'",
       class_changed_at: "INTEGER NOT NULL DEFAULT 0",
+      consumable_cooldown_until: "INTEGER NOT NULL DEFAULT 0",
     };
     for (const [name, definition] of Object.entries(newColumns)) {
       if (!characterColumns.has(name)) this.db.exec(`ALTER TABLE characters ADD COLUMN ${name} ${definition}`);
@@ -566,6 +585,7 @@ export class WorldRoom extends Room {
     this.db.prepare("INSERT OR IGNORE INTO character_map_attunements(character_id, map_id, attuned_at) VALUES (?, ?, ?)")
       .run(character.id, map.id, now);
     const session = {
+      sessionId: client.sessionId,
       accountId: account.id,
       characterId: character.id,
       client,
@@ -583,6 +603,7 @@ export class WorldRoom extends Room {
       recentGathering: [],
       classId: character.class_id || "aventureiro",
       classChangedAt: character.class_changed_at ?? 0,
+      consumableUntil: character.consumable_cooldown_until ?? 0,
       selectedProfessionId: character.selected_profession_id || "herborismo",
       selectedNodeId: character.selected_node_id,
       gathering: null,
@@ -606,6 +627,7 @@ export class WorldRoom extends Room {
     this.characterSessions.set(client.sessionId, session);
     this.state.players.set(client.sessionId, player);
     this.recalculatePlayer(client.sessionId, false);
+    this.updateMissionObjectives(client.sessionId, "visitar", { mapId: player.mapId });
 
     if (player.health <= 0) {
       player.mapId = session.lastSafeMapId;
@@ -627,6 +649,7 @@ export class WorldRoom extends Room {
       this.sendSocialStates(client.sessionId);
       this.sendDailyState(client.sessionId);
       this.sendClanState(client.sessionId);
+      this.sendMissionState(client.sessionId);
       for (const drop of this.drops.values()) {
         if (drop.ownerCharacterId !== character.id) continue;
         client.send("dropSpawn", { id: drop.id, x: drop.x, y: drop.y, mapId: drop.mapId, item: publicItem(drop.item), expiresAt: drop.expiresAt });
@@ -652,7 +675,7 @@ export class WorldRoom extends Room {
         auto_attack = ?, auto_collect = ?, disconnected_at = ?, activity_reference_json = ?,
         skill_cooldowns_json = ?, shield_value = ?, shield_expires_at = ?,
         auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, travel_cooldown_until = ?, eteritas = ?,
-        class_id = ?, class_changed_at = ?, updated_at = ?
+        class_id = ?, class_changed_at = ?, consumable_cooldown_until = ?, updated_at = ?
       WHERE id = ?
     `).run(
       player.level,
@@ -680,6 +703,7 @@ export class WorldRoom extends Room {
       player.eteritas,
       session.classId,
       session.classChangedAt,
+      session.consumableUntil,
       Date.now(),
       session.characterId,
     );
@@ -880,6 +904,7 @@ export class WorldRoom extends Room {
     if (map.tipo === "cidade") session.lastSafeMapId = mapId;
     if (map.tipo === "zona_combate") session.lastCommonMapId = mapId;
     this.setActivity(sessionId, mapId === initialMap.id && player.level < 5 ? "training" : "combat");
+    this.updateMissionObjectives(sessionId, "visitar", { mapId });
     session.client.send("mapChange", { mapId, x: player.x, y: player.y });
     this.sendTravelState(sessionId);
     this.saveCharacter(sessionId);
@@ -1113,6 +1138,201 @@ export class WorldRoom extends Room {
     if (!membership || membership.role !== "lider") return;
     this.db.prepare("DELETE FROM clans WHERE id = ?").run(membership.clan_id);
     for (const otherId of this.characterSessions.keys()) this.sendClanState(otherId);
+  }
+
+  npcPlacement(npcId) {
+    const npc = npcsData.npcs.find((candidate) => candidate.id === npcId);
+    const placement = mapsById.get(npc?.mapa_id)?.npcs.find((candidate) => candidate.id === npcId);
+    return npc && placement ? { npc, placement } : null;
+  }
+
+  npcInteract(sessionId, npcId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const found = this.npcPlacement(npcId);
+    if (!session || !player || !found || player.mapId !== found.npc.mapa_id) return;
+    const position = { x: (found.placement.x + 0.5) * TILE_SIZE, y: (found.placement.y + 0.5) * TILE_SIZE };
+    if (distanceInTiles(player, position) > 2) return session.client.send("actionError", { message: "Aproxime-se do NPC." });
+    this.updateMissionObjectives(sessionId, "falar", { npcId });
+    if (found.npc.funcao === "cura" && Date.now() >= session.combatUntil) {
+      player.health = player.maxHealth;
+      player.energy = player.maxEnergy;
+      this.saveCharacter(sessionId);
+    }
+    session.client.send("npcState", {
+      npc: found.npc,
+      serviceMessage: found.npc.funcao === "reparo" ? "Equipamentos não possuem durabilidade; nenhum reparo é necessário." : found.npc.funcao === "cura" ? "Vida e energia restauradas." : "",
+    });
+  }
+
+  createBaseEquipment(itemId) {
+    const index = inventoryData.itens_base.findIndex((item) => item.item_id === itemId);
+    if (index < 0) return null;
+    let calls = 0;
+    return generateEquipment(1, inventoryData, () => calls++ === 0 ? index / inventoryData.itens_base.length : 0);
+  }
+
+  shopBuy(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const found = this.npcPlacement(data?.npcId);
+    if (!session || !player || !found || player.mapId !== found.npc.mapa_id) return;
+    const position = { x: (found.placement.x + 0.5) * TILE_SIZE, y: (found.placement.y + 0.5) * TILE_SIZE };
+    if (distanceInTiles(player, position) > 2) return;
+    const offer = found.npc.loja.find((item) => item.item_id === data?.itemId);
+    const quantity = data?.quantity ?? 1;
+    if (!offer || !Number.isInteger(quantity) || quantity <= 0 || quantity > 99) return;
+    const cost = offer.preco_eteritas * quantity;
+    if (player.eteritas < cost) return session.client.send("actionError", { message: "Eteritas insuficientes." });
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.addEteritas(sessionId, -cost);
+      if (offer.nivel_item) {
+        for (let index = 0; index < quantity; index += 1) this.addEquipment(session, this.createBaseEquipment(offer.item_id));
+      } else {
+        const consumable = npcsData.catalogo_consumiveis.find((item) => item.item_id === offer.item_id);
+        this.addMaterial(session, {
+          itemId: offer.item_id,
+          itemType: "consumable",
+          name: consumable.nome,
+          effect: consumable.efeito,
+          quantity,
+          itemLevel: 0,
+          rarity: "comum",
+          slot: null,
+          bonuses: {},
+          equippedSlot: null,
+        });
+      }
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.saveCharacter(sessionId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  useConsumable(sessionId, instanceId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const item = session?.inventory.find((candidate) => candidate.instanceId === instanceId && candidate.itemType === "consumable");
+    const consumable = item ? npcsData.catalogo_consumiveis.find((candidate) => candidate.item_id === item.itemId) : null;
+    if (!session || !player || !item || !consumable || player.dead || Date.now() < session.consumableUntil) return;
+    if (item.itemId === "antidoto") session.client.send("actionError", { message: "Veneno removido." });
+    else if (item.itemId.startsWith("pocao_vida_")) {
+      const amounts = { pocao_vida_pequena: 150, pocao_vida_media: 500, pocao_vida_grande: 1200 };
+      player.health = Math.min(player.maxHealth, player.health + amounts[item.itemId]);
+    } else if (item.itemId.startsWith("pocao_energia_")) {
+      const amounts = { pocao_energia_pequena: 60, pocao_energia_media: 150, pocao_energia_grande: 300 };
+      player.energy = Math.min(player.maxEnergy, player.energy + amounts[item.itemId]);
+    }
+    session.consumableUntil = Date.now() + 10000;
+    this.removeInventoryQuantity(session, item, 1);
+    this.sendInventory(sessionId);
+    this.saveCharacter(sessionId);
+  }
+
+  missionKey(mission) {
+    return mission.repeticao === "diaria" ? new Date().toISOString().slice(0, 10) : "unica";
+  }
+
+  missionRecord(characterId, mission) {
+    return this.db.prepare("SELECT * FROM character_missions WHERE character_id = ? AND mission_id = ? AND daily_key = ?")
+      .get(characterId, mission.id, this.missionKey(mission));
+  }
+
+  missionAvailable(characterId, mission, playerLevel) {
+    if (playerLevel < mission.nivel_minimo || this.missionRecord(characterId, mission)) return false;
+    if (!mission.pre_requisito) return true;
+    const previous = missionsById.get(mission.pre_requisito);
+    const record = previous ? this.missionRecord(characterId, previous) : null;
+    return record?.status === "completed";
+  }
+
+  acceptMission(sessionId, missionId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const mission = missionsById.get(missionId);
+    if (!session || !player || !mission || !this.missionAvailable(session.characterId, mission, player.level)) return;
+    const progress = mission.objetivos.map((objective) => ({ ...objective, current: 0 }));
+    this.db.prepare("INSERT INTO character_missions(character_id, mission_id, daily_key, status, progress_json, updated_at) VALUES (?, ?, ?, 'active', ?, ?)")
+      .run(session.characterId, missionId, this.missionKey(mission), JSON.stringify(progress), Date.now());
+    this.sendMissionState(sessionId);
+  }
+
+  sendMissionState(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!session || !player) return;
+    session.client.send("missionState", {
+      missions: allMissions.map((mission) => {
+        const record = this.missionRecord(session.characterId, mission);
+        return {
+          id: mission.id,
+          name: mission.nome,
+          text: mission.texto,
+          level: mission.nivel_minimo,
+          available: this.missionAvailable(session.characterId, mission, player.level),
+          status: record?.status ?? "unaccepted",
+          objectives: record ? parseJson(record.progress_json, []) : mission.objetivos,
+          rewards: mission.recompensas,
+        };
+      }),
+    });
+  }
+
+  updateMissionObjectives(sessionId, type, values) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const records = this.db.prepare("SELECT * FROM character_missions WHERE character_id = ? AND status = 'active'").all(session.characterId);
+    for (const record of records) {
+      const mission = missionsById.get(record.mission_id);
+      const progress = parseJson(record.progress_json, []);
+      let changed = false;
+      for (const objective of progress) {
+        const targetMatches = objective.tipo === type && (
+          (type === "matar" && objective.monstro_id === values.monstroId)
+          || (type === "derrotar_chefe" && objective.monstro_id === values.monstroId)
+          || (type === "coletar" && objective.item_id === values.itemId)
+          || (type === "falar" && objective.npc_id === values.npcId)
+          || (type === "visitar" && objective.mapa_id === values.mapId)
+        );
+        if (!targetMatches || objective.current >= objective.quantidade) continue;
+        objective.current = Math.min(objective.quantidade, objective.current + (values.quantity ?? 1));
+        changed = true;
+      }
+      if (!changed) continue;
+      const complete = progress.every((objective) => objective.current >= objective.quantidade);
+      this.db.prepare("UPDATE character_missions SET status = ?, progress_json = ?, updated_at = ? WHERE character_id = ? AND mission_id = ? AND daily_key = ?")
+        .run(complete ? "completed" : "active", JSON.stringify(progress), Date.now(), session.characterId, record.mission_id, record.daily_key);
+      if (complete) this.completeMission(sessionId, mission);
+    }
+    this.sendMissionState(sessionId);
+  }
+
+  completeMission(sessionId, mission) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    this.grantExperience(sessionId, mission.recompensas.xp);
+    this.addEteritas(sessionId, mission.recompensas.eteritas);
+    for (const reward of mission.recompensas.itens ?? []) {
+      const consumable = npcsData.catalogo_consumiveis.find((item) => item.item_id === reward.item_id);
+      this.addMaterial(session, {
+        itemId: reward.item_id,
+        itemType: consumable ? "consumable" : "material",
+        name: consumable?.nome ?? this.resourceName(reward.item_id),
+        effect: consumable?.efeito,
+        quantity: reward.quantidade,
+        itemLevel: 0,
+        rarity: "comum",
+        slot: null,
+        bonuses: {},
+        equippedSlot: null,
+      });
+    }
+    this.sendInventory(sessionId);
+    this.saveCharacter(sessionId);
   }
 
   chooseClass(sessionId, classId) {
@@ -1377,6 +1597,9 @@ export class WorldRoom extends Room {
           .run(session.characterId, runtime.species.id, now);
         session.bosses.add(runtime.species.id);
       }
+    }
+    for (const sessionId of runtime.contributions.keys()) {
+      this.updateMissionObjectives(sessionId, runtime.species.rank === "chefe" ? "derrotar_chefe" : "matar", { monstroId: runtime.species.id });
     }
     runtime.contributions.clear();
     this.state.players.forEach((player, sessionId) => {
@@ -1674,7 +1897,7 @@ export class WorldRoom extends Room {
       for (const attachment of attachments) {
         const item = parseJson(attachment.item_json);
         item.quantity = attachment.quantity;
-        const added = item.itemType === "material" ? this.addMaterial(session, item).added : Number(this.addEquipment(session, item));
+        const added = item.itemType !== "equipment" ? this.addMaterial(session, item).added : Number(this.addEquipment(session, item));
         if (!added) continue;
         if (added >= attachment.quantity) this.db.prepare("DELETE FROM mail_attachments WHERE id = ?").run(attachment.id);
         else this.db.prepare("UPDATE mail_attachments SET quantity = quantity - ? WHERE id = ?").run(added, attachment.id);
@@ -1959,7 +2182,7 @@ export class WorldRoom extends Room {
   addMaterial(session, material) {
     let remaining = material.quantity;
     const original = remaining;
-    for (const item of session.inventory.filter((candidate) => !candidate.equippedSlot && candidate.itemType === "material" && candidate.itemId === material.itemId && candidate.quantity < 99)) {
+    for (const item of session.inventory.filter((candidate) => !candidate.equippedSlot && candidate.itemType !== "equipment" && candidate.itemId === material.itemId && candidate.quantity < 99)) {
       const added = Math.min(99 - item.quantity, remaining);
       item.quantity += added;
       remaining -= added;
@@ -1972,7 +2195,9 @@ export class WorldRoom extends Room {
       this.saveItem(session.characterId, item);
       remaining -= item.quantity;
     }
-    return { added: original - remaining, omitted: remaining };
+    const added = original - remaining;
+    if (added > 0) this.updateMissionObjectives(session.sessionId, "coletar", { itemId: material.itemId, quantity: added });
+    return { added, omitted: remaining };
   }
 
   addEquipment(session, equipment) {
@@ -1980,6 +2205,7 @@ export class WorldRoom extends Room {
     const item = { ...equipment, instanceId: equipment.instanceId ?? randomUUID(), quantity: 1, equippedSlot: null };
     session.inventory.push(item);
     this.saveItem(session.characterId, item);
+    this.updateMissionObjectives(session.sessionId, "coletar", { itemId: item.itemId, quantity: 1 });
     return true;
   }
 

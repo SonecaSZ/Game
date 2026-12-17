@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { Client } from "@colyseus/sdk";
 import mapasData from "../../data/mapas.json";
 import personagemData from "../../data/personagem.json";
+import npcsData from "../../data/npcs.json";
 import { createHud } from "./hud.js";
 import "./style.css";
 
@@ -205,6 +206,7 @@ class WorldScene extends Phaser.Scene {
     if (this.hasTraining) this.drawTrainingCircle();
 
     createPlayerTexture(this);
+    this.drawNpcs();
     const start = spawn ?? {
       x: this.mapData.tamanho.largura / 2 - 0.5,
       y: this.mapData.tamanho.altura / 2 - 0.5,
@@ -265,6 +267,27 @@ class WorldScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.BLUR, this.onGameBlur);
       if (worldScene === this) worldScene = null;
     });
+  }
+
+  drawNpcs() {
+    for (const placement of this.mapData.npcs ?? []) {
+      const npc = npcsData.npcs.find((candidate) => candidate.id === placement.id);
+      if (!npc) continue;
+      const x = (placement.x + 0.5) * TILE;
+      const y = (placement.y + 0.5) * TILE;
+      const sprite = this.add.sprite(x, y, "ressonante-player").setTint(0xd9c58a).setDepth(17).setInteractive({ useHandCursor: true });
+      this.add.text(x, y - 30, npc.nome, {
+        color: "#fff0b5",
+        backgroundColor: "#302818cc",
+        fontFamily: "Segoe UI, sans-serif",
+        fontSize: "9px",
+        padding: { x: 4, y: 2 },
+      }).setOrigin(0.5).setDepth(21);
+      sprite.on("pointerdown", (pointer) => {
+        pointer.event?.stopPropagation();
+        room?.send("npcInteract", { npcId: npc.id });
+      });
+    }
   }
 
   drawTerrain() {
@@ -895,6 +918,8 @@ async function connectMultiplayer(character) {
     joinedRoom.onMessage("inventory", (inventory) => hud.setInventory(inventory));
     joinedRoom.onMessage("skillState", (state) => hud.setSkillState(state));
     joinedRoom.onMessage("clanState", (state) => hud.setClanState(state));
+    joinedRoom.onMessage("npcState", (state) => hud.setNpcState(state));
+    joinedRoom.onMessage("missionState", (state) => hud.setMissionState(state));
     joinedRoom.onMessage("professionState", (state) => hud.setProfessionState(state));
     joinedRoom.onMessage("groupState", (state) => hud.setGroupState(state));
     joinedRoom.onMessage("marketState", (state) => hud.setMarketState(state));

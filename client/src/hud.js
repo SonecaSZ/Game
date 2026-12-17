@@ -41,6 +41,7 @@ export function createHud(send) {
     "group-invite-name", "group-invite-button", "group-invites", "group-members",
     "market-offers", "mail-form", "mail-recipient", "mail-body", "mail-eteritas", "mail-list",
     "daily-day", "daily-claim-button", "daily-status", "class-current",
+    "npc-dialog-title", "npc-service", "npc-dialog-text", "npc-shop", "mission-list",
     "clan-name", "clan-tag", "clan-create-button", "clan-invite-name", "clan-invite-button", "clan-invites", "clan-members",
   ].map((id) => [id, document.getElementById(id)]));
   let currentPlayer = null;
@@ -250,6 +251,7 @@ export function createHud(send) {
         row.append(itemButton("Equipar", "equip", item.instanceId));
         equipmentActions(row, item);
       }
+      if (item.itemType === "consumable") row.append(actionButton("Usar", () => send("useItem", { instanceId: item.instanceId })));
       if (/^gema_de_.+_t[123]$/.test(item.itemId)) row.append(actionButton("Fundir", () => send("fuseGems", { itemId: item.itemId })));
       row.append(actionButton("Anunciar", () => {
         const unitPrice = Number(window.prompt("Preço por unidade em Eteritas:", "100"));
@@ -419,6 +421,39 @@ export function createHud(send) {
     } else elements["clan-members"].append(actionButton("Sair do clã", () => send("clanLeave", {}), "social-action"));
   }
 
+  function setNpcState({ npc, serviceMessage }) {
+    elements["npc-dialog-title"].textContent = npc.nome;
+    elements["npc-service"].textContent = serviceMessage;
+    elements["npc-dialog-text"].textContent = `${npc.falas.saudacao} ${npc.falas.dicas.join(" ")}`;
+    elements["npc-shop"].replaceChildren();
+    for (const offer of npc.loja) {
+      const row = document.createElement("div");
+      row.className = "inventory-row";
+      const text = document.createElement("span");
+      text.textContent = `${offer.item_id.replaceAll("_", " ")} · ${offer.preco_eteritas} E`;
+      row.append(text);
+      row.append(actionButton("Comprar", () => send("shopBuy", { npcId: npc.id, itemId: offer.item_id, quantity: 1 })));
+      elements["npc-shop"].append(row);
+    }
+  }
+
+  function setMissionState({ missions }) {
+    elements["mission-list"].replaceChildren();
+    for (const mission of missions.filter((entry) => entry.status !== "completed" && (entry.available || entry.status === "active"))) {
+      const row = document.createElement("div");
+      row.className = "inventory-row";
+      const text = document.createElement("span");
+      const title = document.createElement("strong");
+      title.textContent = `${mission.name} · Nv. ${mission.level}`;
+      const details = document.createElement("small");
+      details.textContent = mission.objectives.map((objective) => `${objective.tipo}: ${objective.current ?? 0}/${objective.quantidade}`).join(" · ");
+      text.append(title, details);
+      row.append(text);
+      if (mission.available) row.append(actionButton("Aceitar", () => send("missionAccept", { missionId: mission.id })));
+      elements["mission-list"].append(row);
+    }
+  }
+
   function updateTravelStatus() {
     for (const [mapId, button] of travelButtons) button.disabled = !currentPlayer || currentPlayer.level < 5 || currentPlayer.mapId === mapId || Boolean(travelState.channel);
     elements["travel-status"].textContent = travelState.channel
@@ -446,5 +481,5 @@ export function createHud(send) {
     updateProfessions();
     updateTravelStatus();
   }, 250);
-  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState, setGroupState, setMarketState, setMailState, setDailyState, setClanState };
+  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState, setGroupState, setMarketState, setMailState, setDailyState, setClanState, setNpcState, setMissionState };
 }

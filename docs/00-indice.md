@@ -20,7 +20,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 12 | [Polimento e Publicação](12-polimento-e-publicacao.md) | [`publicacao.json`](../data/publicacao.json) | Desempenho, acessibilidade, segurança, testes, backups e implantação. |
 | 13 | [Design e interface do corte jogável](13-design-e-interface.md) | [`personagem.json`](../data/personagem.json) | Controles, HUD, treino, automação e Descanso do primeiro corte. |
 | 14 | [Economia e balanceamento — proposta](14-economia-e-balanceamento.md) | [`simular-economia.mjs`](../scripts/simular-economia.mjs) | Proposta ainda não aplicada de XP, Eteritas, preços e refino. |
-| 15 | [NPCs e Missões](15-npcs-e-missoes.md) | [`npcs.json`](../data/npcs.json), [`missoes.json`](../data/missoes.json) | NPCs, lojas, tutorial, campanha, facções e diárias. |
+| 15 | [NPCs e Missões](15-npcs-e-missoes.md) | [`npcs.json`](../data/npcs.json), [`missoes.json`](../data/missoes.json) | Diálogos, lojas, consumíveis, tutorial, campanha e diárias implementados. |
 
 ## Dados da implementação
 
@@ -45,7 +45,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 
 ## Próxima etapa
 
-As etapas 2–13 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é **NPCs, consumíveis, lojas e missões do documento 15**.
+As etapas 2–13 e o documento 15 estão implementados e cobertos por testes. A próxima revisão é **economia, balanceamento, segurança e publicação**.
 
 ## Ordem de trabalho
 

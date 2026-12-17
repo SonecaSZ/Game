@@ -316,9 +316,52 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     await waitFor(() => ownPlayer(classRoom), "estado da classe no Bosque");
     classRoom.send("target", { targetId: "surgimento_raposa_de_bruma_1" });
     classRoom.send("skill", { skillId: "tiro_de_horizonte", targetId: "surgimento_raposa_de_bruma_1" });
-    await waitFor(() => skillStates.at(-1)?.cooldowns.tiro_de_horizonte > Date.now(), "skill de classe");
+    await waitFor(() => (JSON.parse(database.prepare("SELECT skill_cooldowns_json FROM characters WHERE id = ?").get(combatAccount.character.id).skill_cooldowns_json).tiro_de_horizonte ?? 0) > Date.now(), "skill de classe");
     await classRoom.leave();
     rooms.splice(rooms.indexOf(classRoom), 1);
+    database.prepare("UPDATE characters SET map_id = 'vilarejo_raiz_serena', x = 112, y = 496 WHERE id = ?").run(combatAccount.character.id);
+    const npcRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(npcRoom);
+    const missionStates = [];
+    const npcStates = [];
+    npcRoom.onMessage("missionState", (state) => missionStates.push(state));
+    npcRoom.onMessage("npcState", (state) => npcStates.push(state));
+    await waitFor(() => ownPlayer(npcRoom), "estado do tutorial");
+    npcRoom.send("missionAccept", { missionId: "tutorial_ressonancia" });
+    npcRoom.send("npcInteract", { npcId: "guia_vilarejo" });
+    await waitFor(() => npcStates.length > 0, "diálogo com o guia");
+    await npcRoom.leave();
+    rooms.splice(rooms.indexOf(npcRoom), 1);
+    database.prepare("UPDATE characters SET map_id = 'bosque_dos_sussurros', x = 112, y = 784 WHERE id = ?").run(combatAccount.character.id);
+    const visitRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(visitRoom);
+    await waitFor(() => ownPlayer(visitRoom), "visita ao Bosque para o tutorial");
+    await waitFor(() => database.prepare("SELECT status FROM character_missions WHERE character_id = ? AND mission_id = 'tutorial_ressonancia'").get(combatAccount.character.id)?.status === "completed", "tutorial concluído");
+    await visitRoom.leave();
+    rooms.splice(rooms.indexOf(visitRoom), 1);
+
+    database.prepare("UPDATE characters SET map_id = 'vilarejo_raiz_serena', x = 336, y = 336 WHERE id = ?").run(combatAccount.character.id);
+    const shopRoom = await combatClient.joinOrCreate("mundo", {
+      sessionToken: combatAccount.token,
+      characterId: combatAccount.character.id,
+    });
+    rooms.push(shopRoom);
+    shopRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    await waitFor(() => ownPlayer(shopRoom), "estado da loja");
+    shopRoom.send("npcInteract", { npcId: "mercador_vilarejo" });
+    shopRoom.send("shopBuy", { npcId: "mercador_vilarejo", itemId: "pocao_vida_pequena", quantity: 1 });
+    await waitFor(() => inventories.at(-1)?.items.some((item) => item.itemType === "consumable" && item.itemId === "pocao_vida_pequena"), "compra de poção");
+    const potion = inventories.at(-1).items.find((item) => item.itemId === "pocao_vida_pequena");
+    shopRoom.send("useItem", { instanceId: potion.instanceId });
+    await waitFor(() => database.prepare("SELECT consumable_cooldown_until FROM characters WHERE id = ?").get(combatAccount.character.id).consumable_cooldown_until > Date.now(), "uso de poção");
+    await shopRoom.leave();
+    rooms.splice(rooms.indexOf(shopRoom), 1);
   } finally {
     for (const room of rooms) {
       try { await room.leave(); } catch { /* já desconectado */ }

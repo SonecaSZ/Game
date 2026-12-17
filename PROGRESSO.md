@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–13 concluídas; próxima implementação de NPCs e missões do documento 15.
+**Etapa atual:** etapas 5–13 e documento 15 concluídos; próxima revisão de economia e publicação.
 
 ## Concluído
 
@@ -75,6 +75,14 @@
 - Três classes após o nível 30, primeira escolha gratuita, troca com custo/recarga e preservação de progresso.
 - Nove skills de classe integradas ao combate manual/automático, incluindo escudo, áreas, deslocamento e longo alcance.
 - Testes de fórmulas, criação de clã, escolha de classe e Tiro de Horizonte aprovados.
+
+### NPCs e missões — Documento 15
+
+- Dezessete NPCs clicáveis com diálogos, cura gratuita fora de combate, lojas e orientação; reparo informa que equipamentos não possuem durabilidade.
+- Consumíveis com efeitos e recarga compartilhada de 10 segundos, compra e uso persistidos.
+- Tutorial, campanha, facções e diárias com aceite pelo HUD, pré-requisitos, objetivos e recompensas processados pelo servidor.
+- Decisão: objetivos de coleta contam itens recebidos e confirmados no inventário, inclusive pelo Descanso; missões podem ser aceitas pelo HUD sem exigir um NPC específico.
+- Testes reais de tutorial, diálogo, compra e uso de poção aprovados.
 
 ### 01 — Mundo e História
 
@@ -228,4 +236,4 @@
 
 ## Próxima tarefa
 
-Implementar **NPCs, consumíveis, lojas e missões do documento 15**, seguidos da revisão de economia e publicação.
+Revisar **economia, balanceamento, segurança e publicação**, concluindo as pendências restantes.
