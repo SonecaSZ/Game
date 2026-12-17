@@ -36,7 +36,9 @@ export function createHud(send) {
     "auto-attack-button", "auto-collect-button", "attack-button", "target-name", "action-message",
     "inventory-capacity", "equipment-list", "inventory-list", "rest-modal", "rest-content", "rest-close-button",
     "profession-list", "profession-details", "profession-summary", "auto-gather-button", "upgrade-tool-button", "gathering-status",
-    "fast-travel-list", "travel-status",
+    "fast-travel-list", "travel-status", "currency-text",
+    "group-invite-name", "group-invite-button", "group-invites", "group-members",
+    "market-offers", "mail-form", "mail-recipient", "mail-body", "mail-eteritas", "mail-list",
   ].map((id) => [id, document.getElementById(id)]));
   let currentPlayer = null;
   let pendingRest = null;
@@ -53,6 +55,20 @@ export function createHud(send) {
     elements["profession-list"].append(button);
     professionButtons.set(profession.id, button);
   }
+  elements["group-invite-button"].addEventListener("click", () => {
+    send("groupInvite", { characterName: elements["group-invite-name"].value });
+    elements["group-invite-name"].value = "";
+  });
+  elements["mail-form"].addEventListener("submit", (event) => {
+    event.preventDefault();
+    send("mailSend", {
+      recipientName: elements["mail-recipient"].value,
+      body: elements["mail-body"].value,
+      eteritas: Number(elements["mail-eteritas"].value),
+      items: [],
+    });
+    elements["mail-body"].value = "";
+  });
   elements["auto-gather-button"].addEventListener("click", () => send("toggleAutoGather", { enabled: !professionState.autoGather }));
   elements["upgrade-tool-button"].addEventListener("click", () => send("upgradeTool", { professionId: professionState.selectedProfessionId }));
   const skills = skillsData.funcoes.find((role) => role.id === "aventureiro").skills;
@@ -112,6 +128,7 @@ export function createHud(send) {
   function updatePlayer(player) {
     currentPlayer = player;
     elements["player-level"].textContent = player.level;
+    elements["currency-text"].textContent = player.eteritas;
     elements["health-text"].textContent = `${number(player.health)} / ${number(player.maxHealth)}`;
     elements["energy-text"].textContent = `${number(player.energy)} / ${number(player.maxEnergy)}`;
     elements["health-fill"].style.width = `${Math.max(0, Math.min(100, player.health / player.maxHealth * 100))}%`;
@@ -151,12 +168,17 @@ export function createHud(send) {
     elements["action-message"].textContent = text;
   }
 
-  function itemButton(text, action, instanceId) {
+  function actionButton(text, handler, className = "") {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = text;
-    button.addEventListener("click", () => send(action, { instanceId }));
+    button.className = className;
+    button.addEventListener("click", handler);
     return button;
+  }
+
+  function itemButton(text, action, instanceId) {
+    return actionButton(text, () => send(action, { instanceId }));
   }
 
   function itemDetails(item) {
@@ -202,6 +224,14 @@ export function createHud(send) {
       text.append(title, details);
       row.append(text);
       if (item.itemType === "equipment") row.append(itemButton("Equipar", "equip", item.instanceId));
+      row.append(actionButton("Anunciar", () => {
+        const unitPrice = Number(window.prompt("Preço por unidade em Eteritas:", "100"));
+        if (Number.isInteger(unitPrice) && unitPrice > 0) send("marketPublish", { instanceId: item.instanceId, quantity: item.itemType === "material" ? item.quantity : 1, unitPrice });
+      }));
+      row.append(actionButton("Correio", () => {
+        const recipientName = window.prompt("Nome do destinatário:");
+        if (recipientName) send("mailSend", { recipientName, body: "Item em anexo", eteritas: 0, items: [{ instanceId: item.instanceId, quantity: item.itemType === "material" ? item.quantity : 1 }] });
+      }));
       elements["inventory-list"].append(row);
     }
   }
@@ -263,6 +293,64 @@ export function createHud(send) {
     updateProfessions();
   }
 
+  function setGroupState(state) {
+    elements["group-invites"].replaceChildren();
+    elements["group-members"].replaceChildren();
+    for (const invite of state.invites) {
+      const row = document.createElement("div");
+      row.textContent = `${invite.inviterName} convidou você`;
+      row.append(actionButton("Aceitar", () => send("groupAccept", { inviteId: invite.id }), "social-action"));
+      elements["group-invites"].append(row);
+    }
+    if (!state.group) return;
+    for (const member of state.group.members) {
+      const row = document.createElement("div");
+      row.className = "equipment-row";
+      const name = document.createElement("span");
+      name.textContent = `${member.name}${member.id === state.group.leaderId ? " (líder)" : ""}`;
+      row.append(name);
+      if (currentPlayer?.characterId === state.group.leaderId && member.id !== state.group.leaderId) {
+        row.append(actionButton("Remover", () => send("groupRemove", { characterId: member.id }), "social-action"));
+        row.append(actionButton("Liderar", () => send("groupTransfer", { characterId: member.id }), "social-action"));
+      }
+      elements["group-members"].append(row);
+    }
+    elements["group-members"].append(actionButton("Sair do grupo", () => send("groupLeave", {}), "social-action"));
+  }
+
+  function setMarketState(state) {
+    elements["market-offers"].replaceChildren();
+    for (const offer of state.offers) {
+      const row = document.createElement("div");
+      row.className = "inventory-row";
+      const text = document.createElement("span");
+      text.textContent = `${offer.item.name} × ${offer.quantity} · ${offer.unitPrice} E · ${offer.sellerName}`;
+      row.append(text);
+      row.append(actionButton(offer.sellerId === currentPlayer?.characterId ? "Cancelar" : "Comprar", () => {
+        send(offer.sellerId === currentPlayer?.characterId ? "marketCancel" : "marketBuy", { offerId: offer.id });
+      }));
+      elements["market-offers"].append(row);
+    }
+  }
+
+  function setMailState(state) {
+    elements["mail-list"].replaceChildren();
+    for (const mail of state.messages) {
+      const row = document.createElement("div");
+      row.className = "inventory-row";
+      const text = document.createElement("span");
+      const title = document.createElement("strong");
+      title.textContent = `${mail.senderName}: ${mail.body || "Sem mensagem"}`;
+      const details = document.createElement("small");
+      details.textContent = `${mail.eteritas} Eteritas · ${mail.attachments.length} anexo(s)`;
+      text.append(title, details);
+      row.append(text);
+      if (mail.eteritas > 0 || mail.attachments.length) row.append(actionButton("Retirar", () => send("mailWithdraw", { mailId: mail.id })));
+      else row.append(actionButton("Apagar", () => send("mailDelete", { mailId: mail.id })));
+      elements["mail-list"].append(row);
+    }
+  }
+
   function updateTravelStatus() {
     for (const [mapId, button] of travelButtons) button.disabled = !currentPlayer || currentPlayer.level < 5 || currentPlayer.mapId === mapId || Boolean(travelState.channel);
     elements["travel-status"].textContent = travelState.channel
@@ -290,5 +378,5 @@ export function createHud(send) {
     updateProfessions();
     updateTravelStatus();
   }, 250);
-  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState };
+  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState, setTravelState, setGroupState, setMarketState, setMailState };
 }

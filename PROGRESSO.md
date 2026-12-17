@@ -1,7 +1,7 @@
 # Progresso do Design — Ecos de Aethelgard
 
 **Última atualização:** 17/12/2026
-**Etapa atual:** etapas 5–10 concluídas; próxima implementação na etapa 11, grupos, mercado e correio.
+**Etapa atual:** etapas 5–11 concluídas; próxima implementação na etapa 12, refino, gemas e recompensas diárias.
 
 ## Concluído
 
@@ -53,6 +53,14 @@
 - Chefes com impacto compartilhado, telegráficos e cinco habilidades especiais: enraizamento, empurrão, lentidão, cadeia e atração.
 - Decisão: a cadeia de relâmpagos procura cada salto em até 6 tiles do alvo anterior.
 - Testes reais de viagem rápida, telegráfico, execução de habilidade, chefe e regressão aprovados.
+
+### Grupo, mercado e correio — Etapa 11 do PLANO.md
+
+- Grupos de até cinco com convites, cargos de líder, saída/remoção e recompensas pessoais para contribuintes elegíveis.
+- Eteritas por abate e no Descanso, saldo persistente e limitado.
+- Mercado com custódia, tarifas, cinco ofertas por personagem, compra entre contas, cancelamento e expiração por correio.
+- Correio com texto, moeda, cinco anexos, retirada parcial, limite de 50 mensagens e preservação de pendências.
+- Testes reais de grupo, oferta/compra, retirada de item e moeda aprovados.
 
 ### 01 — Mundo e História
 
@@ -206,4 +214,4 @@
 
 ## Próxima tarefa
 
-Implementar a **etapa 11 do `PLANO.md` — Grupo, mercado e correio**, preservando as etapas 5–10.
+Implementar a **etapa 12 do `PLANO.md` — Refino, gemas e recompensas diárias**, preservando as etapas 5–11.

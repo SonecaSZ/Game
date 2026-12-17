@@ -35,6 +35,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 | 8 | [Skills](03-skills.md) | [`skills.json`](../data/skills.json) | Seis skills, energia, recargas, escudo, cura, investida e atributos. |
 | 9 | [Profissões e Coleta](07-profissoes-e-coleta.md) | [`profissoes.json`](../data/profissoes.json) | Três profissões, ferramentas, pontos, recursos e coleta offline. |
 | 10 | [Viagem e Chefes](08-viagem-e-chefes.md) | [`viagem.json`](../data/viagem.json) | Sintonia, viagem rápida, portões e habilidades dos cinco chefes. |
+| 11 | [Grupo, Mercado e Correio](09-grupo-mercado-e-correio.md) | [`social.json`](../data/social.json) | Grupos, Eteritas, mercado com custódia e correio com anexos. |
 
 ## Ferramentas de arte
 
@@ -42,7 +43,7 @@ Documentação oficial do jogo, escrita em português do Brasil. Cada etapa de d
 
 ## Próxima etapa
 
-As etapas 2–10 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é a **etapa 11 do [`PLANO.md`](../PLANO.md): grupo, mercado e correio**.
+As etapas 2–11 estão funcionais e cobertas por testes de unidade e rede. A próxima implementação é a **etapa 12 do [`PLANO.md`](../PLANO.md): refino, gemas e recompensas diárias**.
 
 ## Ordem de trabalho
 

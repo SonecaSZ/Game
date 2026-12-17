@@ -6,6 +6,7 @@ import {
   xpTotalForLevel,
 } from "./game-rules.js";
 import { collectionSeconds, gatheringNodeById, professionLevelForExperience } from "./profession-rules.js";
+import { eteritaForMonster } from "./social-rules.js";
 
 const MAX_REST_SECONDS = 8 * 60 * 60;
 const START_DELAY_SECONDS = 60;
@@ -47,6 +48,7 @@ export function calculateOfflineRest({ character, reference, monstersData, inven
     durationSeconds: 0,
     experience: 0,
     professionExperience: 0,
+    eteritas: 0,
     fromLevel: character.level,
     toLevel: character.level,
     levelsGained: 0,
@@ -62,6 +64,7 @@ export function calculateOfflineRest({ character, reference, monstersData, inven
   let experience = 0;
   let professionExperience = 0;
   let material = null;
+  let eteritas = 0;
   let equipmentCount = 0;
   let equivalent = 0;
   let monster = null;
@@ -100,6 +103,7 @@ export function calculateOfflineRest({ character, reference, monstersData, inven
     equivalent = rate * (durationSeconds / 3600) * 0.6;
     const monsterStats = calculateMonsterStats(common, monstersData);
     experience = Math.floor(equivalent * monsterStats.experience);
+    eteritas = aggregateExpected(equivalent * eteritaForMonster(common), random);
     const table = inventoryData.tabelas_drops.comuns.find((candidate) => candidate.id === common.tabela_drops_id);
     const materialData = inventoryData.materiais.comuns.find((candidate) => candidate.item_id === table?.material_id);
     if (materialData) {
@@ -129,6 +133,7 @@ export function calculateOfflineRest({ character, reference, monstersData, inven
     durationSeconds,
     experience,
     professionExperience,
+    eteritas,
     professionFromLevel,
     professionToLevel,
     professionId: reference.professionId ?? null,
@@ -154,6 +159,7 @@ export function mergeRestReports(previous, next) {
     durationSeconds: (previous.durationSeconds ?? 0) + (next.durationSeconds ?? 0),
     experience: (previous.experience ?? 0) + (next.experience ?? 0),
     professionExperience: (previous.professionExperience ?? 0) + (next.professionExperience ?? 0),
+    eteritas: (previous.eteritas ?? 0) + (next.eteritas ?? 0),
     fromLevel: previous.fromLevel ?? next.fromLevel,
     levelsGained: (previous.levelsGained ?? 0) + (next.levelsGained ?? 0),
     pendingPoints: (previous.pendingPoints ?? 0) + (next.pendingPoints ?? 0),

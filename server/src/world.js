@@ -46,6 +46,7 @@ class Player extends Schema {
   constructor() {
     super();
     this.name = "";
+    this.characterId = "";
     this.appearance = "";
     this.mapId = "";
     this.targetId = "";
@@ -86,7 +87,7 @@ class Player extends Schema {
   }
 }
 
-for (const field of ["name", "appearance", "mapId", "targetId"]) type("string")(Player.prototype, field);
+for (const field of ["name", "characterId", "appearance", "mapId", "targetId"]) type("string")(Player.prototype, field);
 for (const field of [
   "x", "y", "level", "experienceTotal", "experienceCurrent", "experienceNext",
   "health", "maxHealth", "energy", "maxEnergy", "pendingAttributePoints", "eteritas",
@@ -242,6 +243,7 @@ export class WorldRoom extends Room {
     this.clock.setInterval(() => this.tick(Date.now()), 100);
     this.clock.setInterval(() => {
       for (const sessionId of this.characterSessions.keys()) this.saveCharacter(sessionId);
+      this.expireMarketOffers(Date.now());
     }, 5000);
 
     this.onMessage("move", (client, data) => this.handleMove(client.sessionId, data));
@@ -256,6 +258,17 @@ export class WorldRoom extends Room {
     this.onMessage("selectProfession", (client, data) => this.selectProfession(client.sessionId, data?.professionId));
     this.onMessage("gather", (client, data) => this.startGathering(client.sessionId, data?.nodeId, false));
     this.onMessage("upgradeTool", (client, data) => this.upgradeTool(client.sessionId, data?.professionId));
+    this.onMessage("groupInvite", (client, data) => this.groupInvite(client.sessionId, data?.characterName));
+    this.onMessage("groupAccept", (client, data) => this.groupAccept(client.sessionId, data?.inviteId));
+    this.onMessage("groupLeave", (client) => this.groupLeave(client.sessionId));
+    this.onMessage("groupRemove", (client, data) => this.groupRemove(client.sessionId, data?.characterId));
+    this.onMessage("groupTransfer", (client, data) => this.groupTransfer(client.sessionId, data?.characterId));
+    this.onMessage("marketPublish", (client, data) => this.marketPublish(client.sessionId, data));
+    this.onMessage("marketBuy", (client, data) => this.marketBuy(client.sessionId, data?.offerId));
+    this.onMessage("marketCancel", (client, data) => this.marketCancel(client.sessionId, data?.offerId));
+    this.onMessage("mailSend", (client, data) => this.mailSend(client.sessionId, data));
+    this.onMessage("mailWithdraw", (client, data) => this.mailWithdraw(client.sessionId, data?.mailId));
+    this.onMessage("mailDelete", (client, data) => this.mailDelete(client.sessionId, data?.mailId));
     this.onMessage("allocateAttribute", (client, data) => this.allocateAttribute(client.sessionId, data));
     this.onMessage("collect", (client, data) => this.collectDrop(client.sessionId, data?.dropId, false));
     this.onMessage("equip", (client, data) => this.equipItem(client.sessionId, data?.instanceId));
@@ -456,6 +469,7 @@ export class WorldRoom extends Room {
     const map = mapsById.get(character.map_id) ?? initialMap;
     const player = new Player();
     player.name = character.name;
+    player.characterId = character.id;
     player.appearance = character.appearance_json;
     player.mapId = map.id;
     player.x = character.x;
@@ -467,6 +481,7 @@ export class WorldRoom extends Room {
     player.level = character.level;
     player.experienceTotal = character.experience_total;
     player.pendingAttributePoints = character.pending_attribute_points;
+    player.eteritas = character.eteritas ?? 0;
     player.autoAttack = Boolean(character.auto_attack);
     player.autoCollect = Boolean(character.auto_collect);
     player.autoGather = Boolean(character.auto_gather);
@@ -541,6 +556,7 @@ export class WorldRoom extends Room {
       this.sendSkillState(client.sessionId);
       this.sendProfessionState(client.sessionId);
       this.sendTravelState(client.sessionId);
+      this.sendSocialStates(client.sessionId);
       for (const drop of this.drops.values()) {
         if (drop.ownerCharacterId !== character.id) continue;
         client.send("dropSpawn", { id: drop.id, x: drop.x, y: drop.y, mapId: drop.mapId, item: publicItem(drop.item), expiresAt: drop.expiresAt });
@@ -565,7 +581,7 @@ export class WorldRoom extends Room {
         last_safe_map_id = ?, last_common_map_id = ?, x = ?, y = ?,
         auto_attack = ?, auto_collect = ?, disconnected_at = ?, activity_reference_json = ?,
         skill_cooldowns_json = ?, shield_value = ?, shield_expires_at = ?,
-        auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, travel_cooldown_until = ?, updated_at = ?
+        auto_gather = ?, selected_profession_id = ?, selected_node_id = ?, travel_cooldown_until = ?, eteritas = ?, updated_at = ?
       WHERE id = ?
     `).run(
       player.level,
@@ -590,6 +606,7 @@ export class WorldRoom extends Room {
       session.selectedProfessionId,
       session.selectedNodeId,
       session.fastTravelCooldownUntil,
+      player.eteritas,
       Date.now(),
       session.characterId,
     );
@@ -1044,6 +1061,34 @@ export class WorldRoom extends Room {
     return this.tryPlayerAttack(sessionId, targetId, true);
   }
 
+  addEteritas(sessionId, amount) {
+    const player = this.state.players.get(sessionId);
+    if (!player || !Number.isFinite(amount)) return 0;
+    const previous = player.eteritas;
+    player.eteritas = Math.max(0, Math.min(MAX_ETERITAS, player.eteritas + Math.floor(amount)));
+    return player.eteritas - previous;
+  }
+
+  groupMembership(characterId) {
+    return this.db.prepare("SELECT group_id FROM group_members WHERE character_id = ?").get(characterId)?.group_id ?? null;
+  }
+
+  groupRewardRecipients(winnerId, monster, runtime) {
+    const winnerSession = this.characterSessions.get(winnerId);
+    const groupId = this.groupMembership(winnerSession.characterId);
+    if (!groupId) return [winnerId];
+    const members = new Set(this.db.prepare("SELECT character_id FROM group_members WHERE group_id = ?").all(groupId).map((row) => row.character_id));
+    const recipients = [];
+    for (const [sessionId, contribution] of runtime.contributions) {
+      const session = this.characterSessions.get(sessionId);
+      const player = this.state.players.get(sessionId);
+      if (!session || !members.has(session.characterId) || !player || player.dead || player.mapId !== monster.mapId) continue;
+      if (contribution.damage < 1 || distanceInTiles(player, monster) > 12) continue;
+      recipients.push(sessionId);
+    }
+    return recipients.length ? recipients : [winnerId];
+  }
+
   killMonster(monsterId, now) {
     const monster = this.state.monsters.get(monsterId);
     const runtime = this.monsterRuntime.get(monsterId);
@@ -1061,13 +1106,16 @@ export class WorldRoom extends Room {
       if (!winner || contribution.damage > winner.contribution.damage) winner = { sessionId, contribution };
     }
     if (winner) {
-      const session = this.characterSessions.get(winner.sessionId);
       const stats = calculateMonsterStats(runtime.species, monstersData);
-      this.setActivity(winner.sessionId, "combat", now);
-      session.recentKills.push(now);
-      this.grantExperience(winner.sessionId, stats.experience);
-      this.rollDrops(winner.sessionId, runtime.species, monster.x, monster.y);
-      this.saveCharacter(winner.sessionId);
+      for (const sessionId of this.groupRewardRecipients(winner.sessionId, monster, runtime)) {
+        const session = this.characterSessions.get(sessionId);
+        this.setActivity(sessionId, "combat", now);
+        session.recentKills.push(now);
+        this.grantExperience(sessionId, stats.experience);
+        this.addEteritas(sessionId, eteritaForMonster(runtime.species));
+        this.rollDrops(sessionId, runtime.species, monster.x, monster.y);
+        this.saveCharacter(sessionId);
+      }
     }
     if (runtime.species.rank === "chefe") {
       for (const [sessionId] of runtime.contributions) {
@@ -1085,6 +1133,321 @@ export class WorldRoom extends Room {
       if (player.targetId === monsterId) player.targetId = "";
       if (session?.manualTargetId === monsterId) session.manualTargetId = null;
     });
+  }
+
+  sendSocialStates(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const groupId = this.groupMembership(session.characterId);
+    const group = groupId ? this.db.prepare("SELECT * FROM game_groups WHERE id = ?").get(groupId) : null;
+    session.client.send("groupState", {
+      group: group ? {
+        id: group.id,
+        leaderId: group.leader_character_id,
+        members: this.db.prepare("SELECT character_id FROM group_members WHERE group_id = ?").all(groupId).map((member) => ({
+          id: member.character_id,
+          name: this.db.prepare("SELECT name FROM characters WHERE id = ?").get(member.character_id)?.name,
+        })),
+      } : null,
+      invites: this.db.prepare("SELECT * FROM group_invites WHERE invitee_character_id = ? AND expires_at > ?").all(session.characterId, Date.now()).map((invite) => ({
+        id: invite.id,
+        groupId: invite.group_id,
+        inviterName: this.db.prepare("SELECT name FROM characters WHERE id = ?").get(invite.inviter_character_id)?.name,
+        expiresAt: invite.expires_at,
+      })),
+    });
+    this.sendMarketState(sessionId);
+    this.sendMailState(sessionId);
+  }
+
+  sendMarketState(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const offers = this.db.prepare("SELECT * FROM market_offers WHERE status = 'active' ORDER BY created_at DESC LIMIT 50").all().map((offer) => ({
+      id: offer.id,
+      sellerId: offer.seller_character_id,
+      sellerName: this.db.prepare("SELECT name FROM characters WHERE id = ?").get(offer.seller_character_id)?.name,
+      item: parseJson(offer.item_json),
+      quantity: offer.quantity,
+      unitPrice: offer.unit_price,
+      expiresAt: offer.expires_at,
+    }));
+    session.client.send("marketState", { offers });
+  }
+
+  sendMailState(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const messages = this.db.prepare("SELECT * FROM mail_messages WHERE recipient_character_id = ? ORDER BY created_at DESC").all(session.characterId).map((mail) => ({
+      id: mail.id,
+      senderName: mail.sender_character_id ? this.db.prepare("SELECT name FROM characters WHERE id = ?").get(mail.sender_character_id)?.name : "Sistema",
+      body: mail.body,
+      eteritas: mail.eteritas,
+      createdAt: mail.created_at,
+      attachments: this.db.prepare("SELECT * FROM mail_attachments WHERE mail_id = ?").all(mail.id).map((attachment) => ({
+        id: attachment.id,
+        item: parseJson(attachment.item_json),
+        quantity: attachment.quantity,
+      })),
+    }));
+    session.client.send("mailState", { messages });
+  }
+
+  groupInvite(sessionId, characterName) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session || this.state.players.get(sessionId).level < 5 || typeof characterName !== "string") return;
+    const target = this.db.prepare("SELECT * FROM characters WHERE name = ?").get(characterName.trim());
+    if (!target || target.id === session.characterId || this.groupMembership(target.id)) return;
+    let groupId = this.groupMembership(session.characterId);
+    if (!groupId) {
+      groupId = randomUUID();
+      this.db.prepare("INSERT INTO game_groups(id, leader_character_id, created_at) VALUES (?, ?, ?)").run(groupId, session.characterId, Date.now());
+      this.db.prepare("INSERT INTO group_members(group_id, character_id) VALUES (?, ?)").run(groupId, session.characterId);
+    } else {
+      const group = this.db.prepare("SELECT leader_character_id FROM game_groups WHERE id = ?").get(groupId);
+      if (group.leader_character_id !== session.characterId) return;
+    }
+    const count = this.db.prepare("SELECT COUNT(*) AS total FROM group_members WHERE group_id = ?").get(groupId).total;
+    if (count >= 5) return;
+    this.db.prepare("DELETE FROM group_invites WHERE invitee_character_id = ? AND group_id = ?").run(target.id, groupId);
+    this.db.prepare("INSERT INTO group_invites(id, group_id, inviter_character_id, invitee_character_id, expires_at) VALUES (?, ?, ?, ?, ?)")
+      .run(randomUUID(), groupId, session.characterId, target.id, Date.now() + 60000);
+    for (const [otherId, other] of this.characterSessions) {
+      if (other.characterId === target.id || other.characterId === session.characterId) this.sendSocialStates(otherId);
+    }
+  }
+
+  groupAccept(sessionId, inviteId) {
+    const session = this.characterSessions.get(sessionId);
+    const invite = this.db.prepare("SELECT * FROM group_invites WHERE id = ? AND invitee_character_id = ? AND expires_at > ?").get(inviteId, session?.characterId, Date.now());
+    if (!session || !invite || this.groupMembership(session.characterId)) return;
+    if (this.db.prepare("SELECT COUNT(*) AS total FROM group_members WHERE group_id = ?").get(invite.group_id).total >= 5) return;
+    this.db.prepare("INSERT INTO group_members(group_id, character_id) VALUES (?, ?)").run(invite.group_id, session.characterId);
+    this.db.prepare("DELETE FROM group_invites WHERE id = ?").run(inviteId);
+    for (const otherId of this.characterSessions.keys()) this.sendSocialStates(otherId);
+  }
+
+  groupLeave(sessionId) {
+    const session = this.characterSessions.get(sessionId);
+    const groupId = session ? this.groupMembership(session.characterId) : null;
+    if (!groupId) return;
+    this.db.prepare("DELETE FROM group_members WHERE character_id = ?").run(session.characterId);
+    const remaining = this.db.prepare("SELECT COUNT(*) AS total FROM group_members WHERE group_id = ?").get(groupId).total;
+    if (remaining <= 1) this.db.prepare("DELETE FROM game_groups WHERE id = ?").run(groupId);
+    else {
+      const group = this.db.prepare("SELECT leader_character_id FROM game_groups WHERE id = ?").get(groupId);
+      if (group.leader_character_id === session.characterId) {
+        const next = this.db.prepare("SELECT character_id FROM group_members WHERE group_id = ? LIMIT 1").get(groupId);
+        this.db.prepare("UPDATE game_groups SET leader_character_id = ? WHERE id = ?").run(next.character_id, groupId);
+      }
+    }
+    for (const otherId of this.characterSessions.keys()) this.sendSocialStates(otherId);
+  }
+
+  groupRemove(sessionId, characterId) {
+    const session = this.characterSessions.get(sessionId);
+    const groupId = session ? this.groupMembership(session.characterId) : null;
+    const group = groupId ? this.db.prepare("SELECT * FROM game_groups WHERE id = ?").get(groupId) : null;
+    if (!group || group.leader_character_id !== session.characterId || characterId === session.characterId) return;
+    this.db.prepare("DELETE FROM group_members WHERE character_id = ? AND group_id = ?").run(characterId, groupId);
+    if (this.db.prepare("SELECT COUNT(*) AS total FROM group_members WHERE group_id = ?").get(groupId).total <= 1) {
+      this.db.prepare("DELETE FROM game_groups WHERE id = ?").run(groupId);
+    }
+    for (const otherId of this.characterSessions.keys()) this.sendSocialStates(otherId);
+  }
+
+  groupTransfer(sessionId, characterId) {
+    const session = this.characterSessions.get(sessionId);
+    const groupId = session ? this.groupMembership(session.characterId) : null;
+    const group = groupId ? this.db.prepare("SELECT * FROM game_groups WHERE id = ?").get(groupId) : null;
+    if (!group || group.leader_character_id !== session.characterId || !this.db.prepare("SELECT character_id FROM group_members WHERE group_id = ? AND character_id = ?").get(groupId, characterId)) return;
+    this.db.prepare("UPDATE game_groups SET leader_character_id = ? WHERE id = ?").run(characterId, groupId);
+    for (const otherId of this.characterSessions.keys()) this.sendSocialStates(otherId);
+  }
+
+  changeCharacterBalance(characterId, delta) {
+    const current = this.db.prepare("SELECT eteritas FROM characters WHERE id = ?").get(characterId).eteritas;
+    const next = Math.max(0, Math.min(MAX_ETERITAS, current + Math.floor(delta)));
+    this.db.prepare("UPDATE characters SET eteritas = ? WHERE id = ?").run(next, characterId);
+    for (const [sessionId, session] of this.characterSessions) {
+      if (session.characterId === characterId) this.state.players.get(sessionId).eteritas = next;
+    }
+    return next - current;
+  }
+
+  mailboxCount(characterId) {
+    return this.db.prepare("SELECT COUNT(*) AS total FROM mail_messages WHERE recipient_character_id = ?").get(characterId).total;
+  }
+
+  createMail(recipientId, body, eteritas, items, senderId = null) {
+    if (this.mailboxCount(recipientId) >= 50) return false;
+    const mailId = randomUUID();
+    const now = Date.now();
+    this.db.prepare("INSERT INTO mail_messages(id, sender_character_id, recipient_character_id, body, eteritas, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(mailId, senderId, recipientId, String(body).slice(0, 300), eteritas, now, now + 30 * 86400000);
+    for (const entry of items) {
+      this.db.prepare("INSERT INTO mail_attachments(id, mail_id, item_json, quantity) VALUES (?, ?, ?, ?)")
+        .run(randomUUID(), mailId, JSON.stringify(entry.item), entry.quantity);
+    }
+    return mailId;
+  }
+
+  marketPublish(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const item = session?.inventory.find((candidate) => candidate.instanceId === data?.instanceId && !candidate.equippedSlot);
+    const quantity = data?.quantity ?? 1;
+    const unitPrice = data?.unitPrice;
+    if (!session || !player || !item || player.level < 10 || mapsById.get(player.mapId)?.tipo !== "cidade") return;
+    if (!Number.isInteger(quantity) || quantity <= 0 || quantity > item.quantity || (item.itemType === "equipment" && quantity !== 1)) return;
+    if (!Number.isInteger(unitPrice) || unitPrice < 1 || unitPrice > 1000000) return;
+    if (this.db.prepare("SELECT COUNT(*) AS total FROM market_offers WHERE seller_character_id = ? AND status = 'active'").get(session.characterId).total >= 5) return;
+    const totalPrice = unitPrice * quantity;
+    const fee = marketPublicationFee(totalPrice);
+    if (player.eteritas < fee) return session.client.send("actionError", { message: "Eteritas insuficientes para a tarifa." });
+    const offerId = randomUUID();
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.addEteritas(sessionId, -fee);
+      const publicEntry = publicItem(item);
+      this.removeInventoryQuantity(session, item, quantity);
+      this.db.prepare(`INSERT INTO market_offers(id, seller_character_id, seller_account_id, item_json, quantity, unit_price, status, created_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`)
+        .run(offerId, session.characterId, session.accountId, JSON.stringify(publicEntry), quantity, unitPrice, Date.now(), Date.now() + 72 * 3600000);
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.saveCharacter(sessionId);
+      for (const otherId of this.characterSessions.keys()) this.sendMarketState(otherId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  marketBuy(sessionId, offerId) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const offer = this.db.prepare("SELECT * FROM market_offers WHERE id = ? AND status = 'active'").get(offerId);
+    if (!session || !player || !offer || offer.expires_at <= Date.now() || offer.seller_account_id === session.accountId) return;
+    if (player.level < 10 || mapsById.get(player.mapId)?.tipo !== "cidade") return;
+    const total = offer.unit_price * offer.quantity;
+    if (player.eteritas < total || this.mailboxCount(session.characterId) >= 50) return session.client.send("actionError", { message: "Saldo ou espaço no correio insuficiente." });
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.changeCharacterBalance(session.characterId, -total);
+      this.changeCharacterBalance(offer.seller_character_id, total - marketSaleTax(total));
+      const created = this.createMail(session.characterId, "Compra no mercado", 0, [{ item: parseJson(offer.item_json), quantity: offer.quantity }]);
+      if (!created) throw new Error("MAILBOX_FULL");
+      this.db.prepare("UPDATE market_offers SET status = 'sold', buyer_character_id = ? WHERE id = ?").run(session.characterId, offerId);
+      this.db.exec("COMMIT");
+      this.saveCharacter(sessionId);
+      for (const otherId of this.characterSessions.keys()) this.sendSocialStates(otherId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  marketCancel(sessionId, offerId) {
+    const session = this.characterSessions.get(sessionId);
+    const offer = this.db.prepare("SELECT * FROM market_offers WHERE id = ? AND seller_character_id = ? AND status = 'active'").get(offerId, session?.characterId);
+    if (!session || !offer || this.mailboxCount(session.characterId) >= 50) return;
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.createMail(session.characterId, "Oferta cancelada", 0, [{ item: parseJson(offer.item_json), quantity: offer.quantity }]);
+      this.db.prepare("UPDATE market_offers SET status = 'cancelled' WHERE id = ?").run(offerId);
+      this.db.exec("COMMIT");
+      for (const otherId of this.characterSessions.keys()) this.sendSocialStates(otherId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  expireMarketOffers(now) {
+    const expired = this.db.prepare("SELECT * FROM market_offers WHERE status = 'active' AND expires_at <= ?").all(now);
+    for (const offer of expired) {
+      if (this.mailboxCount(offer.seller_character_id) >= 50) continue;
+      this.db.exec("BEGIN IMMEDIATE");
+      try {
+        this.createMail(offer.seller_character_id, "Oferta expirada", 0, [{ item: parseJson(offer.item_json), quantity: offer.quantity }]);
+        this.db.prepare("UPDATE market_offers SET status = 'expired' WHERE id = ?").run(offer.id);
+        this.db.exec("COMMIT");
+      } catch {
+        this.db.exec("ROLLBACK");
+      }
+    }
+  }
+
+  mailSend(sessionId, data) {
+    const session = this.characterSessions.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const recipient = this.db.prepare("SELECT * FROM characters WHERE name = ?").get(String(data?.recipientName ?? "").trim());
+    const body = String(data?.body ?? "").trim().slice(0, 300);
+    const eteritas = data?.eteritas ?? 0;
+    const entries = Array.isArray(data?.items) ? data.items.slice(0, 5) : [];
+    if (!session || !player || !recipient || player.level < 5 || !Number.isInteger(eteritas) || eteritas < 0 || eteritas > 100000 || player.eteritas < eteritas) return;
+    if (this.mailboxCount(recipient.id) >= 50 || (!body && !eteritas && !entries.length)) return;
+    const attachments = [];
+    for (const entry of entries) {
+      const item = session.inventory.find((candidate) => candidate.instanceId === entry.instanceId && !candidate.equippedSlot);
+      const quantity = entry.quantity ?? 1;
+      if (!item || !Number.isInteger(quantity) || quantity <= 0 || quantity > item.quantity || (item.itemType === "equipment" && quantity !== 1)) return;
+      attachments.push({ item: publicItem(item), quantity, source: item });
+    }
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const attachment of attachments) this.removeInventoryQuantity(session, attachment.source, attachment.quantity);
+      this.addEteritas(sessionId, -eteritas);
+      this.createMail(recipient.id, body, eteritas, attachments, session.characterId);
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.saveCharacter(sessionId);
+      for (const [otherId, other] of this.characterSessions) {
+        if (other.characterId === recipient.id) this.sendMailState(otherId);
+      }
+      this.sendMailState(sessionId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  mailWithdraw(sessionId, mailId) {
+    const session = this.characterSessions.get(sessionId);
+    const mail = this.db.prepare("SELECT * FROM mail_messages WHERE id = ? AND recipient_character_id = ?").get(mailId, session?.characterId);
+    if (!session || !mail) return;
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const attachments = this.db.prepare("SELECT * FROM mail_attachments WHERE mail_id = ?").all(mailId);
+      for (const attachment of attachments) {
+        const item = parseJson(attachment.item_json);
+        item.quantity = attachment.quantity;
+        const added = item.itemType === "material" ? this.addMaterial(session, item).added : Number(this.addEquipment(session, item));
+        if (!added) continue;
+        if (added >= attachment.quantity) this.db.prepare("DELETE FROM mail_attachments WHERE id = ?").run(attachment.id);
+        else this.db.prepare("UPDATE mail_attachments SET quantity = quantity - ? WHERE id = ?").run(added, attachment.id);
+      }
+      const addedEteritas = this.addEteritas(sessionId, mail.eteritas);
+      this.db.prepare("UPDATE mail_messages SET eteritas = eteritas - ?, read_at = COALESCE(read_at, ?) WHERE id = ?").run(addedEteritas, Date.now(), mailId);
+      this.db.exec("COMMIT");
+      this.sendInventory(sessionId);
+      this.sendMailState(sessionId);
+      this.saveCharacter(sessionId);
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  mailDelete(sessionId, mailId) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const pendingItems = this.db.prepare("SELECT COUNT(*) AS total FROM mail_attachments WHERE mail_id = ?").get(mailId).total;
+    const mail = this.db.prepare("SELECT eteritas FROM mail_messages WHERE id = ? AND recipient_character_id = ?").get(mailId, session.characterId);
+    if (!mail || mail.eteritas > 0 || pendingItems > 0) return;
+    this.db.prepare("DELETE FROM mail_messages WHERE id = ?").run(mailId);
+    this.sendMailState(sessionId);
   }
 
   rollDrops(sessionId, monsterSpecies, x, y) {
@@ -1530,6 +1893,7 @@ export class WorldRoom extends Room {
       const granted = this.grantExperience(sessionId, report.experience, { training: report.activity === "training", silent: true });
       report.experience = granted.experience;
       report.levelsGained = granted.levels;
+      this.addEteritas(sessionId, report.eteritas ?? 0);
       if (report.activity === "gathering") {
         const profession = session.professions.find((candidate) => candidate.id === reference.professionId);
         if (profession) report.professionExperience = this.grantProfessionExperience(session, profession, report.professionExperience);

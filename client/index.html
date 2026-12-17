@@ -104,6 +104,7 @@
             <div class="xp-line"><span>Experiência</span><strong id="xp-text">0 / 100</strong></div>
             <div class="xp-line"><span>Pontos de atributo</span><strong id="pending-points">0</strong></div>
             <div class="xp-line"><span>Escudo</span><strong id="shield-text">0</strong></div>
+            <div class="xp-line"><span>Eteritas</span><strong id="currency-text">0</strong></div>
           </section>
 
           <section class="panel combat-panel">
@@ -158,6 +159,31 @@
           <section class="panel skills-panel">
             <div class="panel-title"><h3>Skills</h3><span>Teclas 1–6</span></div>
             <ul id="skills-list" class="skills-list"></ul>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title"><h3>Grupo</h3><span>Até 5</span></div>
+            <div class="social-form"><input id="group-invite-name" placeholder="Nome do personagem" /><button id="group-invite-button" type="button">Convidar</button></div>
+            <div id="group-invites"></div>
+            <div id="group-members"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title"><h3>Mercado</h3><span>Nível 10</span></div>
+            <p class="empty-inventory">Use Anunciar no inventário. Compras e devoluções chegam pelo correio.</p>
+            <div id="market-offers" class="inventory-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title"><h3>Correio</h3><span>Nível 5</span></div>
+            <form id="mail-form" class="social-form">
+              <input id="mail-recipient" placeholder="Destinatário" required />
+              <input id="mail-body" maxlength="300" placeholder="Mensagem" />
+              <input id="mail-eteritas" type="number" min="0" max="100000" value="0" aria-label="Eteritas" />
+              <button type="submit">Enviar</button>
+            </form>
+            <p class="empty-inventory">Use Correio no inventário para anexar itens.</p>
+            <div id="mail-list" class="inventory-list"></div>
           </section>
 
           <section class="panel chat-panel" aria-label="Chat global">

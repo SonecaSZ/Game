@@ -237,8 +237,45 @@ test("fluxo real de treino, combate, equipamento e Descanso", { timeout: 45000 }
     toolRoom.send("upgradeTool", { professionId: "herborismo" });
     await waitFor(() => professionStates.at(-1)?.professions.find((profession) => profession.id === "herborismo")?.toolTier === 2, "ferramenta tier 2");
     assert.ok(!inventories.at(-1).items.some((item) => item.itemId === "nucleo_do_trovao"));
+    const offeredItem = inventories.at(-1).items.find((item) => item.itemId === "folha_luminescente" && !item.equippedSlot);
     await trainingRoom.leave();
     rooms.splice(rooms.indexOf(trainingRoom), 1);
+    database.prepare("UPDATE characters SET level = 20, experience_total = 133000, eteritas = 100000, map_id = 'vilarejo_raiz_serena', x = 640, y = 480 WHERE id = ?")
+      .run(trainingAccount.character.id);
+    const socialRoom = await trainingClient.joinOrCreate("mundo", {
+      sessionToken: trainingAccount.token,
+      characterId: trainingAccount.character.id,
+    });
+    rooms.push(socialRoom);
+    const groupStates = [];
+    const marketStates = [];
+    const mailStates = [];
+    socialRoom.onMessage("groupState", (state) => groupStates.push(state));
+    socialRoom.onMessage("marketState", (state) => marketStates.push(state));
+    socialRoom.onMessage("mailState", (state) => mailStates.push(state));
+    socialRoom.onMessage("inventory", (inventory) => inventories.push(inventory));
+    await waitFor(() => ownPlayer(socialRoom), "conta social conectada");
+    toolRoom.send("groupInvite", { characterName: "Treinador Teste" });
+    await waitFor(() => groupStates.at(-1)?.invites.length > 0, "convite de grupo");
+    socialRoom.send("groupAccept", { inviteId: groupStates.at(-1).invites[0].id });
+    await waitFor(() => groupStates.at(-1)?.group?.members.length === 2, "grupo com dois membros");
+
+    toolRoom.send("marketPublish", { instanceId: offeredItem.instanceId, quantity: 1, unitPrice: 10 });
+    await waitFor(() => marketStates.at(-1)?.offers.length > 0, "oferta publicada");
+    const offerId = marketStates.at(-1).offers[0].id;
+    socialRoom.send("marketBuy", { offerId });
+    await waitFor(() => mailStates.at(-1)?.messages.some((mail) => mail.attachments.length > 0), "item comprado no correio");
+    const purchasedMail = mailStates.at(-1).messages.find((mail) => mail.attachments.length > 0);
+    socialRoom.send("mailWithdraw", { mailId: purchasedMail.id });
+    await waitFor(() => inventories.at(-1)?.items.some((item) => item.itemId === "folha_luminescente"), "retirada do anexo");
+    toolRoom.send("mailSend", { recipientName: "Treinador Teste", body: "Teste", eteritas: 25, items: [] });
+    await waitFor(() => mailStates.at(-1)?.messages.some((mail) => mail.eteritas === 25), "moeda no correio");
+    const currencyMail = mailStates.at(-1).messages.find((mail) => mail.eteritas === 25);
+    const balanceBeforeMail = ownPlayer(socialRoom).eteritas;
+    socialRoom.send("mailWithdraw", { mailId: currencyMail.id });
+    await waitFor(() => ownPlayer(socialRoom).eteritas === balanceBeforeMail + 25, "retirada de Eteritas");
+    await socialRoom.leave();
+    rooms.splice(rooms.indexOf(socialRoom), 1);
     await toolRoom.leave();
     rooms.splice(rooms.indexOf(toolRoom), 1);
   } finally {
