@@ -41,7 +41,7 @@ export function refinementCost(item) {
   const destination = (item.refineLevel ?? 0) + 1;
   return {
     destination,
-    eteritas: 100 * item.itemLevel * destination,
+    eteritas: (destination <= 5 ? 50 * item.itemLevel : 100 * item.itemLevel * destination),
     materials: 2 * destination,
   };
 }

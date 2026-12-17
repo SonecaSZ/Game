@@ -5,12 +5,15 @@ export const INVENTORY_CAPACITY = 30;
 
 export function xpToNext(level) {
   if (level >= 100) return 0;
+  if (level >= 60) return 183000 + 3000 * (level - 60);
   return 50 * level ** 2 + 50 * level;
 }
 
 export function xpTotalForLevel(level) {
   if (level <= 1) return 0;
-  return Math.floor(50 * level * (level ** 2 - 1) / 3);
+  if (level <= 60) return Math.floor(50 * level * (level ** 2 - 1) / 3);
+  const levelsAfterSixty = level - 60;
+  return 3599000 + 183000 * levelsAfterSixty + 1500 * levelsAfterSixty * (levelsAfterSixty - 1);
 }
 
 export function levelForExperience(experienceTotal) {

@@ -19,7 +19,7 @@ import {
 import { calculateOfflineRest, mergeRestReports } from "./rest.js";
 import { adventurerSkills, skillDamage, skillHealing, skillShield } from "./skill-rules.js";
 import { collectionSeconds, gatheringNodeById, professionLevelForExperience, professionProgress, professionTotalForLevel } from "./profession-rules.js";
-import { MAX_ETERITAS, eteritaForMonster, marketPublicationFee, marketSaleTax } from "./social-rules.js";
+import { MAX_ETERITAS, eteritaForMonster, marketPublicationFee, marketSaleTax, npcPurchasePrice } from "./social-rules.js";
 import { equipmentBonuses, gemDefinition, refinementCost } from "./equipment-rules.js";
 
 const loadData = (name) => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), "utf8"));
@@ -299,6 +299,7 @@ export class WorldRoom extends Room {
     this.onMessage("clanDissolve", (client) => this.clanDissolve(client.sessionId));
     this.onMessage("npcInteract", (client, data) => this.npcInteract(client.sessionId, data?.npcId));
     this.onMessage("shopBuy", (client, data) => this.shopBuy(client.sessionId, data));
+    this.onMessage("shopSell", (client, data) => this.shopSell(client.sessionId, data));
     this.onMessage("useItem", (client, data) => this.useConsumable(client.sessionId, data?.instanceId));
     this.onMessage("missionAccept", (client, data) => this.acceptMission(client.sessionId, data?.missionId));
     this.onMessage("allocateAttribute", (client, data) => this.allocateAttribute(client.sessionId, data));
@@ -1159,9 +1160,20 @@ export class WorldRoom extends Room {
       player.energy = player.maxEnergy;
       this.saveCharacter(sessionId);
     }
+    this.sendNpcState(sessionId, found);
+  }
+
+  sendNpcState(sessionId, found, serviceMessage = null) {
+    const session = this.characterSessions.get(sessionId);
+    if (!session) return;
+    const salePrices = found.npc.loja.length ? Object.fromEntries(session.inventory
+      .filter((item) => !item.equippedSlot)
+      .map((item) => [item.instanceId, npcPurchasePrice(item, inventoryData, monstersData)])
+      .filter(([, price]) => price > 0)) : {};
     session.client.send("npcState", {
       npc: found.npc,
-      serviceMessage: found.npc.funcao === "reparo" ? "Equipamentos não possuem durabilidade; nenhum reparo é necessário." : found.npc.funcao === "cura" ? "Vida e energia restauradas." : "",
+      serviceMessage: serviceMessage ?? (found.npc.funcao === "reparo" ? "Equipamentos não possuem durabilidade; nenhum reparo é necessário." : found.npc.funcao === "cura" ? "Vida e energia restauradas." : ""),
+      salePrices,
     });
   }
 
