@@ -18,7 +18,7 @@ import {
 } from "./game-rules.js";
 import { calculateOfflineRest, mergeRestReports } from "./rest.js";
 import { adventurerSkills, skillDamage, skillHealing, skillShield } from "./skill-rules.js";
-import { collectionSeconds, gatheringNodeById, professionLevelForExperience, professionProgress } from "./profession-rules.js";
+import { collectionSeconds, gatheringNodeById, professionLevelForExperience, professionProgress, professionTotalForLevel } from "./profession-rules.js";
 
 const loadData = (name) => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), "utf8"));
 const mapsData = loadData("mapas");
@@ -530,6 +530,7 @@ export class WorldRoom extends Room {
       nodeId: session.selectedNodeId,
       professionId: session.selectedProfessionId,
       professionLevel: profession?.level ?? 1,
+      professionExperienceTotal: profession?.experienceTotal ?? 0,
       toolTier: profession?.toolTier ?? 1,
       mapId: session.activity === "training" ? initialMap.id : session.activity === "gathering" ? player.mapId : session.lastCommonMapId,
       recentKills: session.recentKills,
@@ -1285,10 +1286,12 @@ export class WorldRoom extends Room {
   }
 
   grantProfessionExperience(session, profession, amount) {
-    if (profession.level >= 50) return;
-    profession.experienceTotal += amount;
+    const granted = Math.max(0, Math.min(amount, professionTotalForLevel(50) - profession.experienceTotal));
+    if (!granted) return 0;
+    profession.experienceTotal += granted;
     profession.level = professionLevelForExperience(profession.experienceTotal);
     this.saveProfession(session, profession);
+    return granted;
   }
 
   resourceName(itemId) {
@@ -1361,7 +1364,7 @@ export class WorldRoom extends Room {
     const session = this.characterSessions.get(sessionId);
     const reference = parseJson(character.activity_reference_json);
     const now = Date.now();
-    const report = calculateOfflineRest({ character, reference, monstersData, inventoryData, now });
+    const report = calculateOfflineRest({ character, reference, monstersData, inventoryData, professionsData, now });
     if (report.durationSeconds <= 0) {
       this.db.prepare("UPDATE characters SET disconnected_at = NULL, activity_reference_json = NULL WHERE id = ?").run(character.id);
       return;
@@ -1371,6 +1374,10 @@ export class WorldRoom extends Room {
       const granted = this.grantExperience(sessionId, report.experience, { training: report.activity === "training", silent: true });
       report.experience = granted.experience;
       report.levelsGained = granted.levels;
+      if (report.activity === "gathering") {
+        const profession = session.professions.find((candidate) => candidate.id === reference.professionId);
+        if (profession) report.professionExperience = this.grantProfessionExperience(session, profession, report.professionExperience);
+      }
       const received = [];
       if (report.material?.quantity) {
         const result = this.addMaterial(session, report.material);
@@ -1392,6 +1399,7 @@ export class WorldRoom extends Room {
       this.db.exec("COMMIT");
       session.recentKills = [];
       session.recentTraining = [];
+      session.recentGathering = [];
       session.activitySince = now;
       this.saveCharacter(sessionId);
     } catch (error) {

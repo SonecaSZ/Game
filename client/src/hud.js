@@ -1,4 +1,5 @@
 import skillsData from "../../data/skills.json";
+import professionsData from "../../data/profissoes.json";
 
 const number = (value) => Math.round((value ?? 0) * 100) / 100;
 const percent = (value) => `${number(value)}%`;
@@ -33,10 +34,23 @@ export function createHud(send) {
     "stat-attack-physical", "stat-attack-arcane", "stat-defense", "stat-critical-dodge",
     "auto-attack-button", "auto-collect-button", "attack-button", "target-name", "action-message",
     "inventory-capacity", "equipment-list", "inventory-list", "rest-modal", "rest-content", "rest-close-button",
+    "profession-list", "profession-details", "profession-summary", "auto-gather-button", "upgrade-tool-button", "gathering-status",
   ].map((id) => [id, document.getElementById(id)]));
   let currentPlayer = null;
   let pendingRest = null;
   let skillState = { cooldowns: {}, shield: 0, shieldUntil: 0 };
+  let professionState = { professions: [], selectedProfessionId: "herborismo", autoGather: false, gathering: null };
+  const professionButtons = new Map();
+  for (const profession of professionsData.profissoes) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = profession.nome;
+    button.addEventListener("click", () => send("selectProfession", { professionId: profession.id }));
+    elements["profession-list"].append(button);
+    professionButtons.set(profession.id, button);
+  }
+  elements["auto-gather-button"].addEventListener("click", () => send("toggleAutoGather", { enabled: !professionState.autoGather }));
+  elements["upgrade-tool-button"].addEventListener("click", () => send("upgradeTool", { professionId: professionState.selectedProfessionId }));
   const skills = skillsData.funcoes.find((role) => role.id === "aventureiro").skills;
   const skillButtons = new Map();
 
@@ -119,7 +133,9 @@ export function createHud(send) {
     });
     skillState.shield = player.shield;
     skillState.shieldUntil = player.shieldUntil;
+    professionState.autoGather = player.autoGather;
     updateSkills();
+    updateProfessions();
   }
 
   function setTarget(name) {
@@ -213,6 +229,38 @@ export function createHud(send) {
     updateSkills();
   }
 
-  setInterval(updateSkills, 250);
-  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState };
+  function updateProfessions() {
+    const selected = professionState.professions.find((profession) => profession.id === professionState.selectedProfessionId);
+    for (const [id, button] of professionButtons) {
+      const profession = professionState.professions.find((candidate) => candidate.id === id);
+      button.classList.toggle("enabled", id === professionState.selectedProfessionId);
+      button.textContent = `${professionsData.profissoes.find((candidate) => candidate.id === id).nome}${profession ? ` · Nv. ${profession.level}` : ""}`;
+    }
+    elements["profession-details"].replaceChildren();
+    if (selected) {
+      for (const text of [`XP: ${selected.current} / ${selected.next}`, `Ferramenta: tier ${selected.toolTier}`]) {
+        const row = document.createElement("div");
+        row.textContent = text;
+        elements["profession-details"].append(row);
+      }
+    }
+    elements["auto-gather-button"].textContent = `Coleta de recursos: ${professionState.autoGather ? "ligada" : "desligada"}`;
+    elements["auto-gather-button"].classList.toggle("enabled", professionState.autoGather);
+    elements["auto-gather-button"].disabled = !currentPlayer || currentPlayer.level < 5 || currentPlayer.dead;
+    elements["upgrade-tool-button"].disabled = !selected || selected.toolTier >= 4;
+    elements["gathering-status"].textContent = professionState.gathering
+      ? `Coletando... ${Math.max(0, Math.ceil((professionState.gathering.completeAt - Date.now()) / 1000))}s`
+      : "";
+  }
+
+  function setProfessionState(state) {
+    professionState = state;
+    updateProfessions();
+  }
+
+  setInterval(() => {
+    updateSkills();
+    updateProfessions();
+  }, 250);
+  return { updatePlayer, setTarget, message, setInventory, showRest, setSkillState, setProfessionState };
 }

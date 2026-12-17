@@ -190,6 +190,7 @@ class WorldScene extends Phaser.Scene {
     this.worldHeight = this.mapData.tamanho.altura * TILE;
     this.remotePlayers = new Map();
     this.monsters = new Map();
+    this.gatheringNodes = new Map();
     this.dropObjects = new Map();
     this.lastMovementAt = 0;
     this.transitioning = false;
@@ -232,6 +233,7 @@ class WorldScene extends Phaser.Scene {
       .setDepth(21);
     this.syncRemotePlayers(room?.state?.players);
     this.syncMonsters(room?.state?.monsters);
+    this.syncGatheringNodes(room?.state?.gatheringNodes);
     this.syncDrops();
 
     this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
@@ -547,6 +549,38 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  syncGatheringNodes(nodes) {
+    if (!this.gatheringNodes) return;
+    const visible = new Set();
+    if (nodes && room) {
+      nodes.forEach((state, id) => {
+        if (state.mapId !== this.mapData.id || !state.available) return;
+        visible.add(id);
+        if (this.gatheringNodes.has(id)) return;
+        createGameplayTexture(this, "drop-placeholder", "drop");
+        const sprite = this.add.sprite(state.x, state.y, "drop-placeholder").setTint(0x78e7c4).setDepth(13).setInteractive({ useHandCursor: true });
+        const label = this.add.text(state.x, state.y - 18, state.itemId.replaceAll("_", " "), {
+          color: "#b8f5da",
+          backgroundColor: "#183c32cc",
+          fontFamily: "Segoe UI, sans-serif",
+          fontSize: "8px",
+          padding: { x: 3, y: 2 },
+        }).setOrigin(0.5).setDepth(21);
+        sprite.on("pointerdown", (pointer) => {
+          pointer.event?.stopPropagation();
+          room?.send("gather", { nodeId: id });
+        });
+        this.gatheringNodes.set(id, { sprite, label });
+      });
+    }
+    for (const [id, node] of this.gatheringNodes) {
+      if (visible.has(id)) continue;
+      node.sprite.destroy();
+      node.label.destroy();
+      this.gatheringNodes.delete(id);
+    }
+  }
+
   syncDrops() {
     if (!this.dropObjects) return;
     const visible = new Set();
@@ -834,6 +868,7 @@ async function connectMultiplayer(character) {
       }
       worldScene?.syncRemotePlayers(state.players);
       worldScene?.syncMonsters(state.monsters);
+      worldScene?.syncGatheringNodes(state.gatheringNodes);
       worldScene?.updateHud();
       updatePlayerCount(state.players.size);
       if (!announced && ownPlayerState) {
@@ -854,6 +889,7 @@ async function connectMultiplayer(character) {
     });
     joinedRoom.onMessage("inventory", (inventory) => hud.setInventory(inventory));
     joinedRoom.onMessage("skillState", (state) => hud.setSkillState(state));
+    joinedRoom.onMessage("professionState", (state) => hud.setProfessionState(state));
     joinedRoom.onMessage("heal", ({ amount }) => hud.message(`+${amount} de vida`));
     joinedRoom.onMessage("dropSpawn", (drop) => {
       worldDrops.set(drop.id, drop);
