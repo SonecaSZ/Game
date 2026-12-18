@@ -982,7 +982,9 @@ gameElement.addEventListener("pointerdown", (event) => {
   event.currentTarget.focus();
 });
 
-function createPhaserGame() {
+async function createPhaserGame() {
+  Phaser ??= (await import("phaser")).default;
+  const WorldScene = createWorldSceneClass();
   return new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
