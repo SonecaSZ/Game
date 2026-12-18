@@ -1,4 +1,3 @@
-import Phaser from "phaser";
 import { Client } from "@colyseus/sdk";
 import mapasData from "../../data/mapas.json";
 import personagemData from "../../data/personagem.json";
@@ -46,6 +45,7 @@ let authToken = window.localStorage.getItem("ecos.session") ?? "";
 let phaserGame = null;
 let room = null;
 let worldScene = null;
+let Phaser = null;
 let shouldApplyServerSpawn = false;
 let ownPlayerState = null;
 const worldDrops = new Map();
@@ -164,7 +164,8 @@ function getAppearanceTint(serialized) {
   }
 }
 
-class WorldScene extends Phaser.Scene {
+function createWorldSceneClass() {
+  return class WorldScene extends Phaser.Scene {
   constructor() {
     super("WorldScene");
   }
@@ -821,6 +822,7 @@ class WorldScene extends Phaser.Scene {
       hintElement.textContent = hint;
     }
   }
+  };
 }
 
 function updatePlayerCount(count = 0) {
