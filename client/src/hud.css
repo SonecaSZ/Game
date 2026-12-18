@@ -1,0 +1,1019 @@
+/* =========================================================
+   Ecos de Aethelgard — Mapa em tela cheia + HUD em overlay
+   Carregado depois de style.css e tema.css.
+   ========================================================= */
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--ink-0);
+}
+
+.app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #0c1a24;
+}
+
+/* ---------- 1. Mapa ocupando a tela toda ---------- */
+
+#game {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  aspect-ratio: auto;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 35%, #1c3b43, #0b161e 75%),
+    #0c1a24;
+  outline: none;
+}
+
+#game canvas {
+  display: block;
+  margin: auto;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+#game:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--teal);
+}
+
+/* ---------- Camada de HUD ---------- */
+
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-layer .hud-topbar,
+.hud-layer .minimap-panel,
+.hud-layer .chat-bubble,
+.hud-layer .dock,
+.hud-layer .hud-panel,
+.hud-layer .chat-panel,
+.hud-layer .panel-backdrop,
+.hud-layer .panel-close {
+  pointer-events: auto;
+}
+
+/* ---------- 2. Barra superior compacta ---------- */
+
+.hud-topbar {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 520px) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  border: 1px solid rgba(125, 190, 220, 0.24);
+  border-radius: 16px;
+  background: linear-gradient(115deg, rgba(11, 21, 38, 0.72), rgba(6, 12, 24, 0.66));
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+
+.hud-map {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-topbar .map-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--teal);
+  background: var(--teal-soft);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.hud-topbar .map-icon:hover {
+  background: rgba(87, 230, 196, 0.2);
+  box-shadow: 0 0 16px rgba(87, 230, 196, 0.18);
+}
+
+.hud-map-info {
+  min-width: 0;
+}
+
+.hud-map-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hud-map-line #map-name {
+  overflow: hidden;
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid rgba(87, 230, 196, 0.26);
+  border-radius: 999px;
+  color: var(--teal);
+  background: rgba(87, 230, 196, 0.09);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.map-type-chip .safe-dot {
+  width: 5px;
+  height: 5px;
+}
+
+.hud-map-info .map-warning {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--gold);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-map-info .map-warning:empty {
+  display: none;
+}
+
+.hud-vitals {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hud-vitals .level-badge {
+  min-height: 34px;
+  padding: 6px 10px;
+  align-content: center;
+  align-self: center;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.hud-vital {
+  min-width: 0;
+}
+
+.hud-vital-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.hud-vital-head strong {
+  color: var(--text);
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hud-vitals .resource-track {
+  height: 8px;
+}
+
+.xp-bar {
+  background: linear-gradient(90deg, #c8913a, #f6d489);
+  box-shadow: 0 0 12px rgba(242, 198, 109, 0.35);
+}
+
+#xp-fill {
+  width: 0%;
+  transition: width 0.55s var(--ease);
+}
+
+.hud-topbar .local-badge {
+  align-self: center;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+/* ---------- Minimapa flutuante (desktop) ---------- */
+
+.hud-layer .minimap-panel {
+  position: fixed;
+  z-index: 15;
+  top: 88px;
+  left: 12px;
+  width: 196px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(9, 17, 31, 0.72);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.minimap-panel.is-open {
+  display: block;
+}
+
+/* ---------- Dica de interação ---------- */
+
+.hud-hint {
+  position: fixed;
+  z-index: 14;
+  bottom: 16px;
+  left: 50%;
+  max-width: min(440px, calc(100vw - 460px));
+  margin: 0;
+  padding: 6px 13px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: rgba(8, 15, 28, 0.64);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ---------- 3. Dock de ícones ---------- */
+
+.dock {
+  position: fixed;
+  z-index: 50;
+  right: 12px;
+  top: 50%;
+  display: flex;
+  max-height: calc(100dvh - 156px);
+  padding: 6px;
+  flex-direction: column;
+  gap: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(8, 15, 28, 0.72);
+  box-shadow: 0 14px 38px rgba(1, 4, 12, 0.5);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  scrollbar-width: none;
+  transform: translateY(-50%);
+}
+
+.dock::-webkit-scrollbar {
+  display: none;
+}
+
+.dock-btn {
+  position: relative;
+  display: flex;
+  width: 54px;
+  height: 42px;
+  flex: 0 0 auto;
+  padding: 4px 2px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--muted);
+  background: rgba(18, 29, 51, 0.72);
+  cursor: pointer;
+}
+
+.dock-icon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  color: var(--teal);
+}
+
+.dock-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dock-label {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+  background: rgba(87, 230, 196, 0.11);
+  transform: translateX(-2px);
+}
+
+.dock-btn:hover .dock-label {
+  color: var(--muted);
+}
+
+.dock-btn.active {
+  border-color: rgba(87, 230, 196, 0.58);
+  color: #d8fff6;
+  background: linear-gradient(180deg, rgba(87, 230, 196, 0.24), rgba(87, 230, 196, 0.1));
+  box-shadow: inset 0 0 0 1px rgba(87, 230, 196, 0.14), 0 0 18px rgba(87, 230, 196, 0.16);
+}
+
+.dock-btn.active .dock-label {
+  color: #d8fff6;
+}
+
+.dock-badge {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  display: grid;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: 999px;
+  color: #2a1c04;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(242, 198, 109, 0.45);
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ---------- 4. Painéis (janela central no PC / bottom sheet no celular) ---------- */
+
+.panel-backdrop {
+  position: fixed;
+  z-index: 35;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(3, 7, 15, 0.36);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+  cursor: pointer;
+}
+
+.panel-backdrop:active {
+  transform: none;
+}
+
+.panel-close {
+  position: static;
+  z-index: auto;
+  inset: auto;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--text);
+  background: rgba(18, 29, 51, 0.9);
+  font-size: 0;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.panel-close span {
+  display: block;
+  font-size: 22px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+.panel-close:hover {
+  border-color: rgba(255, 122, 138, 0.55);
+  color: #ffd9de;
+  background: rgba(255, 122, 138, 0.16);
+}
+
+.panel-head-slot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-panel {
+  position: fixed;
+  z-index: 64;
+  top: 84px;
+  left: 50%;
+  display: flex;
+  width: min(780px, calc(100vw - 150px));
+  max-height: calc(100dvh - 102px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(16, 28, 50, 0.97), rgba(8, 15, 28, 0.98));
+  box-shadow: 0 30px 90px rgba(1, 4, 12, 0.62), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transform: translateX(-50%);
+  animation: hud-panel-in 0.22s var(--ease);
+}
+
+.hud-panel-head {
+  display: flex;
+  padding: 13px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+  background: rgba(19, 33, 57, 0.55);
+}
+
+.hud-panel-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-panel-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.panel-chip {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px 9px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: rgba(125, 163, 214, 0.07);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-chip:empty {
+  display: none;
+}
+
+.hud-panel-body {
+  display: grid;
+  padding: 14px 16px 16px;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hud-panel-body > .empty-inventory {
+  padding: 4px 2px;
+}
+
+.hud-panel .panel {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(13, 23, 40, 0.58);
+  box-shadow: none;
+}
+
+.hud-panel .panel:hover {
+  border-color: var(--line);
+}
+
+.hud-panel .character-panel {
+  background: linear-gradient(135deg, rgba(21, 37, 63, 0.72), rgba(12, 22, 39, 0.6));
+}
+
+.hud-panel #skills-list,
+.hud-panel .skills-list {
+  max-height: none;
+  padding-right: 0;
+  overflow: visible;
+}
+
+.hud-panel .prototype-note {
+  margin: 0;
+}
+
+.quest-tracker-inline {
+  display: grid;
+  padding: 12px 14px;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(13, 23, 40, 0.58);
+}
+
+.quest-tracker-inline > strong {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.quest-tracker-inline #mission-tracker-list {
+  max-height: none;
+  overflow: visible;
+}
+
+/* ---------- 5. Chat global: bolha recolhida + painel ---------- */
+
+.chat-bubble {
+  position: fixed;
+  z-index: 45;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  max-width: min(330px, calc(100vw - 130px));
+  padding: 7px 12px 7px 8px;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text);
+  background: rgba(8, 15, 28, 0.76);
+  box-shadow: 0 12px 32px rgba(1, 4, 12, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+.chat-bubble:hover {
+  border-color: rgba(87, 230, 196, 0.5);
+  background: rgba(13, 25, 44, 0.86);
+}
+
+.chat-bubble-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.chat-bubble-text {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+}
+
+.chat-bubble-text strong {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+#chat-bubble-preview {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-unread {
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 999px;
+  color: #2a1c04;
+  background: var(--gold);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.chat-panel {
+  position: fixed;
+  z-index: 62;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  width: min(360px, calc(100vw - 110px));
+  height: min(420px, calc(100dvh - 124px));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(16, 28, 50, 0.97), rgba(8, 15, 28, 0.98));
+  box-shadow: 0 28px 80px rgba(1, 4, 12, 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: hud-chat-in 0.2s var(--ease);
+}
+
+.chat-head {
+  display: flex;
+  padding: 12px 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+  background: rgba(19, 33, 57, 0.55);
+}
+
+.chat-head h2 {
+  margin: 0;
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.panel-kicker {
+  display: block;
+  margin-bottom: 1px;
+  color: var(--dim);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.chat-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--text);
+  background: rgba(18, 29, 51, 0.9);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-close:hover {
+  border-color: rgba(255, 122, 138, 0.55);
+  color: #ffd9de;
+  background: rgba(255, 122, 138, 0.16);
+}
+
+.chat-panel #chat-messages {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  margin: 10px 12px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #081120;
+}
+
+.chat-panel #chat-form {
+  margin: 10px 12px 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.chat-panel #chat-input {
+  min-height: 38px;
+}
+
+.chat-panel #chat-form button {
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+/* ---------- Responsivo: tablet / celular ---------- */
+
+@media (max-width: 1080px) {
+  .hud-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .hud-vitals {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .hud-topbar .local-badge {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hud-layer .minimap-panel {
+    display: none;
+  }
+
+  .hud-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hud-topbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  .hud-map {
+    gap: 8px;
+  }
+
+  .hud-topbar .map-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+
+  .hud-map-line #map-name {
+    font-size: 14px;
+  }
+
+  .map-type-chip {
+    padding: 2px 7px;
+    font-size: 8px;
+  }
+
+  .hud-vitals {
+    gap: 8px;
+  }
+
+  .hud-vitals .level-badge {
+    min-height: 30px;
+    padding: 4px 7px;
+    font-size: 8px;
+  }
+
+  .hud-vitals .level-badge strong {
+    font-size: 13px;
+  }
+
+  .hud-vital-head,
+  .hud-vital-head strong {
+    font-size: 8px;
+  }
+
+  .hud-topbar .local-badge {
+    padding: 5px 8px;
+    font-size: 8px;
+  }
+
+  .dock {
+    top: auto;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 8px;
+    max-height: none;
+    padding: 6px;
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 16px;
+    scroll-snap-type: x proximity;
+    transform: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dock-btn {
+    width: auto;
+    height: 50px;
+    flex: 0 0 58px;
+    scroll-snap-align: start;
+  }
+
+  .dock-btn:hover {
+    transform: none;
+  }
+
+  .dock-icon,
+  .dock-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .dock-label {
+    font-size: 8px;
+  }
+
+  .hud-panel {
+    top: auto;
+    right: 8px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    left: 8px;
+    width: auto;
+    max-height: calc(100dvh - 182px);
+    border-radius: 18px;
+    transform: none;
+    animation: hud-sheet-in 0.24s var(--ease);
+  }
+
+  .hud-panel::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 7px auto 0;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: rgba(154, 174, 201, 0.36);
+  }
+
+  .hud-panel-head {
+    padding: 10px 14px 12px;
+  }
+
+  .hud-panel-heading h2 {
+    font-size: 18px;
+  }
+
+  .hud-panel-body {
+    padding: 12px 14px 16px;
+  }
+
+  .chat-bubble {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    left: 8px;
+    max-width: calc(100vw - 96px);
+  }
+
+  .chat-panel {
+    right: 8px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    left: 8px;
+    width: auto;
+    height: min(58dvh, 460px);
+    border-radius: 18px;
+    animation: hud-sheet-in 0.24s var(--ease);
+  }
+
+  .chat-panel::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 7px auto 0;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: rgba(154, 174, 201, 0.36);
+  }
+
+  .chat-panel #chat-messages {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hud-map-line {
+    gap: 5px;
+  }
+
+  .hud-map-line #map-name {
+    font-size: 13px;
+  }
+
+  .hud-topbar .local-badge {
+    padding: 4px 7px;
+  }
+
+  .dock-btn {
+    flex-basis: 56px;
+  }
+
+  .hud-panel {
+    max-height: calc(100dvh - 178px);
+  }
+}
+
+@media (max-height: 560px) and (min-width: 901px) {
+  .dock {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .dock-btn {
+    height: 36px;
+  }
+
+  .dock-label {
+    display: none;
+  }
+}
+
+/* ---------- Animações ---------- */
+
+@keyframes hud-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes hud-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hud-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

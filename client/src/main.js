@@ -5,6 +5,8 @@ import npcsData from "../../data/npcs.json";
 import { createHud } from "./hud.js";
 import "./style.css";
 import "./tema.css";
+import "./hud.css";
+import "./hud-ui.js";
 
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 640;
@@ -1000,7 +1002,7 @@ async function createPhaserGame() {
       },
     },
     scale: {
-      mode: Phaser.Scale.FIT,
+      mode: Phaser.Scale.ENVELOP,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     render: {
@@ -1098,7 +1100,13 @@ async function startGame(character) {
     await connectMultiplayer(character);
     authScreenElement.hidden = true;
     appShellElement.hidden = false;
-    if (!phaserGame) phaserGame = await createPhaserGame();
+    if (!phaserGame) {
+      phaserGame = await createPhaserGame();
+      const refreshScale = () => phaserGame?.scale?.refresh();
+      window.addEventListener("resize", refreshScale);
+      window.addEventListener("orientationchange", () => window.setTimeout(refreshScale, 150));
+      window.visualViewport?.addEventListener("resize", refreshScale);
+    }
     setAuthMessage();
   } catch (error) {
     setAuthMessage(error.message || "Não foi possível entrar com este personagem.");
