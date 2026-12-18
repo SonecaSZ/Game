@@ -9,3 +9,4 @@ scripts/arte/.venv/
 scripts/arte/__pycache__/
 
 log-noite.txt
+logs/
