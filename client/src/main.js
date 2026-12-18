@@ -1097,7 +1097,7 @@ async function startGame(character) {
     await connectMultiplayer(character);
     authScreenElement.hidden = true;
     appShellElement.hidden = false;
-    if (!phaserGame) phaserGame = createPhaserGame();
+    if (!phaserGame) phaserGame = await createPhaserGame();
     setAuthMessage();
   } catch (error) {
     setAuthMessage(error.message || "Não foi possível entrar com este personagem.");

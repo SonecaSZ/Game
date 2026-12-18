@@ -9,6 +9,7 @@
 - Nenhuma tarefa de código em andamento.
 
 ## Concluído nesta sequência
+- [x] Phaser é carregado sob demanda ao entrar no mundo; entrada do cliente caiu de 1.470,94 kB para 277,97 kB (84,77 kB gzip).
 - [x] Cliente de teste tem tratador vazio de fallback e não emite mais avisos `onMessage() not registered`.
 - [x] Regressão real, allowlist HTTP/WebSocket, sessão única, health check, migração inicial, encerramento seguro e backup restaurável com retenção; auditoria sem vulnerabilidades altas ou críticas.
 - [x] Economia do documento 14 aplicada: XP 60–99, preços de venda a NPCs e refino +1 a +5, sem alterar XP 1–59; testes e simulação aprovados.
@@ -22,5 +23,4 @@
 - [x] NPCs, consumíveis, lojas, tutorial, campanha, facções e missões diárias do documento 15.
 
 ## Pendentes
-- [ ] Separar o bundle do cliente em chunks sem alterar o comportamento.
 - [ ] Revisão final, fluxos manuais não automatizáveis, `FIM.txt` e commit final quando tudo estiver concluído ou bloqueado.
