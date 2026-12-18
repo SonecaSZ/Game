@@ -1,0 +1,7 @@
+Ecos de Aethelgard — execução concluída em 17/12/2026.
+
+Concluído: correção de compra sem espaço; economia do documento 14; venda a NPCs; segurança de HTTP/WebSocket e sessões; health check; backup restaurável e retenção; regressão dos fluxos reais; eliminação dos avisos do Colyseus; carregamento do Phaser sob demanda.
+
+Validação: 23 testes do servidor aprovados, build do cliente aprovado, dados e simulação econômica válidos, auditoria sem vulnerabilidades altas ou críticas.
+
+Bloqueado: homologação interativa em navegadores/dispositivos, carga de 100 conexões e teste de 2 horas, HTTPS/WSS, cópia externa de backup, monitoramento, implantação e rollback. Esses itens exigem navegador, tempo prolongado e infraestrutura de homologação; estão detalhados em PENDENCIAS.md.

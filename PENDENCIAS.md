@@ -22,5 +22,10 @@
 - [x] Etapa 13: clãs, classes e nove skills de classe.
 - [x] NPCs, consumíveis, lojas, tutorial, campanha, facções e missões diárias do documento 15.
 
+## Homologação manual bloqueada nesta execução
+- [ ] Conferir criação, login, entrada no mundo e combate no navegador, inclusive o carregamento sob demanda do Phaser — **BLOQUEADA:** esta execução só permite validação por build e testes, sem navegador interativo.
+- [ ] Validar navegadores/dispositivos, acessibilidade, FPS, latência, 100 conexões e resistência por 2 horas — **BLOQUEADA:** requer dispositivos e uma sessão de carga prolongada fora desta execução.
+- [ ] Validar HTTPS/WSS, cópia externa de backups, monitoramento/alertas, implantação e rollback — **BLOQUEADA:** requer infraestrutura de homologação e operação manual; nenhuma publicação foi tentada.
+
 ## Pendentes
-- [ ] Revisão final, fluxos manuais não automatizáveis, `FIM.txt` e commit final quando tudo estiver concluído ou bloqueado.
+- [x] Revisão final, `FIM.txt` e commit final; todas as pendências de código concluídas e homologações manuais registradas como bloqueadas.

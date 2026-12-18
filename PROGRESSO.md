@@ -257,4 +257,4 @@
 
 ## Próxima tarefa
 
-Eliminar avisos do cliente de teste, separar o bundle e registrar a homologação manual restante.
+Nenhuma tarefa de código pendente. Executar a homologação manual registrada em `PENDENCIAS.md` antes de publicar; resumo final em `FIM.txt`.
