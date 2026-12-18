@@ -3,17 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0c1919" />
+    <meta name="theme-color" content="#090d1d" />
     <meta
       name="description"
-      content="Protótipo jogável de Ecos de Aethelgard, um MMORPG 2D idle de navegador."
+      content="Ecos de Aethelgard, um MMORPG 2D idle de navegador."
     />
-    <title>Ecos de Aethelgard — Protótipo</title>
+    <title>Ecos de Aethelgard</title>
   </head>
   <body>
     <div id="auth-screen" class="auth-screen">
       <section class="auth-card" aria-label="Acesso ao jogo">
-        <p class="eyebrow">ECOS DE AETHELGARD</p>
+        <div class="auth-brand">
+          <div class="brand-crystal" aria-hidden="true"><span></span></div>
+          <div><p class="eyebrow">UM MUNDO DE RESSONÂNCIA</p><h1>Ecos <span>de</span> Aethelgard</h1></div>
+          <span class="auth-online"><i></i> Portal aberto</span>
+        </div>
         <div id="login-panel">
           <h2>Entrar no mundo</h2>
           <form id="login-form" class="auth-form">
@@ -77,11 +81,40 @@
           <div class="game-footer">
             <div class="controls" aria-label="Controles">
               <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
-              <span>ou <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> para mover</span>
+              <span>mover · <kbd>Espaço</kbd> atacar · <kbd>Q</kbd><kbd>R</kbd> poções</span>
             </div>
             <p id="interaction-hint" aria-live="polite">Toque em uma faixa de portal nas bordas para viajar.</p>
           </div>
+
+          <div class="hud-dock">
+            <section class="minimap-panel hud-window" aria-label="Minimapa">
+              <div class="minimap-heading"><div><small>REGIÃO ATUAL</small><strong id="minimap-title">Aethelgard</strong></div><button type="button" data-panel-target="travel" aria-label="Abrir viagem rápida">M</button></div>
+              <canvas id="minimap" width="220" height="148" aria-label="Mapa simplificado da região"></canvas>
+              <div class="minimap-meta"><span id="minimap-position">Pos. 0, 0</span><span id="minimap-channel">Canal 1</span></div>
+            </section>
+
+            <section id="quest-tracker" class="quest-tracker hud-window" aria-label="Missões em andamento">
+              <div class="tracker-heading"><strong>Missões</strong><button type="button" data-panel-target="missions">Ver todas</button></div>
+              <div id="mission-tracker-list"><p>Nenhuma missão ativa.</p></div>
+            </section>
+
+            <nav class="world-nav hud-window" aria-label="Janelas do jogo">
+              <button type="button" data-panel-target="missions"><span class="nav-glyph">J</span><small>Missões</small></button>
+              <button type="button" data-panel-target="inventory"><span class="nav-glyph">I</span><small>Mochila</small></button>
+              <button type="button" data-panel-target="attributes"><span class="nav-glyph">C</span><small>Status</small></button>
+              <button type="button" data-panel-target="professions"><span class="nav-glyph">P</span><small>Ofícios</small></button>
+              <button type="button" data-panel-target="group"><span class="nav-glyph">G</span><small>Grupo</small></button>
+              <button type="button" data-panel-target="clan"><span class="nav-glyph">B</span><small>Clã</small></button>
+              <button type="button" data-panel-target="market"><span class="nav-glyph">$</span><small>Mercado</small></button>
+              <button type="button" data-panel-target="mail"><span class="nav-glyph">@</span><small>Correio</small></button>
+              <button type="button" data-panel-target="daily"><span class="nav-glyph">D</span><small>Diária</small></button>
+              <button type="button" data-panel-target="class"><span class="nav-glyph">V</span><small>Classe</small></button>
+            </nav>
+          </div>
         </section>
+
+        <button id="panel-backdrop" class="panel-backdrop" type="button" aria-label="Fechar janela" hidden></button>
+        <button id="panel-close" class="panel-close" type="button" aria-label="Fechar janela" hidden>Fechar <span>×</span></button>
 
         <aside class="sidebar" aria-label="Informações do personagem">
           <section class="panel character-panel">
@@ -90,7 +123,7 @@
               <div>
                 <p class="eyebrow">RESSONANTE</p>
                 <h2 id="character-name">Aventureiro</h2>
-                <small>Função inicial</small>
+                <small id="character-class">Ressonante · Aventureiro</small>
               </div>
             </div>
             <div class="resource">
@@ -117,13 +150,13 @@
             <p id="action-message" class="action-message" aria-live="polite"></p>
           </section>
 
-          <section class="panel">
+          <section class="panel travel-panel">
             <div class="panel-title"><h3>Viagem rápida</h3><span>Nível 5</span></div>
             <div id="fast-travel-list" class="combat-actions"></div>
             <p id="travel-status" class="action-message" aria-live="polite"></p>
           </section>
 
-          <section class="panel">
+          <section class="panel attributes-panel">
             <div class="panel-title"><h3>Atributos</h3><span>Fora de combate</span></div>
             <div class="attributes-grid">
               <div><span>FOR</span><strong id="attr-forca">5</strong><small>Força</small><button class="attribute-add" data-attribute="forca" type="button" aria-label="Adicionar Força">+</button></div>
@@ -145,7 +178,7 @@
             <div id="inventory-list" class="inventory-list"></div>
           </section>
 
-          <section class="panel">
+          <section class="panel professions-panel">
             <div class="panel-title"><h3>Profissões</h3><span id="profession-summary">Nível 5</span></div>
             <div id="profession-list" class="combat-actions"></div>
             <div id="profession-details" class="derived-stats"></div>
@@ -161,7 +194,7 @@
             <ul id="skills-list" class="skills-list"></ul>
           </section>
 
-          <section class="panel">
+          <section class="panel class-panel">
             <div class="panel-title"><h3>Classe</h3><span id="class-current">Aventureiro</span></div>
             <div class="combat-actions">
               <button data-class-id="guardiao_do_veu" type="button">Guardião do Véu</button>
@@ -170,7 +203,7 @@
             </div>
           </section>
 
-          <section class="panel">
+          <section class="panel clan-panel">
             <div class="panel-title"><h3>Clã</h3><span>Até 50</span></div>
             <div class="social-form"><input id="clan-name" placeholder="Nome do clã" /><input id="clan-tag" placeholder="TAG" maxlength="5" /><button id="clan-create-button" type="button">Criar por 1.000 E</button></div>
             <div class="social-form"><input id="clan-invite-name" placeholder="Nome do personagem" /><button id="clan-invite-button" type="button">Convidar</button></div>
@@ -178,20 +211,20 @@
             <div id="clan-members"></div>
           </section>
 
-          <section class="panel">
+          <section class="panel group-panel">
             <div class="panel-title"><h3>Grupo</h3><span>Até 5</span></div>
             <div class="social-form"><input id="group-invite-name" placeholder="Nome do personagem" /><button id="group-invite-button" type="button">Convidar</button></div>
             <div id="group-invites"></div>
             <div id="group-members"></div>
           </section>
 
-          <section class="panel">
+          <section class="panel market-panel">
             <div class="panel-title"><h3>Mercado</h3><span>Nível 10</span></div>
             <p class="empty-inventory">Use Anunciar no inventário. Compras e devoluções chegam pelo correio.</p>
             <div id="market-offers" class="inventory-list"></div>
           </section>
 
-          <section class="panel">
+          <section class="panel mail-panel">
             <div class="panel-title"><h3>Correio</h3><span>Nível 5</span></div>
             <form id="mail-form" class="social-form">
               <input id="mail-recipient" placeholder="Destinatário" required />
@@ -203,19 +236,19 @@
             <div id="mail-list" class="inventory-list"></div>
           </section>
 
-          <section class="panel">
+          <section class="panel daily-panel">
             <div class="panel-title"><h3>Recompensa diária</h3><span id="daily-day">Dia 1</span></div>
             <div class="combat-actions"><button id="daily-claim-button" type="button">Retirar recompensa</button></div>
             <p id="daily-status" class="action-message"></p>
           </section>
 
-          <section class="panel">
+          <section class="panel npc-panel">
             <div class="panel-title"><h3 id="npc-dialog-title">NPC</h3><span id="npc-service"></span></div>
             <p id="npc-dialog-text" class="empty-inventory"></p>
             <div id="npc-shop" class="inventory-list"></div>
           </section>
 
-          <section class="panel">
+          <section class="panel missions-panel">
             <div class="panel-title"><h3>Missões</h3><span>Servidor</span></div>
             <div id="mission-list" class="inventory-list"></div>
           </section>

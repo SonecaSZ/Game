@@ -4,6 +4,7 @@ import personagemData from "../../data/personagem.json";
 import npcsData from "../../data/npcs.json";
 import { createHud } from "./hud.js";
 import "./style.css";
+import "./tema.css";
 
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 640;
