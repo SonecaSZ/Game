@@ -14,6 +14,21 @@ const TILE = 32;
 const PLAYER_SPEED = 190;
 const PORTAL_SIZE = 32;
 const TRAINING_POSITION = { x: 640, y: 560 };
+const CAMERA_ZOOM = window.innerWidth < 900 ? 2 : 1;
+const SPRITE_SCALE = 0.8;
+const NAV_INSET = 12;
+const CLICK_ARRIVE_RADIUS = 4;
+const CLICK_STUCK_MS = 900;
+const NPC_APPROACH = {
+  radii: [1, 2],
+  rangePixels: TILE * 1.95,
+  requireLineOfSight: false,
+};
+const MONSTER_APPROACH = {
+  radii: [1, 0],
+  rangePixels: TILE * 1.04,
+  requireLineOfSight: true,
+};
 const maps = mapasData.mapas;
 const mapsById = new Map(maps.map((map) => [map.id, map]));
 let currentMapId = maps[0].id;
@@ -200,12 +215,16 @@ function createWorldSceneClass() {
     this.lastMovementAt = 0;
     this.transitioning = false;
     this.portalEnabledAt = this.time.now + 250;
+    this.clickMove = null;
+    this.destinationMarker = null;
+    this.destinationMarkerTween = null;
 
     this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
     this.obstacles = this.physics.add.staticGroup();
     this.portals = this.physics.add.staticGroup();
     this.drawTerrain();
     this.drawObstacles();
+    this.buildNavigationGrid();
     this.hasTraining = this.mapData.id === maps[0].id;
     if (this.hasTraining) this.drawTrainingCircle();
 
@@ -220,6 +239,7 @@ function createWorldSceneClass() {
       (start.y + 0.5) * TILE,
       "ressonante-player",
     );
+    this.player.setScale(SPRITE_SCALE);
     this.player.setCollideWorldBounds(true);
     this.player.setDepth(20);
     this.player.body.setSize(19, 17);
@@ -228,7 +248,7 @@ function createWorldSceneClass() {
     this.createPortals();
 
     this.playerName = this.add
-      .text(this.player.x, this.player.y - 31, "Você", {
+      .text(this.player.x, this.player.y - 31 * SPRITE_SCALE, "Você", {
         color: "#eefbe9",
         backgroundColor: "#142d28cc",
         fontFamily: "Segoe UI, sans-serif",
@@ -247,6 +267,8 @@ function createWorldSceneClass() {
     this.cameras.main.setDeadzone(150, 110);
     this.cameras.main.resetFX();
     this.cameras.main.fadeIn(180, 0, 0, 0);
+    this.applyCameraBounds();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this);
 
     this.keys = this.input.keyboard.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT,E");
     this.input.keyboard.addCapture([
@@ -265,10 +287,16 @@ function createWorldSceneClass() {
     this.messageUntil = 0;
     this.currentHint = "";
     this.updateHud();
+    this.input.on("pointerdown", this.handlePointerDown, this);
     this.onGameBlur = () => this.player.setVelocity(0, 0);
     this.game.events.on(Phaser.Core.Events.BLUR, this.onGameBlur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(Phaser.Core.Events.BLUR, this.onGameBlur);
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this);
+      this.input.off("pointerdown", this.handlePointerDown, this);
+      this.clickMove = null;
+      this.destinationMarker = null;
+      this.destinationMarkerTween = null;
       if (worldScene === this) worldScene = null;
     });
   }
@@ -279,17 +307,21 @@ function createWorldSceneClass() {
       if (!npc) continue;
       const x = (placement.x + 0.5) * TILE;
       const y = (placement.y + 0.5) * TILE;
-      const sprite = this.add.sprite(x, y, "ressonante-player").setTint(0xd9c58a).setDepth(17).setInteractive({ useHandCursor: true });
-      this.add.text(x, y - 30, npc.nome, {
+      const sprite = this.add.sprite(x, y, "ressonante-player")
+        .setScale(SPRITE_SCALE)
+        .setTint(0xd9c58a)
+        .setDepth(17)
+        .setInteractive({ useHandCursor: true });
+      this.add.text(x, y - 30 * SPRITE_SCALE, npc.nome, {
         color: "#fff0b5",
         backgroundColor: "#302818cc",
         fontFamily: "Segoe UI, sans-serif",
         fontSize: "9px",
         padding: { x: 4, y: 2 },
       }).setOrigin(0.5).setDepth(21);
-      sprite.on("pointerdown", (pointer) => {
-        pointer.event?.stopPropagation();
-        room?.send("npcInteract", { npcId: npc.id });
+      sprite.on("pointerdown", (pointer, localX, localY, event) => {
+        event?.stopPropagation?.();
+        this.walkToNpc(npc, x, y);
       });
     }
   }
@@ -380,6 +412,536 @@ function createWorldSceneClass() {
 
       addObstacle(this, x, y, width, height);
     }
+  }
+
+  applyCameraBounds() {
+    const camera = this.cameras.main;
+    camera.setZoom(CAMERA_ZOOM);
+    const viewWidth = camera.width / CAMERA_ZOOM;
+    const viewHeight = camera.height / CAMERA_ZOOM;
+    const padX = Math.max(0, (viewWidth - this.worldWidth) / 2);
+    const padY = Math.max(0, (viewHeight - this.worldHeight) / 2);
+    camera.setBounds(-padX, -padY, this.worldWidth + padX * 2, this.worldHeight + padY * 2);
+    camera.setDeadzone(150 / CAMERA_ZOOM, 110 / CAMERA_ZOOM);
+  }
+
+  handleResize() {
+    if (!this.cameras?.main) return;
+    this.applyCameraBounds();
+  }
+
+  buildNavigationGrid() {
+    const width = this.mapData.tamanho.largura;
+    const height = this.mapData.tamanho.altura;
+    const blocked = new Uint8Array(width * height);
+    for (const obstacle of this.mapData.obstaculos) {
+      const startX = Math.max(0, Math.floor(obstacle.x));
+      const startY = Math.max(0, Math.floor(obstacle.y));
+      const endX = Math.min(width, Math.ceil(obstacle.x + obstacle.largura));
+      const endY = Math.min(height, Math.ceil(obstacle.y + obstacle.altura));
+      for (let ty = startY; ty < endY; ty += 1) {
+        for (let tx = startX; tx < endX; tx += 1) {
+          blocked[ty * width + tx] = 1;
+        }
+      }
+    }
+    this.navigation = { width, height, blocked };
+  }
+
+  isTileWalkable(tx, ty) {
+    const nav = this.navigation;
+    return tx >= 0 && ty >= 0 && tx < nav.width && ty < nav.height
+      && nav.blocked[ty * nav.width + tx] === 0;
+  }
+
+  worldToTile(x, y) {
+    const nav = this.navigation;
+    return {
+      tx: Phaser.Math.Clamp(Math.floor(x / TILE), 0, nav.width - 1),
+      ty: Phaser.Math.Clamp(Math.floor(y / TILE), 0, nav.height - 1),
+    };
+  }
+
+  tileCenter(tx, ty) {
+    return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE };
+  }
+
+  clampPointIntoTile(x, y, tx, ty) {
+    return {
+      x: Phaser.Math.Clamp(x, tx * TILE + NAV_INSET, (tx + 1) * TILE - NAV_INSET),
+      y: Phaser.Math.Clamp(y, ty * TILE + NAV_INSET, (ty + 1) * TILE - NAV_INSET),
+    };
+  }
+
+  findNearestWalkableTile(tx, ty) {
+    const nav = this.navigation;
+    const startX = Phaser.Math.Clamp(tx, 0, nav.width - 1);
+    const startY = Phaser.Math.Clamp(ty, 0, nav.height - 1);
+    if (this.isTileWalkable(startX, startY)) return { tx: startX, ty: startY };
+    const visited = new Uint8Array(nav.width * nav.height);
+    const queue = [{ tx: startX, ty: startY }];
+    visited[startY * nav.width + startX] = 1;
+    const offsets = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    for (let head = 0; head < queue.length; head += 1) {
+      const current = queue[head];
+      for (const [dx, dy] of offsets) {
+        const nx = current.tx + dx;
+        const ny = current.ty + dy;
+        if (nx < 0 || ny < 0 || nx >= nav.width || ny >= nav.height) continue;
+        const index = ny * nav.width + nx;
+        if (visited[index]) continue;
+        visited[index] = 1;
+        if (nav.blocked[index] === 0) return { tx: nx, ty: ny };
+        queue.push({ tx: nx, ty: ny });
+      }
+    }
+    return null;
+  }
+
+  computeReachableTiles(startTx, startTy) {
+    const nav = this.navigation;
+    const reachable = new Uint8Array(nav.width * nav.height);
+    const startIndex = startTy * nav.width + startTx;
+    const queue = [startIndex];
+    reachable[startIndex] = 1;
+    const offsets = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let head = 0; head < queue.length; head += 1) {
+      const index = queue[head];
+      const tx = index % nav.width;
+      const ty = Math.floor(index / nav.width);
+      for (const [dx, dy] of offsets) {
+        const nx = tx + dx;
+        const ny = ty + dy;
+        if (!this.isTileWalkable(nx, ny)) continue;
+        const nextIndex = ny * nav.width + nx;
+        if (reachable[nextIndex]) continue;
+        reachable[nextIndex] = 1;
+        queue.push(nextIndex);
+      }
+    }
+    return reachable;
+  }
+
+  findPath(startTx, startTy, goalTx, goalTy) {
+    const nav = this.navigation;
+    const { width, height } = nav;
+    if (!this.isTileWalkable(goalTx, goalTy)) return null;
+    const total = width * height;
+    const startIndex = startTy * width + startTx;
+    const goalIndex = goalTy * width + goalTx;
+    if (startIndex === goalIndex) return [];
+    const gScore = new Float32Array(total).fill(Infinity);
+    const fScore = new Float32Array(total).fill(Infinity);
+    const cameFrom = new Int32Array(total).fill(-1);
+    const closed = new Uint8Array(total);
+    const heap = [];
+    const push = (index) => {
+      heap.push(index);
+      let position = heap.length - 1;
+      while (position > 0) {
+        const parent = (position - 1) >> 1;
+        if (fScore[heap[parent]] <= fScore[heap[position]]) break;
+        [heap[parent], heap[position]] = [heap[position], heap[parent]];
+        position = parent;
+      }
+    };
+    const pop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length > 0) {
+        heap[0] = last;
+        let position = 0;
+        for (;;) {
+          const left = position * 2 + 1;
+          const right = left + 1;
+          let smallest = position;
+          if (left < heap.length && fScore[heap[left]] < fScore[heap[smallest]]) smallest = left;
+          if (right < heap.length && fScore[heap[right]] < fScore[heap[smallest]]) smallest = right;
+          if (smallest === position) break;
+          [heap[smallest], heap[position]] = [heap[position], heap[smallest]];
+          position = smallest;
+        }
+      }
+      return top;
+    };
+    const heuristic = (index) => {
+      const tx = index % width;
+      const ty = Math.floor(index / width);
+      return Math.abs(tx - goalTx) + Math.abs(ty - goalTy);
+    };
+    gScore[startIndex] = 0;
+    fScore[startIndex] = heuristic(startIndex);
+    push(startIndex);
+    const offsets = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    while (heap.length > 0) {
+      const current = pop();
+      if (closed[current]) continue;
+      if (current === goalIndex) {
+        const path = [];
+        let cursor = current;
+        while (cursor !== -1 && cursor !== startIndex) {
+          path.push({ tx: cursor % width, ty: Math.floor(cursor / width) });
+          cursor = cameFrom[cursor];
+        }
+        path.reverse();
+        return path;
+      }
+      closed[current] = 1;
+      const currentX = current % width;
+      const currentY = Math.floor(current / width);
+      for (const [dx, dy] of offsets) {
+        const nx = currentX + dx;
+        const ny = currentY + dy;
+        if (!this.isTileWalkable(nx, ny)) continue;
+        const nextIndex = ny * width + nx;
+        if (closed[nextIndex]) continue;
+        const tentative = gScore[current] + 1;
+        if (tentative >= gScore[nextIndex]) continue;
+        cameFrom[nextIndex] = current;
+        gScore[nextIndex] = tentative;
+        fScore[nextIndex] = tentative + heuristic(nextIndex);
+        push(nextIndex);
+      }
+    }
+    return null;
+  }
+
+  pathToWaypoints(pathTiles, finalPoint) {
+    if (pathTiles.length === 0) return [{ x: finalPoint.x, y: finalPoint.y }];
+    const waypoints = pathTiles.map(({ tx, ty }) => this.tileCenter(tx, ty));
+    waypoints[waypoints.length - 1] = { x: finalPoint.x, y: finalPoint.y };
+    return waypoints;
+  }
+
+  findNearestReachablePoint(worldX, worldY, startTx, startTy) {
+    const nav = this.navigation;
+    const reachable = this.computeReachableTiles(startTx, startTy);
+    let best = null;
+    let bestDistance = Infinity;
+    for (let ty = 0; ty < nav.height; ty += 1) {
+      for (let tx = 0; tx < nav.width; tx += 1) {
+        if (!reachable[ty * nav.width + tx]) continue;
+        const center = this.tileCenter(tx, ty);
+        const distance = (center.x - worldX) ** 2 + (center.y - worldY) ** 2;
+        if (distance >= bestDistance) continue;
+        bestDistance = distance;
+        best = { tx, ty, point: center };
+      }
+    }
+    return best;
+  }
+
+  resolveClickPath(worldX, worldY) {
+    const clampedX = Phaser.Math.Clamp(worldX, NAV_INSET, this.worldWidth - NAV_INSET);
+    const clampedY = Phaser.Math.Clamp(worldY, NAV_INSET, this.worldHeight - NAV_INSET);
+    const startTile = this.worldToTile(this.player.x, this.player.y);
+    const clickedTile = this.worldToTile(clampedX, clampedY);
+    let goalTx = clickedTile.tx;
+    let goalTy = clickedTile.ty;
+    let destination;
+    if (this.isTileWalkable(goalTx, goalTy)) {
+      destination = this.clampPointIntoTile(clampedX, clampedY, goalTx, goalTy);
+    } else {
+      const nearest = this.findNearestWalkableTile(goalTx, goalTy);
+      if (!nearest) return null;
+      goalTx = nearest.tx;
+      goalTy = nearest.ty;
+      destination = this.tileCenter(goalTx, goalTy);
+    }
+    let pathTiles = this.findPath(startTile.tx, startTile.ty, goalTx, goalTy);
+    if (!pathTiles) {
+      const fallback = this.findNearestReachablePoint(clampedX, clampedY, startTile.tx, startTile.ty);
+      if (!fallback) return null;
+      pathTiles = this.findPath(startTile.tx, startTile.ty, fallback.tx, fallback.ty);
+      if (!pathTiles) return null;
+      destination = fallback.point;
+    }
+    return { waypoints: this.pathToWaypoints(pathTiles, destination), destination };
+  }
+
+  hasLineOfSight(x1, y1, x2, y2) {
+    const distance = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(1, Math.ceil(distance / 16));
+    for (let index = 1; index < steps; index += 1) {
+      const ratio = index / steps;
+      const x = x1 + (x2 - x1) * ratio;
+      const y = y1 + (y2 - y1) * ratio;
+      if (!this.isTileWalkable(Math.floor(x / TILE), Math.floor(y / TILE))) return false;
+    }
+    return true;
+  }
+
+  pointInApproachTile(tx, ty, targetX, targetY, isTargetTile) {
+    const left = tx * TILE + NAV_INSET;
+    const right = (tx + 1) * TILE - NAV_INSET;
+    const top = ty * TILE + NAV_INSET;
+    const bottom = (ty + 1) * TILE - NAV_INSET;
+    if (!isTargetTile) {
+      return {
+        x: Phaser.Math.Clamp(targetX, left, right),
+        y: Phaser.Math.Clamp(targetY, top, bottom),
+      };
+    }
+    const dx = this.player.x - targetX;
+    const dy = this.player.y - targetY;
+    const length = Math.hypot(dx, dy) || 1;
+    const candidate = {
+      x: Phaser.Math.Clamp(targetX + (dx / length) * 14, left, right),
+      y: Phaser.Math.Clamp(targetY + (dy / length) * 14, top, bottom),
+    };
+    if (Math.hypot(candidate.x - targetX, candidate.y - targetY) >= 8) return candidate;
+    return this.tileCenter(tx, ty);
+  }
+
+  findApproachPath(targetX, targetY, approach) {
+    const nav = this.navigation;
+    const startTile = this.worldToTile(this.player.x, this.player.y);
+    const targetTile = this.worldToTile(targetX, targetY);
+    const reachable = this.computeReachableTiles(startTile.tx, startTile.ty);
+    let best = null;
+    let bestScore = Infinity;
+    for (const radius of approach.radii) {
+      for (let dy = -radius; dy <= radius; dy += 1) {
+        for (let dx = -radius; dx <= radius; dx += 1) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+          const tx = targetTile.tx + dx;
+          const ty = targetTile.ty + dy;
+          if (!this.isTileWalkable(tx, ty)) continue;
+          if (!reachable[ty * nav.width + tx]) continue;
+          const point = this.pointInApproachTile(
+            tx,
+            ty,
+            targetX,
+            targetY,
+            tx === targetTile.tx && ty === targetTile.ty,
+          );
+          const range = Math.max(Math.abs(targetX - point.x), Math.abs(targetY - point.y));
+          if (range > approach.rangePixels) continue;
+          if (approach.requireLineOfSight && !this.hasLineOfSight(point.x, point.y, targetX, targetY)) continue;
+          const score = Math.hypot(point.x - this.player.x, point.y - this.player.y);
+          if (score >= bestScore) continue;
+          bestScore = score;
+          best = { tx, ty, point };
+        }
+      }
+      if (best) break;
+    }
+    if (!best) return null;
+    const pathTiles = this.findPath(startTile.tx, startTile.ty, best.tx, best.ty);
+    if (!pathTiles) return null;
+    return { waypoints: this.pathToWaypoints(pathTiles, best.point), destination: best.point };
+  }
+
+  isInPendingRange(pending, target) {
+    const distance = Math.max(
+      Math.abs(target.x - this.player.x),
+      Math.abs(target.y - this.player.y),
+    );
+    if (distance > pending.approach.rangePixels) return false;
+    if (pending.approach.requireLineOfSight
+      && !this.hasLineOfSight(this.player.x, this.player.y, target.x, target.y)) return false;
+    return true;
+  }
+
+  createDestinationMarker(x, y) {
+    this.clearDestinationMarker();
+    const marker = this.add.graphics().setPosition(x, y).setDepth(12);
+    marker.fillStyle(0x0d2b26, 0.4);
+    marker.fillCircle(0, 0, 9);
+    marker.lineStyle(2, 0x9ff7e2, 0.95);
+    marker.strokeCircle(0, 0, 8);
+    marker.fillStyle(0x9ff7e2, 0.9);
+    marker.fillCircle(0, 0, 2.5);
+    this.destinationMarker = marker;
+    this.destinationMarkerTween = this.tweens.add({
+      targets: marker,
+      scaleX: { from: 0.75, to: 1.2 },
+      scaleY: { from: 0.75, to: 1.2 },
+      alpha: { from: 0.55, to: 1 },
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+  }
+
+  clearDestinationMarker() {
+    if (this.destinationMarkerTween) {
+      this.destinationMarkerTween.stop();
+      this.destinationMarkerTween = null;
+    }
+    if (this.destinationMarker) {
+      this.tweens.killTweensOf(this.destinationMarker);
+      this.destinationMarker.destroy();
+      this.destinationMarker = null;
+    }
+  }
+
+  startClickMove(waypoints, destination, pending = null) {
+    this.cancelClickMove();
+    this.createDestinationMarker(destination.x, destination.y);
+    this.clickMove = {
+      waypoints,
+      index: 0,
+      destination,
+      pending,
+      attempts: 0,
+      lastX: undefined,
+      lastY: undefined,
+      lastProgressAt: 0,
+    };
+  }
+
+  cancelClickMove() {
+    this.clickMove = null;
+    this.clearDestinationMarker();
+  }
+
+  handlePointerDown(pointer) {
+    if (pointer.rightButtonDown()) return;
+    if (!this.player || this.transitioning || !room) return;
+    const worldPoint = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const result = this.resolveClickPath(worldPoint.x, worldPoint.y);
+    if (!result) return;
+    this.startClickMove(result.waypoints, result.destination);
+  }
+
+  retargetClickMove(move) {
+    const pending = move.pending;
+    if (!pending || !pending.isValid()) return false;
+    move.attempts += 1;
+    if (move.attempts > 8) return false;
+    const target = pending.getPosition();
+    if (!target) return false;
+    const result = this.findApproachPath(target.x, target.y, pending.approach);
+    if (!result) return false;
+    move.waypoints = result.waypoints;
+    move.index = 0;
+    move.destination = result.destination;
+    move.lastX = undefined;
+    move.lastY = undefined;
+    move.lastProgressAt = 0;
+    this.createDestinationMarker(result.destination.x, result.destination.y);
+    return true;
+  }
+
+  completeClickMove() {
+    const move = this.clickMove;
+    if (!move) return;
+    if (move.pending) {
+      const pending = move.pending;
+      if (pending.isValid()) {
+        const target = pending.getPosition();
+        if (target && this.isInPendingRange(pending, target)) {
+          this.cancelClickMove();
+          this.triggerPendingArrival(pending);
+          return;
+        }
+        if (this.retargetClickMove(move)) return;
+      }
+    }
+    this.cancelClickMove();
+  }
+
+  triggerPendingArrival(pending) {
+    this.flushMovement();
+    pending.onArrive();
+  }
+
+  beginApproach(pending) {
+    this.cancelClickMove();
+    if (!this.player || this.transitioning || !room) return;
+    const target = pending.getPosition();
+    if (!target) return;
+    if (this.isInPendingRange(pending, target)) {
+      this.triggerPendingArrival(pending);
+      return;
+    }
+    const result = this.findApproachPath(target.x, target.y, pending.approach);
+    if (!result) return;
+    this.startClickMove(result.waypoints, result.destination, pending);
+  }
+
+  walkToNpc(npc, x, y) {
+    this.beginApproach({
+      approach: NPC_APPROACH,
+      isValid: () => true,
+      getPosition: () => ({ x, y }),
+      onArrive: () => room?.send("npcInteract", { npcId: npc.id }),
+    });
+  }
+
+  walkToMonster(id) {
+    this.beginApproach({
+      approach: MONSTER_APPROACH,
+      isValid: () => {
+        const monster = this.monsters.get(id);
+        return Boolean(monster && monster.sprite.active);
+      },
+      getPosition: () => {
+        const monster = this.monsters.get(id);
+        return monster ? { x: monster.sprite.x, y: monster.sprite.y } : null;
+      },
+      onArrive: () => {
+        const monster = this.monsters.get(id);
+        if (!monster) return;
+        room?.send("target", { targetId: id });
+        hud.setTarget(`${monster.state.name} · Nv. ${monster.state.level}`);
+      },
+    });
+  }
+
+  updateClickMovement(time) {
+    const move = this.clickMove;
+    if (!move) return false;
+    if (move.pending) {
+      if (!move.pending.isValid()) {
+        this.cancelClickMove();
+        return false;
+      }
+      const target = move.pending.getPosition();
+      if (!target) {
+        this.cancelClickMove();
+        return false;
+      }
+      if (this.isInPendingRange(move.pending, target)) {
+        const pending = move.pending;
+        this.cancelClickMove();
+        this.triggerPendingArrival(pending);
+        return false;
+      }
+    }
+    const step = PLAYER_SPEED * (Math.min(this.game.loop.delta, 50) / 1000);
+    while (move.index < move.waypoints.length) {
+      const waypoint = move.waypoints[move.index];
+      const dx = waypoint.x - this.player.x;
+      const dy = waypoint.y - this.player.y;
+      const distance = Math.hypot(dx, dy);
+      const isFinal = move.index === move.waypoints.length - 1;
+      const threshold = isFinal ? CLICK_ARRIVE_RADIUS : Math.max(step, 2);
+      if (distance > threshold) {
+        const velocityX = (dx / distance) * PLAYER_SPEED;
+        const velocityY = (dy / distance) * PLAYER_SPEED;
+        this.player.setVelocity(velocityX, velocityY);
+        if (Math.abs(velocityX) > 0.01) this.player.setFlipX(velocityX < 0);
+        if (move.lastX === undefined) {
+          move.lastX = this.player.x;
+          move.lastY = this.player.y;
+          move.lastProgressAt = time;
+        } else if (Math.hypot(this.player.x - move.lastX, this.player.y - move.lastY) > 0.5) {
+          move.lastX = this.player.x;
+          move.lastY = this.player.y;
+          move.lastProgressAt = time;
+        } else if (time - move.lastProgressAt > CLICK_STUCK_MS) {
+          this.cancelClickMove();
+          return false;
+        }
+        return true;
+      }
+      move.index += 1;
+    }
+    this.completeClickMove();
+    return false;
   }
 
   createPortals() {
@@ -475,9 +1037,12 @@ function createWorldSceneClass() {
         visible.add(id);
         let remote = this.remotePlayers.get(id);
         if (!remote) {
-          const sprite = this.add.sprite(state.x, state.y, "ressonante-player").setTint(getAppearanceTint(state.appearance)).setDepth(19);
+          const sprite = this.add.sprite(state.x, state.y, "ressonante-player")
+            .setScale(SPRITE_SCALE)
+            .setTint(getAppearanceTint(state.appearance))
+            .setDepth(19);
           const label = this.add
-            .text(state.x, state.y - 31, state.name, {
+            .text(state.x, state.y - 31 * SPRITE_SCALE, state.name, {
               color: "#f1e8ff",
               backgroundColor: "#2b2145cc",
               fontFamily: "Segoe UI, sans-serif",
@@ -511,7 +1076,7 @@ function createWorldSceneClass() {
     for (const remote of this.remotePlayers.values()) {
       remote.sprite.x = Phaser.Math.Linear(remote.sprite.x, remote.targetX, 0.22);
       remote.sprite.y = Phaser.Math.Linear(remote.sprite.y, remote.targetY, 0.22);
-      remote.label.setPosition(remote.sprite.x, remote.sprite.y - 31);
+      remote.label.setPosition(remote.sprite.x, remote.sprite.y - 31 * SPRITE_SCALE);
     }
   }
 
@@ -527,24 +1092,25 @@ function createWorldSceneClass() {
           const training = state.speciesId === "eco_de_treino";
           const texture = training ? "training-placeholder" : "monster-placeholder";
           createGameplayTexture(this, texture, training ? "training" : "monster");
-          const sprite = this.add.sprite(state.x, state.y, texture).setDepth(15);
-          if (state.rank === "chefe") sprite.setScale(1.65);
+          const sprite = this.add.sprite(state.x, state.y, texture)
+            .setScale(SPRITE_SCALE * (state.rank === "chefe" ? 1.65 : 1))
+            .setDepth(15);
           const tint = Phaser.Display.Color.HSLToColor(((state.level * 37) % 360) / 360, 0.45, 0.72).color;
           if (!training) sprite.setTint(tint);
-          const label = this.add.text(state.x, state.y - 34, `${state.name} · Nv. ${state.level}`, {
+          const label = this.add.text(state.x, state.y - 34 * SPRITE_SCALE, `${state.name} · Nv. ${state.level}`, {
             color: "#f1e8ff",
             backgroundColor: "#241e35cc",
             fontFamily: "Segoe UI, sans-serif",
             fontSize: "9px",
             padding: { x: 4, y: 2 },
           }).setOrigin(0.5).setDepth(21);
-          const hpBackground = this.add.rectangle(state.x, state.y - 23, 42, 4, 0x14201d).setDepth(21);
-          const hpFill = this.add.rectangle(state.x - 21, state.y - 23, 42, 4, 0x72c68a).setOrigin(0, 0.5).setDepth(22);
+          const hpWidth = 42 * SPRITE_SCALE;
+          const hpBackground = this.add.rectangle(state.x, state.y - 23 * SPRITE_SCALE, hpWidth, 4, 0x14201d).setDepth(21);
+          const hpFill = this.add.rectangle(state.x - hpWidth / 2, state.y - 23 * SPRITE_SCALE, hpWidth, 4, 0x72c68a).setOrigin(0, 0.5).setDepth(22);
           sprite.setInteractive({ useHandCursor: true });
-          sprite.on("pointerdown", (pointer) => {
-            pointer.event?.stopPropagation();
-            room?.send("target", { targetId: id });
-            hud.setTarget(`${state.name} · Nv. ${state.level}`);
+          sprite.on("pointerdown", (pointer, localX, localY, event) => {
+            event?.stopPropagation?.();
+            this.walkToMonster(id);
           });
           monster = { sprite, label, hpBackground, hpFill, targetX: state.x, targetY: state.y, state };
           this.monsters.set(id, monster);
@@ -552,7 +1118,7 @@ function createWorldSceneClass() {
         monster.state = state;
         monster.targetX = state.x;
         monster.targetY = state.y;
-        monster.hpFill.width = 42 * Math.max(0, state.health / state.maxHealth);
+        monster.hpFill.width = 42 * SPRITE_SCALE * Math.max(0, state.health / state.maxHealth);
         monster.label.setColor(ownPlayerState?.targetId === id ? "#ffe49a" : state.abilityUntil > Date.now() ? "#ff9b8a" : "#f1e8ff");
         monster.label.setText(`${state.abilityUntil > Date.now() ? "! " : ""}${state.name} · Nv. ${state.level}`);
       });
@@ -571,9 +1137,9 @@ function createWorldSceneClass() {
     for (const monster of this.monsters.values()) {
       monster.sprite.x = Phaser.Math.Linear(monster.sprite.x, monster.targetX, 0.25);
       monster.sprite.y = Phaser.Math.Linear(monster.sprite.y, monster.targetY, 0.25);
-      monster.label.setPosition(monster.sprite.x, monster.sprite.y - 34);
-      monster.hpBackground.setPosition(monster.sprite.x, monster.sprite.y - 23);
-      monster.hpFill.setPosition(monster.sprite.x - 21, monster.sprite.y - 23);
+      monster.label.setPosition(monster.sprite.x, monster.sprite.y - 34 * SPRITE_SCALE);
+      monster.hpBackground.setPosition(monster.sprite.x, monster.sprite.y - 23 * SPRITE_SCALE);
+      monster.hpFill.setPosition(monster.sprite.x - (42 * SPRITE_SCALE) / 2, monster.sprite.y - 23 * SPRITE_SCALE);
     }
   }
 
@@ -594,8 +1160,8 @@ function createWorldSceneClass() {
           fontSize: "8px",
           padding: { x: 3, y: 2 },
         }).setOrigin(0.5).setDepth(21);
-        sprite.on("pointerdown", (pointer) => {
-          pointer.event?.stopPropagation();
+        sprite.on("pointerdown", (pointer, localX, localY, event) => {
+          event?.stopPropagation?.();
           room?.send("gather", { nodeId: id });
         });
         this.gatheringNodes.set(id, { sprite, label });
@@ -625,8 +1191,8 @@ function createWorldSceneClass() {
         fontSize: "8px",
         padding: { x: 3, y: 2 },
       }).setOrigin(0.5).setDepth(21);
-      sprite.on("pointerdown", (pointer) => {
-        pointer.event.stopPropagation();
+      sprite.on("pointerdown", (pointer, localX, localY, event) => {
+        event?.stopPropagation?.();
         room?.send("collect", { dropId: id });
       });
       this.dropObjects.set(id, { sprite, label });
@@ -673,6 +1239,11 @@ function createWorldSceneClass() {
   sendMovement(time) {
     if (!room || shouldApplyServerSpawn || time - this.lastMovementAt < 100) return;
 
+    this.flushMovement(time);
+  }
+
+  flushMovement(time = this.time.now) {
+    if (!room || shouldApplyServerSpawn || !this.player) return;
     room.send("move", {
       mapId: this.mapData.id,
       x: this.player.x,
@@ -765,14 +1336,17 @@ function createWorldSceneClass() {
     this.updateRemotePlayers();
     this.updateMonsters();
     if (!room) {
+      this.cancelClickMove();
       this.player.setVelocity(0, 0);
       return;
     }
     if (this.transitioning) {
+      this.cancelClickMove();
       this.player.setVelocity(0, 0);
       return;
     }
     if (document.activeElement === chatInputElement) {
+      this.cancelClickMove();
       this.player.setVelocity(0, 0);
       this.sendMovement(time);
       return;
@@ -785,14 +1359,15 @@ function createWorldSceneClass() {
     const velocity = new Phaser.Math.Vector2(Number(right) - Number(left), Number(down) - Number(up));
 
     if (velocity.lengthSq() > 0) {
+      this.cancelClickMove();
       velocity.normalize().scale(PLAYER_SPEED);
       this.player.setVelocity(velocity.x, velocity.y);
       if (velocity.x !== 0) this.player.setFlipX(velocity.x < 0);
-    } else {
+    } else if (!this.updateClickMovement(time)) {
       this.player.setVelocity(0, 0);
     }
 
-    this.playerName.setPosition(this.player.x, this.player.y - 31);
+    this.playerName.setPosition(this.player.x, this.player.y - 31 * SPRITE_SCALE);
     this.sendMovement(time);
     this.updateInteraction(time);
   }
@@ -855,6 +1430,7 @@ function applyServerMapChange({ mapId, x, y }) {
   currentMapId = mapId;
   if (!worldScene) return;
   if (worldScene.mapData.id === mapId) {
+    worldScene.cancelClickMove();
     worldScene.player.setPosition(x, y);
     worldScene.transitioning = false;
     worldScene.cameras.main.resetFX();
@@ -1002,7 +1578,7 @@ async function createPhaserGame() {
       },
     },
     scale: {
-      mode: Phaser.Scale.ENVELOP,
+      mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
     render: {
